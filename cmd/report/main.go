@@ -41,7 +41,7 @@ func flatten(row map[string]any) map[string]string {
 func main() {
 	tables := map[string][]map[string]string{} // benchmark -> rows
 	err := filepath.WalkDir("output", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Name() != "summary.json" || strings.Contains(path, "/smoke/") || strings.Contains(path, "/plumbing/") {
+		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), "summary.json") || strings.Contains(path, "/smoke/") || strings.Contains(path, "/plumbing/") {
 			return err
 		}
 		raw, err := os.ReadFile(path)
@@ -49,7 +49,16 @@ func main() {
 			return err
 		}
 		var rows []map[string]any
-		if json.Unmarshal(raw, &rows) != nil {
+		if d.Name() != "summary.json" { // per-task summary: only used when the run wrote no summary.json
+			if _, statErr := os.Stat(filepath.Join(filepath.Dir(path), "summary.json")); statErr == nil {
+				return nil
+			}
+			var one map[string]any
+			if json.Unmarshal(raw, &one) != nil {
+				return nil
+			}
+			rows = []map[string]any{one}
+		} else if json.Unmarshal(raw, &rows) != nil {
 			return nil
 		}
 		name := strings.Split(filepath.ToSlash(path), "/")[1]

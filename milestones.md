@@ -3,6 +3,12 @@
 Stack: Go (harness, gateway, caches) + llama.cpp `llama-server` in Docker (GGUF models, OpenAI-compatible API) on ASUS Ascent GX10 (GB10, arm64, 128 GB unified memory). No Python, no training/fine-tuning.
 Every experiment writes `output/<name>/results.jsonl` (one row per request) and `output/<name>/summary.json` (accuracy, hit rate, error rate, TTFT, total latency, tokens/s, prompt/completion/thinking tokens, peak memory).
 
+## Status (2026-11-28)
+* M0-M4 and M6 done on Qwen3-8B (Q8_0 reference) with llama.cpp; results in `output/<name>/**/summary.json`, merged tables in `output/report/`
+* actual layout: `pkg/<name>/*.go` + `cmd/bench/<name>/main.go`, one `make bench-<name>` per benchmark
+* deviations: router in thinkingbudget uses the model's own budget estimate (no trained encoder); promptcompress is extractive (first/random/BM25/embedding) + small-LLM extraction, no logprob pruning; cachehint draft uses llama-server `--spec-type ngram-simple`; QQP not run
+* M5 cite-only, M7 (novelty gateway) and M8 (paper) not started
+
 ## M0 - infrastructure
 * run `make datasets` (done, ~0.3 GB) and `make datasets-large` (vCache benchmarks, ~13 GB - free disk space first, host has ~98 GB left)
 * choose models and add `make models` (curl GGUF from Hugging Face into `models/`): one reasoning-capable target in several quantizations (e.g. Qwen3 14B/32B at Q8_0, Q4_K_M, Q2_K), one small draft model of the same family (0.6B-1.7B), one embedding model (e.g. bge-m3 or Qwen3-Embedding GGUF)

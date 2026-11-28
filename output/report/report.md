@@ -19,6 +19,29 @@
 | baseline | 8 | 7.9 | 0 | 0 | 14.22 | 50 | 0 | 0 | 7.023 | 8246 | 0 | 0.3451 | output/baseline/Q8_0-long/nothink | Q8_0-long | longbench-2wikimqa | false | 2.202 | 2.688 | 14.22 | 0 | 10.07 | 179.4 | 4 |
 | baseline | 147.8 | 7.78 | 0 | 0 | 29.75 | 50 | 0 | 0 | 17.04 | 1.65e+04 | 0 | 0.3676 | output/baseline/Q8_0-long/nothink | Q8_0-long | longbench-musique | false | 1.027 | 1.763 | 29.75 | 0 | 23.58 | 378.8 | 4 |
 
+## cachehint
+
+| benchmark | cached_tokens | completion_tokens | draft_acceptance | errors | latency_s | n | overhead_s | overhead_tokens | prompt_s | prompt_tokens | reasoning_tokens | score | source | tag | task | think | throughput_tokens_per_s | tokens_per_s | total_s | truncated | ttft_s | wall_s | workers |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cachehint | 12.78 | 233.5 | 0.3749 | 0 | 2.531 | 40 | 0 | 0 | 0.1714 | 487.9 | 0 | 0.975 | output/cachehint/ngram-1slot/hint-qa-nothink/nothink | ngram-1slot/hint-qa-nothink | gsm8k | false | 92.26 | 136.5 | 2.531 | 0 | 0.194 | 101.2 | 1 |
+| cachehint | 3 | 232.7 | 0.05991 | 0 | 7.643 | 40 | 0 | 0 | 0.05975 | 93.5 | 0 | 0.975 | output/cachehint/ngram-1slot/nohint-nothink/nothink | ngram-1slot/nohint-nothink | gsm8k | false | 30.45 | 30.27 | 7.643 | 0 | 0.07186 | 305.7 | 1 |
+| cachehint | 12.43 | 224.7 | 0 | 0 | 14.06 | 200 | 0 | 0 | 0.2939 | 472.8 | 0 | 0.975 | output/cachehint/plain/hint-qa-nothink/nothink | plain/hint-qa-nothink | gsm8k | false | 182.1 | 16.54 | 14.06 | 0 | 0.4614 | 246.7 | 12 |
+| cachehint | 12.47 | 214.3 | 0 | 0 | 18.39 | 198 | 0 | 0 | 0.4102 | 747.9 | 0 | 0.7475 | output/cachehint/plain/hint-qa-nothink/nothink | plain/hint-qa-nothink | mmlupro | false | 125.7 | 14.67 | 18.39 | 0 | 2.893 | 337.7 | 12 |
+| cachehint | 13.03 | 380.2 | 0 | 0 | 21.94 | 200 | 0 | 0 | 0.2928 | 468.8 | 253.7 | 0.97 | output/cachehint/plain/hint-qa-think256/think | plain/hint-qa-think256 | gsm8k | true | 194.5 | 17.84 | 21.94 | 0 | 0.6389 | 391 | 12 |
+| cachehint | 13.06 | 464 | 0 | 0 | 31.25 | 198 | 0 | 0 | 0.4123 | 743.9 | 253.2 | 0.7525 | output/cachehint/plain/hint-qa-think256/think | plain/hint-qa-think256 | mmlupro | true | 134.6 | 15.61 | 31.25 | 0 | 0.9002 | 682.8 | 12 |
+| cachehint | 13.03 | 244.6 | 0 | 0 | 26.7 | 200 | 0 | 0 | 0.8874 | 1929 | 0 | 0.97 | output/cachehint/plain/hint-qat-nothink/nothink | plain/hint-qat-nothink | gsm8k | false | 107.5 | 9.76 | 26.7 | 0 | 1.397 | 455 | 12 |
+| cachehint | 13.08 | 175.5 | 0 | 0 | 33.72 | 198 | 0 | 0 | 1.84 | 3684 | 0 | 0.7525 | output/cachehint/plain/hint-qat-nothink/nothink | plain/hint-qat-nothink | mmlupro | false | 60.83 | 6.483 | 33.72 | 0 | 2.878 | 571.2 | 12 |
+| cachehint | 3.02 | 322.8 | 0 | 0 | 16.34 | 200 | 0 | 0 | 0.1792 | 94.75 | 0 | 0.94 | output/cachehint/plain/nohint-nothink/nothink | plain/nohint-nothink | gsm8k | false | 74.86 | 19.83 | 16.34 | 1 | 0.3253 | 862.3 | 12 |
+| cachehint | 3.111 | 1165 | 0 | 0 | 131.2 | 198 | 0 | 0 | 0.2312 | 217.1 | 0 | 0.6111 | output/cachehint/plain/nohint-nothink/nothink | plain/nohint-nothink | mmlupro | false | 74.91 | 14.92 | 131.2 | 9 | 0.4647 | 3081 | 12 |
+| cachehint | 3.015 | 1735 | 0 | 0 | 111.4 | 200 | 0 | 0 | 0.1796 | 90.75 | 1459 | 0.97 | output/cachehint/plain/nohint-think/think | plain/nohint-think | gsm8k | true | 153.2 | 16.38 | 111.4 | 0 | 0.4383 | 2266 | 12 |
+| cachehint | 3.061 | 3395 | 0 | 0 | 283.3 | 198 | 0 | 0 | 0.2329 | 213.1 | 3092 | 0.702 | output/cachehint/plain/nohint-think/think | plain/nohint-think | mmlupro | true | 129.2 | 12.59 | 283.3 | 1 | 0.6312 | 5203 | 12 |
+| cachehint | 183.1 | 220.1 | 0 | 0 | 13.08 | 200 | 0 | 0 | 0.2299 | 438.7 | 0 | 0.945 | output/cachehint/plain/wrong-qa-nothink/nothink | plain/wrong-qa-nothink | gsm8k | false | 189 | 17.53 | 13.08 | 0 | 0.3609 | 233 | 12 |
+| cachehint | 152.4 | 948.2 | 0 | 0 | 92.86 | 198 | 0 | 0 | 0.3377 | 735.9 | 0 | 0.601 | output/cachehint/plain/wrong-qa-nothink/nothink | plain/wrong-qa-nothink | mmlupro | false | 75.82 | 14.01 | 92.86 | 7 | 0.5871 | 2476 | 12 |
+| cachehint | 197.8 | 445.9 | 0 | 0 | 24.1 | 200 | 0 | 0 | 0.2233 | 434.7 | 253.8 | 0.925 | output/cachehint/plain/wrong-qa-think256/think | plain/wrong-qa-think256 | gsm8k | true | 160.4 | 18.73 | 24.1 | 0 | 0.4697 | 556 | 12 |
+| cachehint | 99.52 | 894.5 | 0 | 0 | 67.17 | 198 | 0 | 0 | 0.3726 | 731.9 | 255 | 0.6364 | output/cachehint/plain/wrong-qa-think256/think | plain/wrong-qa-think256 | mmlupro | true | 127.2 | 13.95 | 67.17 | 0 | 2.895 | 1392 | 12 |
+| cachehint | 12.78 | 233.6 | 0 | 0 | 8.636 | 40 | 0 | 0 | 0.17 | 487.9 | 0 | 0.975 | output/cachehint/plain-1slot/hint-qa-nothink/nothink | plain-1slot/hint-qa-nothink | gsm8k | false | 27.05 | 27.62 | 8.636 | 0 | 0.1919 | 345.5 | 1 |
+| cachehint | 3 | 236.9 | 0 | 0 | 8.484 | 40 | 0 | 0 | 0.0587 | 93.5 | 0 | 0.975 | output/cachehint/plain-1slot/nohint-nothink/nothink | plain-1slot/nohint-nothink | gsm8k | false | 27.92 | 28.05 | 8.484 | 0 | 0.07034 | 339.4 | 1 |
+
 ## cascade
 
 | cheap | escalation_rate | mean_completion_tokens | mean_latency_s | mean_strong_tokens | n | policy | score | source | task |
@@ -279,21 +302,84 @@
 
 | benchmark | cached_tokens | completion_tokens | draft_acceptance | errors | latency_s | n | overhead_s | overhead_tokens | prompt_s | prompt_tokens | reasoning_tokens | score | source | tag | task | think | throughput_tokens_per_s | tokens_per_s | total_s | truncated | ttft_s | wall_s | workers |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| promptcompress | 2.667 | 3.667 | 0 | 0 | 0.5406 | 3 | 0.00222 | 0 | 0.3136 | 560.3 | 0 | 0 | output/promptcompress/bm25-0.10/nothink | bm25-0.10 | longbench-2wikimqa | false | 18.99 | 21.38 | 0.5429 | 0 | 0.4233 | 0.5794 | 3 |
-| promptcompress | 106.7 | 12 | 0 | 0 | 1.385 | 3 | 0.00377 | 0 | 0.4727 | 1404 | 0 | 0 | output/promptcompress/bm25-0.25/nothink | bm25-0.25 | longbench-2wikimqa | false | 19.82 | 19.17 | 1.388 | 0 | 0.8846 | 1.817 | 3 |
-| promptcompress | 246.7 | 9 | 0 | 0 | 2.577 | 3 | 0.003871 | 0 | 0.8812 | 2749 | 0 | 0 | output/promptcompress/bm25-0.50/nothink | bm25-0.50 | longbench-2wikimqa | false | 9.404 | 12.06 | 2.581 | 0 | 1.913 | 2.871 | 3 |
-| promptcompress | 132 | 5.667 | 0 | 0 | 0.403 | 3 | 1.066 | 0 | 0.1311 | 615.7 | 0 | 0 | output/promptcompress/embedding-0.10/nothink | embedding-0.10 | longbench-2wikimqa | false | 9.163 | 20.78 | 1.47 | 0 | 0.1773 | 1.855 | 3 |
-| promptcompress | 77 | 3 | 0 | 0 | 0.5902 | 3 | 1.023 | 0 | 0.2706 | 1409 | 0 | 0 | output/promptcompress/embedding-0.25/nothink | embedding-0.25 | longbench-2wikimqa | false | 4.531 | 23.61 | 1.613 | 0 | 0.4332 | 1.986 | 3 |
-| promptcompress | 123 | 17 | 0 | 0 | 2.621 | 3 | 1.176 | 0 | 0.7771 | 2777 | 0 | 0.05333 | output/promptcompress/embedding-0.50/nothink | embedding-0.50 | longbench-2wikimqa | false | 11.13 | 12.45 | 3.797 | 0 | 1.661 | 4.583 | 3 |
-| promptcompress | 495 | 12.33 | 0 | 0 | 1.255 | 3 | 0.0005771 | 0 | 0.1441 | 614.3 | 0 | 0 | output/promptcompress/first-0.10/nothink | first-0.10 | longbench-2wikimqa | false | 23.45 | 14.56 | 1.256 | 0 | 0.5575 | 1.578 | 3 |
-| promptcompress | 1282 | 12.67 | 0 | 0 | 1.547 | 3 | 0.0002159 | 0 | 0.1253 | 1374 | 0 | 0 | output/promptcompress/first-0.25/nothink | first-0.25 | longbench-2wikimqa | false | 19.9 | 17.93 | 1.547 | 0 | 0.9296 | 1.91 | 3 |
-| promptcompress | 2576 | 6.667 | 0 | 0 | 1.54 | 3 | 0.0003781 | 0 | 0.1462 | 2689 | 0 | 0.1667 | output/promptcompress/first-0.50/nothink | first-0.50 | longbench-2wikimqa | false | 11.91 | 19.52 | 1.541 | 0 | 1.265 | 1.679 | 3 |
-| promptcompress | 3 | 22 | 0 | 0 | 4.264 | 3 | 1.76e-07 | 0 | 1.333 | 5393 | 0 | 0.06667 | output/promptcompress/full/nothink | full | longbench-2wikimqa | false | 13.97 | 14.97 | 4.264 | 0 | 2.729 | 4.723 | 3 |
-| promptcompress | 18.33 | 8 | 0 | 0 | 1.063 | 3 | 2.846 | 5427 | 0.08493 | 82 | 0 | 0.1667 | output/promptcompress/llm-0.03/nothink | llm-0.03 | longbench-2wikimqa | false | 5.005 | 18 | 3.909 | 0 | 0.63 | 4.796 | 3 |
-| promptcompress | 2.667 | 11.67 | 0 | 0 | 1.052 | 3 | 6.614 | 5469 | 0.0808 | 123 | 0 | 0.1667 | output/promptcompress/llm-0.10/nothink | llm-0.10 | longbench-2wikimqa | false | 3.785 | 25.21 | 7.666 | 0 | 0.573 | 9.248 | 3 |
-| promptcompress | 3 | 8.667 | 0 | 0 | 0.7791 | 3 | 0.0002621 | 0 | 0.3181 | 551 | 0 | 0.5 | output/promptcompress/random-0.10/nothink | random-0.10 | longbench-2wikimqa | false | 25.83 | 20.99 | 0.7794 | 0 | 0.4589 | 1.007 | 3 |
-| promptcompress | 4 | 8 | 0 | 0 | 1.478 | 3 | 0.000223 | 0 | 0.6071 | 1349 | 0 | 0.1667 | output/promptcompress/random-0.25/nothink | random-0.25 | longbench-2wikimqa | false | 13.97 | 16.84 | 1.478 | 0 | 1.038 | 1.718 | 3 |
-| promptcompress | 73.33 | 10.33 | 0 | 0 | 2.38 | 3 | 0.0002317 | 0 | 0.725 | 2626 | 0 | 0 | output/promptcompress/random-0.50/nothink | random-0.50 | longbench-2wikimqa | false | 10.88 | 17.33 | 2.38 | 0 | 1.844 | 2.849 | 3 |
+| promptcompress | 4.28 | 5.06 | 0 | 0 | 2.458 | 50 | 0.004827 | 0 | 0.8818 | 1413 | 0 | 0.5011 | output/promptcompress/bm25-0.10/nothink | bm25-0.10 | longbench-hotpotqa | false | 8.147 | 5.288 | 2.462 | 0 | 1.205 | 31.05 | 4 |
+| promptcompress | 3.66 | 7.12 | 0 | 0 | 1.765 | 50 | 0.00323 | 0 | 0.6165 | 895 | 0 | 0.3211 | output/promptcompress/bm25-0.10/nothink | bm25-0.10 | longbench-2wikimqa | false | 15.65 | 8.435 | 1.768 | 0 | 0.7242 | 22.74 | 4 |
+| promptcompress | 3.7 | 7.7 | 0 | 0 | 3.045 | 50 | 0.005961 | 0 | 0.9148 | 1740 | 0 | 0.3395 | output/promptcompress/bm25-0.10/nothink | bm25-0.10 | longbench-musique | false | 9.94 | 6.08 | 3.051 | 1 | 1.149 | 38.73 | 4 |
+| promptcompress | 4.76 | 5.52 | 0 | 0 | 5.559 | 50 | 0.004513 | 0 | 2.136 | 3412 | 0 | 0.5374 | output/promptcompress/bm25-0.25/nothink | bm25-0.25 | longbench-hotpotqa | false | 3.965 | 3.195 | 5.563 | 0 | 3.201 | 69.6 | 4 |
+| promptcompress | 4.68 | 8.12 | 0 | 0 | 3.701 | 50 | 0.002957 | 0 | 1.156 | 2132 | 0 | 0.3174 | output/promptcompress/bm25-0.25/nothink | bm25-0.25 | longbench-2wikimqa | false | 8.742 | 5.874 | 3.704 | 0 | 1.614 | 46.44 | 4 |
+| promptcompress | 4.88 | 7.48 | 0 | 0 | 6.794 | 50 | 0.005754 | 0 | 2.355 | 4195 | 0 | 0.3753 | output/promptcompress/bm25-0.25/nothink | bm25-0.25 | longbench-musique | false | 4.331 | 3.369 | 6.8 | 1 | 3.584 | 86.35 | 4 |
+| promptcompress | 5.38 | 5.9 | 0 | 0 | 10.9 | 50 | 0.004554 | 0 | 5.176 | 6674 | 0 | 0.5716 | output/promptcompress/bm25-0.50/nothink | bm25-0.50 | longbench-hotpotqa | false | 2.163 | 3.098 | 10.9 | 0 | 7.557 | 136.4 | 4 |
+| promptcompress | 6.68 | 7.84 | 0 | 0 | 6.809 | 50 | 0.002797 | 0 | 2.524 | 4137 | 0 | 0.3249 | output/promptcompress/bm25-0.50/nothink | bm25-0.50 | longbench-2wikimqa | false | 4.46 | 3.575 | 6.812 | 1 | 3.579 | 87.9 | 4 |
+| promptcompress | 6.18 | 6.84 | 0 | 0 | 13.57 | 50 | 0.00547 | 0 | 6.615 | 8237 | 0 | 0.3715 | output/promptcompress/bm25-0.50/nothink | bm25-0.50 | longbench-musique | false | 2.006 | 1.924 | 13.58 | 0 | 9.205 | 170.5 | 4 |
+| promptcompress | 4.24 | 5.94 | 0 | 0 | 2.583 | 50 | 1.92 | 0 | 1.095 | 1436 | 0 | 0.5431 | output/promptcompress/embedding-0.10/nothink | embedding-0.10 | longbench-hotpotqa | false | 5.24 | 6.819 | 4.503 | 0 | 1.434 | 56.68 | 4 |
+| promptcompress | 3.04 | 6.2 | 0 | 0 | 1.821 | 50 | 1.189 | 0 | 0.6516 | 908.3 | 0 | 0.348 | output/promptcompress/embedding-0.10/nothink | embedding-0.10 | longbench-2wikimqa | false | 8.157 | 9.415 | 3.011 | 0 | 0.8886 | 38.01 | 4 |
+| promptcompress | 3.32 | 7.16 | 0 | 0 | 3.065 | 50 | 2.524 | 0 | 1.117 | 1766 | 0 | 0.4712 | output/promptcompress/embedding-0.10/nothink | embedding-0.10 | longbench-musique | false | 5.054 | 5.441 | 5.589 | 0 | 1.683 | 70.83 | 4 |
+| promptcompress | 4.66 | 5.3 | 0 | 0 | 5.504 | 50 | 1.764 | 0 | 2.175 | 3449 | 0 | 0.5485 | output/promptcompress/embedding-0.25/nothink | embedding-0.25 | longbench-hotpotqa | false | 2.867 | 4.62 | 7.267 | 0 | 3.439 | 92.42 | 4 |
+| promptcompress | 4.42 | 7.06 | 0 | 0 | 3.78 | 50 | 0.9998 | 0 | 1.332 | 2144 | 0 | 0.4243 | output/promptcompress/embedding-0.25/nothink | embedding-0.25 | longbench-2wikimqa | false | 5.776 | 5.772 | 4.78 | 0 | 1.885 | 61.12 | 4 |
+| promptcompress | 4.72 | 7.08 | 0 | 0 | 7.127 | 50 | 2.076 | 0 | 2.75 | 4250 | 0 | 0.4202 | output/promptcompress/embedding-0.25/nothink | embedding-0.25 | longbench-musique | false | 3.064 | 4.075 | 9.203 | 0 | 4.644 | 115.6 | 4 |
+| promptcompress | 5.7 | 6.18 | 0 | 0 | 11.6 | 50 | 1.48 | 0 | 5.761 | 6764 | 0 | 0.5944 | output/promptcompress/embedding-0.50/nothink | embedding-0.50 | longbench-hotpotqa | false | 1.867 | 2.668 | 13.08 | 1 | 8.368 | 165.5 | 4 |
+| promptcompress | 5.4 | 7.36 | 0 | 0 | 7.082 | 50 | 0.8327 | 0 | 2.812 | 4196 | 0 | 0.4139 | output/promptcompress/embedding-0.50/nothink | embedding-0.50 | longbench-2wikimqa | false | 3.644 | 3.386 | 7.915 | 1 | 4.201 | 101 | 4 |
+| promptcompress | 5.68 | 6.28 | 0 | 0 | 14.45 | 50 | 1.709 | 0 | 7.673 | 8315 | 0 | 0.4024 | output/promptcompress/embedding-0.50/nothink | embedding-0.50 | longbench-musique | false | 1.547 | 1.743 | 16.16 | 0 | 10.21 | 202.9 | 4 |
+| promptcompress | 7.88 | 7.4 | 0 | 0 | 2.571 | 50 | 0.0004177 | 0 | 0.8586 | 1394 | 0 | 0.3286 | output/promptcompress/first-0.10/nothink | first-0.10 | longbench-hotpotqa | false | 11.3 | 7.681 | 2.572 | 0 | 1.135 | 32.76 | 4 |
+| promptcompress | 16.96 | 13.08 | 0 | 0 | 2.03 | 50 | 0.000385 | 0 | 0.4917 | 892 | 0 | 0.1713 | output/promptcompress/first-0.10/nothink | first-0.10 | longbench-2wikimqa | false | 25.3 | 11.83 | 2.03 | 0 | 0.6239 | 25.85 | 4 |
+| promptcompress | 40.34 | 12.18 | 0 | 0 | 3.159 | 50 | 0.0004776 | 0 | 0.819 | 1733 | 0 | 0.1524 | output/promptcompress/first-0.10/nothink | first-0.10 | longbench-musique | false | 15.36 | 8.042 | 3.16 | 0 | 0.9932 | 39.64 | 4 |
+| promptcompress | 7.9 | 7.54 | 0 | 0 | 5.634 | 50 | 0.0003936 | 0 | 1.917 | 3379 | 0 | 0.317 | output/promptcompress/first-0.25/nothink | first-0.25 | longbench-hotpotqa | false | 5.27 | 4.148 | 5.634 | 0 | 2.853 | 71.54 | 4 |
+| promptcompress | 17.16 | 11.1 | 0 | 0 | 3.821 | 50 | 0.0002845 | 0 | 1 | 2110 | 0 | 0.2074 | output/promptcompress/first-0.25/nothink | first-0.25 | longbench-2wikimqa | false | 11.4 | 5.976 | 3.822 | 0 | 1.315 | 48.7 | 4 |
+| promptcompress | 8 | 10.38 | 0 | 0 | 6.965 | 50 | 0.0004649 | 0 | 2.137 | 4146 | 0 | 0.2799 | output/promptcompress/first-0.25/nothink | first-0.25 | longbench-musique | false | 5.958 | 4.325 | 6.966 | 0 | 3.282 | 87.12 | 4 |
+| promptcompress | 8 | 6.42 | 0 | 0 | 11.03 | 50 | 0.0003404 | 0 | 5.588 | 6695 | 0 | 0.4294 | output/promptcompress/first-0.50/nothink | first-0.50 | longbench-hotpotqa | false | 2.308 | 2.717 | 11.03 | 0 | 7.667 | 139.1 | 4 |
+| promptcompress | 8.02 | 9.18 | 0 | 0 | 6.922 | 50 | 0.0002305 | 0 | 2.609 | 4146 | 0 | 0.2686 | output/promptcompress/first-0.50/nothink | first-0.50 | longbench-2wikimqa | false | 5.224 | 4.431 | 6.923 | 0 | 3.545 | 87.86 | 4 |
+| promptcompress | 8 | 8.8 | 0 | 0 | 13.76 | 50 | 0.0004113 | 0 | 5.991 | 8236 | 0 | 0.3231 | output/promptcompress/first-0.50/nothink | first-0.50 | longbench-musique | false | 2.544 | 2.777 | 13.76 | 0 | 8.719 | 173 | 4 |
+| promptcompress | 7.54 | 6.84 | 0 | 0 | 23.5 | 50 | 1.411e-07 | 0 | 13.62 | 1.342e+04 | 0 | 0.5911 | output/promptcompress/full/nothink | full | longbench-hotpotqa | false | 1.147 | 1.816 | 23.5 | 1 | 18.6 | 298.1 | 4 |
+| promptcompress | 8 | 7.82 | 0 | 0 | 14.11 | 50 | 1.411e-07 | 0 | 6.865 | 8246 | 0 | 0.3443 | output/promptcompress/full/nothink | full | longbench-2wikimqa | false | 2.18 | 3.339 | 14.11 | 1 | 9.218 | 179.4 | 4 |
+| promptcompress | 8.02 | 7.58 | 0 | 0 | 29.55 | 50 | 1.379e-07 | 0 | 16.68 | 1.65e+04 | 0 | 0.3577 | output/promptcompress/full/nothink | full | longbench-musique | false | 1.012 | 1.484 | 29.55 | 1 | 23.55 | 374.5 | 4 |
+| promptcompress | 3.22 | 5.56 | 0 | 0 | 0.2621 | 50 | 12.84 | 1.354e+04 | 0.08039 | 168.3 | 0 | 0.5501 | output/promptcompress/llm-0.03/nothink | llm-0.03 | longbench-hotpotqa | false | 1.675 | 26.05 | 13.1 | 0 | 0.08903 | 165.9 | 4 |
+| promptcompress | 3.34 | 6.66 | 0 | 0 | 0.335 | 50 | 6.636 | 8306 | 0.0649 | 108.7 | 0 | 0.476 | output/promptcompress/llm-0.03/nothink | llm-0.03 | longbench-2wikimqa | false | 3.768 | 24.45 | 6.971 | 0 | 0.07186 | 88.39 | 4 |
+| promptcompress | 6.34 | 7.58 | 0 | 0 | 0.3646 | 50 | 15.26 | 1.663e+04 | 0.08508 | 178.9 | 0 | 0.4555 | output/promptcompress/llm-0.03/nothink | llm-0.03 | longbench-musique | false | 1.905 | 25.42 | 15.62 | 0 | 0.0948 | 198.9 | 4 |
+| promptcompress | 3.16 | 5.92 | 0 | 0 | 0.5899 | 50 | 42.58 | 1.412e+04 | 0.2929 | 751.5 | 0 | 0.5273 | output/promptcompress/llm-0.10/nothink | llm-0.10 | longbench-hotpotqa | false | 0.529 | 22.41 | 43.17 | 0 | 0.3263 | 559.5 | 4 |
+| promptcompress | 3.26 | 8.36 | 0 | 0 | 0.4814 | 50 | 11.59 | 8427 | 0.09784 | 228.7 | 0 | 0.4794 | output/promptcompress/llm-0.10/nothink | llm-0.10 | longbench-2wikimqa | false | 2.682 | 24.41 | 12.08 | 0 | 0.1104 | 155.8 | 4 |
+| promptcompress | 3.2 | 7.98 | 0 | 0 | 0.7814 | 50 | 57.15 | 1.742e+04 | 0.3569 | 973.7 | 0 | 0.4802 | output/promptcompress/llm-0.10/nothink | llm-0.10 | longbench-musique | false | 0.5295 | 21.84 | 57.93 | 0 | 0.3934 | 753.6 | 4 |
+| promptcompress | 3.12 | 6.56 | 0 | 0 | 2.525 | 50 | 0.0003953 | 0 | 0.8873 | 1425 | 0 | 0.3527 | output/promptcompress/random-0.10/nothink | random-0.10 | longbench-hotpotqa | false | 10.11 | 6.475 | 2.525 | 0 | 1.174 | 32.44 | 4 |
+| promptcompress | 2.78 | 10.3 | 0 | 0 | 1.856 | 50 | 0.0002727 | 0 | 0.5265 | 854 | 0 | 0.2784 | output/promptcompress/random-0.10/nothink | random-0.10 | longbench-2wikimqa | false | 21.35 | 11.57 | 1.856 | 0 | 0.6427 | 24.12 | 4 |
+| promptcompress | 2.96 | 9.62 | 0 | 0 | 3.071 | 50 | 0.0004698 | 0 | 0.8643 | 1705 | 0 | 0.1727 | output/promptcompress/random-0.10/nothink | random-0.10 | longbench-musique | false | 12.37 | 7.596 | 3.072 | 0 | 1.077 | 38.87 | 4 |
+| promptcompress | 3.84 | 6.66 | 0 | 0 | 5.636 | 50 | 0.0003414 | 0 | 1.902 | 3428 | 0 | 0.3766 | output/promptcompress/random-0.25/nothink | random-0.25 | longbench-hotpotqa | false | 4.714 | 3.724 | 5.637 | 0 | 2.97 | 70.65 | 4 |
+| promptcompress | 3.5 | 9.62 | 0 | 0 | 3.67 | 50 | 0.0002854 | 0 | 1.085 | 2081 | 0 | 0.3061 | output/promptcompress/random-0.25/nothink | random-0.25 | longbench-2wikimqa | false | 10.32 | 7.248 | 3.67 | 0 | 1.442 | 46.62 | 4 |
+| promptcompress | 3.3 | 8.48 | 0 | 0 | 6.906 | 50 | 0.0004298 | 0 | 2.397 | 4168 | 0 | 0.241 | output/promptcompress/random-0.25/nothink | random-0.25 | longbench-musique | false | 4.89 | 4.349 | 6.907 | 0 | 3.429 | 86.71 | 4 |
+| promptcompress | 5.12 | 5.38 | 0 | 0 | 10.93 | 50 | 0.0003051 | 0 | 5.684 | 6750 | 0 | 0.5252 | output/promptcompress/random-0.50/nothink | random-0.50 | longbench-hotpotqa | false | 1.951 | 2.65 | 10.93 | 0 | 7.849 | 137.9 | 4 |
+| promptcompress | 4.64 | 9.92 | 0 | 0 | 6.879 | 50 | 0.0003148 | 0 | 2.136 | 4123 | 0 | 0.3287 | output/promptcompress/random-0.50/nothink | random-0.50 | longbench-2wikimqa | false | 5.695 | 5.071 | 6.879 | 1 | 3.153 | 87.09 | 4 |
+| promptcompress | 4.44 | 9.5 | 0 | 0 | 13.77 | 50 | 0.0004345 | 0 | 6.118 | 8259 | 0 | 0.2945 | output/promptcompress/random-0.50/nothink | random-0.50 | longbench-musique | false | 2.736 | 2.963 | 13.77 | 1 | 8.203 | 173.6 | 4 |
+
+## quantization
+
+| benchmark | cached_tokens | completion_tokens | draft_acceptance | errors | latency_s | n | overhead_s | overhead_tokens | prompt_s | prompt_tokens | reasoning_tokens | score | source | tag | task | think | throughput_tokens_per_s | tokens_per_s | total_s | truncated | ttft_s | wall_s | workers |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| quantization | 2.995 | 281.7 | 0 | 0 | 11.4 | 200 | 0 | 0 | 0.1483 | 92.6 | 0 | 0.935 | output/quantization/Q2_K/nothink | Q2_K | gsm8k | false | 234.6 | 26.23 | 11.4 | 3 | 0.1823 | 240.2 | 16 |
+| quantization | 3.065 | 952.1 | 0 | 0 | 47.04 | 200 | 0 | 0 | 0.1714 | 97.81 | 0 | 0.665 | output/quantization/Q2_K/nothink | Q2_K | math500 | false | 262 | 21.5 | 47.04 | 18 | 0.2788 | 726.7 | 16 |
+| quantization | 4.355 | 148.3 | 0 | 0 | 6.734 | 200 | 0 | 0 | 0.1789 | 121.9 | 0 | 0.77 | output/quantization/Q2_K/nothink | Q2_K | mmlu | false | 154.2 | 23.56 | 6.734 | 2 | 0.305 | 192.4 | 16 |
+| quantization | 5.245 | 583.4 | 0 | 0 | 29.61 | 200 | 0 | 0 | 0.2062 | 215.7 | 0 | 0.54 | output/quantization/Q2_K/nothink | Q2_K | mmlupro | false | 249.9 | 20.88 | 29.61 | 13 | 0.3192 | 467 | 16 |
+| quantization | 4.925 | 98.55 | 0 | 0 | 10.12 | 200 | 0 | 0 | 0.5338 | 853.7 | 0 | 0.1954 | output/quantization/Q2_K/nothink | Q2_K | cnndm | false | 152 | 10.76 | 10.12 | 0 | 0.8965 | 129.7 | 16 |
+| quantization | 2.97 | 1990 | 0 | 0 | 98.22 | 100 | 0 | 0 | 0.124 | 87.81 | 1744 | 0.97 | output/quantization/Q2_K/think | Q2_K | gsm8k | true | 203.1 | 21.88 | 98.22 | 1 | 0.3443 | 980 | 12 |
+| quantization | 3.07 | 5033 | 0 | 0 | 382.2 | 100 | 0 | 0 | 0.2431 | 211.9 | 4797 | 0.7 | output/quantization/Q2_K/think | Q2_K | mmlupro | true | 139.3 | 15.18 | 382.2 | 7 | 0.7986 | 3612 | 12 |
+| quantization | 3 | 237.5 | 0 | 0 | 9.276 | 200 | 0 | 0 | 0.1495 | 92.6 | 0 | 0.955 | output/quantization/Q3_K_M/nothink | Q3_K_M | gsm8k | false | 245.9 | 26.3 | 9.276 | 1 | 0.1952 | 193.2 | 16 |
+| quantization | 3.105 | 954.4 | 0 | 0 | 50.13 | 200 | 0 | 0 | 0.1725 | 97.81 | 0 | 0.7 | output/quantization/Q3_K_M/nothink | Q3_K_M | math500 | false | 237.7 | 21.38 | 50.13 | 16 | 0.2714 | 803 | 16 |
+| quantization | 3.475 | 146 | 0 | 0 | 6.684 | 200 | 0 | 0 | 0.1721 | 121.9 | 0 | 0.765 | output/quantization/Q3_K_M/nothink | Q3_K_M | mmlu | false | 164.7 | 22.81 | 6.684 | 2 | 0.3241 | 177.3 | 16 |
+| quantization | 5.25 | 402.8 | 0 | 0 | 19.89 | 200 | 0 | 0 | 0.1896 | 215.7 | 0 | 0.61 | output/quantization/Q3_K_M/nothink | Q3_K_M | mmlupro | false | 240.7 | 21.63 | 19.89 | 4 | 0.2947 | 334.7 | 16 |
+| quantization | 4.88 | 100.3 | 0 | 0 | 9.846 | 200 | 0 | 0 | 0.4959 | 853.7 | 0 | 0.2083 | output/quantization/Q3_K_M/nothink | Q3_K_M | cnndm | false | 157 | 11.18 | 9.846 | 0 | 0.8261 | 127.8 | 16 |
+| quantization | 2.98 | 1766 | 0 | 0 | 76.88 | 100 | 0 | 0 | 0.1241 | 87.81 | 1535 | 0.98 | output/quantization/Q3_K_M/think | Q3_K_M | gsm8k | true | 250.3 | 23.75 | 76.88 | 0 | 0.332 | 705.6 | 12 |
+| quantization | 3.04 | 4004 | 0 | 0 | 275.2 | 100 | 0 | 0 | 0.2184 | 211.9 | 3771 | 0.77 | output/quantization/Q3_K_M/think | Q3_K_M | mmlupro | true | 148.1 | 17.21 | 275.2 | 5 | 0.646 | 2704 | 12 |
+| quantization | 2.995 | 220.2 | 0 | 0 | 9.404 | 200 | 0 | 0 | 0.1512 | 92.6 | 0 | 0.965 | output/quantization/Q4_K_M/nothink | Q4_K_M | gsm8k | false | 335 | 24.36 | 9.404 | 0 | 0.1993 | 131.5 | 16 |
+| quantization | 3.095 | 844.1 | 0 | 0 | 46.28 | 200 | 0 | 0 | 0.1717 | 97.81 | 0 | 0.745 | output/quantization/Q4_K_M/nothink | Q4_K_M | math500 | false | 212.3 | 20.33 | 46.28 | 11 | 0.2607 | 795.1 | 16 |
+| quantization | 3.115 | 214.5 | 0 | 0 | 10.64 | 200 | 0 | 0 | 0.1638 | 121.9 | 0 | 0.745 | output/quantization/Q4_K_M/nothink | Q4_K_M | mmlu | false | 187.7 | 22.59 | 10.64 | 1 | 0.3033 | 228.5 | 16 |
+| quantization | 4.875 | 502.8 | 0 | 0 | 27.26 | 200 | 0 | 0 | 0.1852 | 215.7 | 0 | 0.62 | output/quantization/Q4_K_M/nothink | Q4_K_M | mmlupro | false | 207.9 | 20.31 | 27.26 | 5 | 0.2949 | 483.8 | 16 |
+| quantization | 4.88 | 100.7 | 0 | 0 | 9.588 | 200 | 0 | 0 | 0.4714 | 853.7 | 0 | 0.2016 | output/quantization/Q4_K_M/nothink | Q4_K_M | cnndm | false | 162.2 | 11.44 | 9.588 | 0 | 0.7578 | 124.2 | 16 |
+| quantization | 3 | 1516 | 0 | 0 | 74.96 | 100 | 0 | 0 | 0.1535 | 87.81 | 1269 | 0.98 | output/quantization/Q4_K_M/think | Q4_K_M | gsm8k | true | 211.3 | 22.03 | 74.96 | 0 | 0.3394 | 717.5 | 12 |
+| quantization | 3.04 | 3449 | 0 | 0 | 249.9 | 100 | 0 | 0 | 0.2133 | 211.9 | 3147 | 0.8 | output/quantization/Q4_K_M/think | Q4_K_M | mmlupro | true | 124.9 | 16.41 | 249.9 | 2 | 0.6182 | 2762 | 12 |
+| quantization | 2.995 | 235.2 | 0 | 0 | 12.29 | 200 | 0 | 0 | 0.1896 | 92.6 | 0 | 0.955 | output/quantization/Q6_K/nothink | Q6_K | gsm8k | false | 259.9 | 20.53 | 12.29 | 0 | 0.2331 | 181 | 16 |
+| quantization | 3.075 | 838.2 | 0 | 0 | 50.86 | 200 | 0 | 0 | 0.2057 | 97.81 | 0 | 0.78 | output/quantization/Q6_K/nothink | Q6_K | math500 | false | 213.5 | 17.69 | 50.86 | 9 | 0.317 | 785.3 | 16 |
+| quantization | 3.085 | 248.1 | 0 | 0 | 13.84 | 200 | 0 | 0 | 0.213 | 121.9 | 0 | 0.75 | output/quantization/Q6_K/nothink | Q6_K | mmlu | false | 144.5 | 19.28 | 13.84 | 2 | 0.3455 | 343.5 | 16 |
+| quantization | 4.845 | 571.6 | 0 | 0 | 35.76 | 200 | 0 | 0 | 0.236 | 215.7 | 0 | 0.625 | output/quantization/Q6_K/nothink | Q6_K | mmlupro | false | 187.2 | 17.63 | 35.76 | 8 | 0.3688 | 610.7 | 16 |
+| quantization | 4.875 | 103.4 | 0 | 0 | 11.69 | 200 | 0 | 0 | 0.562 | 853.7 | 0 | 0.2015 | output/quantization/Q6_K/nothink | Q6_K | cnndm | false | 135.6 | 9.595 | 11.69 | 0 | 0.9056 | 152.5 | 16 |
+| quantization | 3 | 1743 | 0 | 0 | 99.01 | 100 | 0 | 0 | 0.199 | 87.81 | 1483 | 0.99 | output/quantization/Q6_K/think | Q6_K | gsm8k | true | 153.2 | 18.49 | 99.01 | 0 | 0.4184 | 1138 | 12 |
+| quantization | 3.02 | 3594 | 0 | 0 | 273.9 | 100 | 0 | 0 | 0.2935 | 211.9 | 3275 | 0.78 | output/quantization/Q6_K/think | Q6_K | mmlupro | true | 116.8 | 14.6 | 273.9 | 3 | 0.757 | 3078 | 12 |
 
 ## semanticcache
 
@@ -327,6 +413,20 @@
 | 30778 | lmarena | 0.03706 | 0.6859 | 0.5176 | 33018 | 30778 | 25707 | static | 0.9284 | 0.5439 | 63796 | 56361 | 235.6 | output/semanticcache/lmarena | 0.97 | 2364 |
 | 38251 | lmarena | 0.02851 | 0.579 | 0.4004 | 25545 | 38251 | 32684 | static | 0.9288 | 0.4206 | 63796 | 56410 | 264 | output/semanticcache/lmarena | 0.98 | 1819 |
 | 47140 | lmarena | 0.0195 | 0.4217 | 0.2611 | 16656 | 47140 | 41023 | static | 0.9253 | 0.2731 | 63796 | 56435 | 316.7 | output/semanticcache/lmarena | 0.99 | 1244 |
+| 11155 | search | 0.6994 | 0.3919 | 0.9256 | 138845 | 11155 | 389 | static | 0.2444 | 0.9887 | 150000 | 34319 | 828.2 | output/semanticcache/search | 0.7 | 104915 |
+| 19381 | search | 0.5762 | 0.5016 | 0.8708 | 130619 | 19381 | 1392 | static | 0.3383 | 0.9695 | 150000 | 45585 | 1053 | output/semanticcache/search | 0.75 | 86426 |
+| 31841 | search | 0.4415 | 0.5963 | 0.7877 | 118159 | 31841 | 4098 | static | 0.4395 | 0.9269 | 150000 | 56034 | 1526 | output/semanticcache/search | 0.8 | 66223 |
+| 44688 | search | 0.3324 | 0.6563 | 0.7021 | 105312 | 44688 | 8219 | static | 0.5265 | 0.8709 | 150000 | 63666 | 2549 | output/semanticcache/search | 0.84 | 49865 |
+| 52143 | search | 0.2788 | 0.6792 | 0.6524 | 97857 | 52143 | 11093 | static | 0.5726 | 0.8347 | 150000 | 67124 | 2844 | output/semanticcache/search | 0.86 | 41826 |
+| 60039 | search | 0.2293 | 0.6936 | 0.5997 | 89961 | 60039 | 14695 | static | 0.6177 | 0.7908 | 150000 | 70260 | 2778 | output/semanticcache/search | 0.88 | 34396 |
+| 68799 | search | 0.1832 | 0.698 | 0.5413 | 81201 | 68799 | 18997 | static | 0.6615 | 0.7387 | 150000 | 72711 | 3311 | output/semanticcache/search | 0.9 | 27487 |
+| 78505 | search | 0.1379 | 0.6924 | 0.4766 | 71495 | 78505 | 24452 | static | 0.7107 | 0.6751 | 150000 | 75261 | 3870 | output/semanticcache/search | 0.92 | 20686 |
+| 89608 | search | 0.0964 | 0.6678 | 0.4026 | 60392 | 89608 | 31231 | static | 0.7606 | 0.5953 | 150000 | 77163 | 4157 | output/semanticcache/search | 0.94 | 14460 |
+| 95763 | search | 0.07827 | 0.6436 | 0.3616 | 54237 | 95763 | 35331 | static | 0.7835 | 0.546 | 150000 | 77828 | 4515 | output/semanticcache/search | 0.95 | 11740 |
+| 102621 | search | 0.06165 | 0.6066 | 0.3159 | 47379 | 102621 | 40214 | static | 0.8048 | 0.4867 | 150000 | 78345 | 5124 | output/semanticcache/search | 0.96 | 9248 |
+| 110621 | search | 0.04548 | 0.5511 | 0.2625 | 39379 | 110621 | 46225 | static | 0.8268 | 0.4133 | 150000 | 78782 | 5345 | output/semanticcache/search | 0.97 | 6822 |
+| 120533 | search | 0.02963 | 0.4609 | 0.1964 | 29467 | 120533 | 54085 | static | 0.8492 | 0.3163 | 150000 | 79107 | 5847 | output/semanticcache/search | 0.98 | 4445 |
+| 134624 | search | 0.01331 | 0.2827 | 0.1025 | 15376 | 134624 | 65913 | static | 0.8702 | 0.1687 | 150000 | 79293 | 6031 | output/semanticcache/search | 0.99 | 1996 |
 
 ## specdecode
 
@@ -365,30 +465,58 @@
 | thinkingbudget | 3.065 | 1319 | 0 | 0 | 125.1 | 200 | 0 | 0 | 0.2043 | 97.81 | 0 | 0.74 | output/thinkingbudget/budget-0/think | budget-0 | math500 | true | 79.77 | 14.32 | 125.1 | 8 | 0.323 | 3306 | 12 |
 | thinkingbudget | 3.065 | 1027 | 0 | 0 | 96.98 | 200 | 0 | 0 | 0.2291 | 215.7 | 0 | 0.625 | output/thinkingbudget/budget-0/think | budget-0 | mmlupro | true | 83.22 | 14.64 | 96.98 | 7 | 2.291 | 2469 | 12 |
 | thinkingbudget | 3.02 | 1058 | 0 | 0 | 57.18 | 200 | 0 | 0 | 0.1756 | 88.6 | 823.5 | 0.975 | output/thinkingbudget/budget-1024/think | budget-1024 | gsm8k | true | 213.4 | 18.87 | 57.18 | 0 | 0.4994 | 991.8 | 12 |
+| thinkingbudget | 3.105 | 3774 | 0 | 0 | 344.2 | 200 | 0 | 0 | 0.2173 | 93.81 | 1022 | 0.83 | output/thinkingbudget/budget-1024/think | budget-1024 | math500 | true | 114.1 | 11.72 | 344.2 | 7 | 0.6408 | 6616 | 12 |
+| thinkingbudget | 3.03 | 1765 | 0 | 0 | 121.6 | 200 | 0 | 0 | 0.2407 | 211.7 | 933.1 | 0.705 | output/thinkingbudget/budget-1024/think | budget-1024 | mmlupro | true | 148 | 15.14 | 121.6 | 1 | 1.496 | 2386 | 12 |
 | thinkingbudget | 3.015 | 519.5 | 0 | 0 | 31.8 | 200 | 0 | 0 | 0.1771 | 88.6 | 126.9 | 0.97 | output/thinkingbudget/budget-128/think | budget-128 | gsm8k | true | 133.5 | 17.73 | 31.8 | 0 | 2.188 | 778.4 | 12 |
 | thinkingbudget | 3.09 | 2554 | 0 | 0 | 235 | 200 | 0 | 0 | 0.2155 | 93.81 | 127 | 0.83 | output/thinkingbudget/budget-128/think | budget-128 | math500 | true | 106.9 | 12.12 | 235 | 5 | 0.6048 | 4777 | 12 |
 | thinkingbudget | 3.045 | 1433 | 0 | 0 | 123.2 | 200 | 0 | 0 | 0.2415 | 211.7 | 127 | 0.665 | output/thinkingbudget/budget-128/think | budget-128 | mmlupro | true | 105 | 13.26 | 123.2 | 3 | 1.842 | 2730 | 12 |
-| thinkingbudget | 79.12 | 869.6 | 0.3487 | 0 | 92 | 8 | 0 | 0 | 0.05251 | 80.12 | 735.6 | 0.75 | output/thinkingbudget/budget-2048/think | budget-2048 | gsm8k | true | 42.08 | 10.29 | 92 | 2 | 1.693 | 165.3 | 8 |
+| thinkingbudget | 3.02 | 1359 | 0 | 0 | 74.66 | 200 | 0 | 0 | 0.1772 | 88.6 | 1113 | 0.985 | output/thinkingbudget/budget-2048/think | budget-2048 | gsm8k | true | 208 | 18.51 | 74.66 | 0 | 0.5185 | 1307 | 12 |
+| thinkingbudget | 3.115 | 3942 | 0 | 0 | 340.1 | 200 | 0 | 0 | 0.2147 | 93.81 | 1888 | 0.85 | output/thinkingbudget/budget-2048/think | budget-2048 | math500 | true | 122.3 | 12.2 | 340.1 | 6 | 0.6539 | 6449 | 12 |
+| thinkingbudget | 3.045 | 2156 | 0 | 0 | 148.5 | 200 | 0 | 0 | 0.2325 | 211.7 | 1532 | 0.715 | output/thinkingbudget/budget-2048/think | budget-2048 | mmlupro | true | 152.8 | 14.88 | 148.5 | 2 | 0.8753 | 2822 | 12 |
 | thinkingbudget | 3 | 739.9 | 0 | 0 | 45.82 | 200 | 0 | 0 | 0.1824 | 88.6 | 254.7 | 0.97 | output/thinkingbudget/budget-256/think | budget-256 | gsm8k | true | 148.9 | 17.48 | 45.82 | 0 | 1.675 | 993.4 | 12 |
 | thinkingbudget | 3.14 | 3319 | 0 | 0 | 287 | 200 | 0 | 0 | 0.2165 | 93.81 | 255 | 0.835 | output/thinkingbudget/budget-256/think | budget-256 | math500 | true | 119.7 | 12.32 | 287 | 6 | 0.629 | 5546 | 12 |
 | thinkingbudget | 3.09 | 1477 | 0 | 0 | 130.5 | 200 | 0 | 0 | 0.241 | 211.7 | 255 | 0.69 | output/thinkingbudget/budget-256/think | budget-256 | mmlupro | true | 99.55 | 12.74 | 130.5 | 2 | 1.952 | 2968 | 12 |
 | thinkingbudget | 3.015 | 816.7 | 0 | 0 | 46.79 | 200 | 0 | 0 | 0.1804 | 88.6 | 498 | 0.98 | output/thinkingbudget/budget-512/think | budget-512 | gsm8k | true | 153.7 | 18.28 | 46.79 | 0 | 0.5064 | 1063 | 12 |
 | thinkingbudget | 3.11 | 3640 | 0 | 0 | 338.5 | 200 | 0 | 0 | 0.2196 | 93.81 | 510.9 | 0.825 | output/thinkingbudget/budget-512/think | budget-512 | math500 | true | 110.4 | 11.69 | 338.5 | 9 | 0.668 | 6594 | 12 |
 | thinkingbudget | 3.07 | 1485 | 0 | 0 | 114.7 | 200 | 0 | 0 | 0.2287 | 211.7 | 507.1 | 0.71 | output/thinkingbudget/budget-512/think | budget-512 | mmlupro | true | 119.3 | 14.25 | 114.7 | 1 | 1.758 | 2488 | 12 |
+| thinkingbudget | 3 | 684.8 | 0 | 0 | 37.55 | 200 | 0.5002 | 197.6 | 0.1768 | 88.6 | 411.1 | 0.98 | output/thinkingbudget/estimate/think | estimate | gsm8k | true | 170.1 | 18.5 | 38.06 | 0 | 0.3619 | 805 | 12 |
+| thinkingbudget | 3 | 3732 | 0 | 0 | 343.3 | 200 | 0.8021 | 203.1 | 0.191 | 93.83 | 687.9 | 0.845 | output/thinkingbudget/estimate/think | estimate | math500 | true | 117.5 | 11.75 | 344.1 | 7 | 0.4698 | 6354 | 12 |
+| thinkingbudget | 3 | 1414 | 0 | 0 | 100.2 | 200 | 1.568 | 321.1 | 0.2199 | 211.7 | 683.5 | 0.7 | output/thinkingbudget/estimate/think | estimate | mmlupro | true | 120.9 | 15.92 | 101.8 | 1 | 0.4364 | 2340 | 12 |
+| thinkingbudget | 3 | 1687 | 0 | 0 | 106.6 | 200 | 0.9334 | 197.6 | 0.1774 | 88.6 | 1418 | 0.98 | output/thinkingbudget/route/think | route | gsm8k | true | 161.8 | 16.46 | 107.6 | 0 | 0.3764 | 2085 | 12 |
+| thinkingbudget | 3 | 4888 | 0 | 0 | 430.2 | 200 | 0.8575 | 203.1 | 0.184 | 93.97 | 4285 | 0.85 | output/thinkingbudget/route/think | route | math500 | true | 119 | 11.93 | 431 | 9 | 0.4491 | 8216 | 12 |
+| thinkingbudget | 3 | 3156 | 0 | 0 | 263.8 | 200 | 1.921 | 321.1 | 0.2393 | 212.2 | 2873 | 0.725 | output/thinkingbudget/route/think | route | mmlupro | true | 124.5 | 12.64 | 265.7 | 4 | 0.4856 | 5072 | 12 |
 
 ## tracecompress
 
 | benchmark | cached_tokens | completion_tokens | draft_acceptance | errors | latency_s | n | overhead_s | overhead_tokens | prompt_s | prompt_tokens | reasoning_tokens | score | source | tag | task | think | throughput_tokens_per_s | tokens_per_s | total_s | truncated | ttft_s | wall_s | workers |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| tracecompress | 3 | 71.67 | 0 | 0 | 5.687 | 6 | 0 | 0 | 0.2638 | 108.3 | 0 | 0.6667 | output/tracecompress/cod/nothink | cod | gsm8k | false | 54.59 | 13.01 | 5.687 | 0 | 0.3868 | 7.877 | 6 |
-| tracecompress | 3 | 162.8 | 0 | 0 | 13.64 | 6 | 0 | 0 | 0.5334 | 763.7 | 0 | 1 | output/tracecompress/full/nothink | full | gsm8k | false | 47.34 | 12.04 | 13.64 | 0 | 0.8763 | 20.64 | 6 |
-| tracecompress | 83 | 149.2 | 0 | 0 | 10.96 | 6 | 0 | 0 | 0.3408 | 314.8 | 0 | 1 | output/tracecompress/head-150/nothink | head-150 | gsm8k | false | 53.53 | 13.38 | 10.96 | 0 | 0.4989 | 16.72 | 6 |
-| tracecompress | 67 | 142.8 | 0 | 0 | 11.05 | 6 | 0 | 0 | 0.2729 | 166.3 | 0 | 0.8333 | output/tracecompress/head-50/nothink | head-50 | gsm8k | false | 55.24 | 13.14 | 11.05 | 0 | 0.6505 | 15.51 | 6 |
-| tracecompress | 2.5 | 140.3 | 0 | 0 | 7.387 | 6 | 0 | 0 | 0.2999 | 79.33 | 0 | 0.8333 | output/tracecompress/none/nothink | none | gsm8k | false | 67.58 | 22.25 | 7.387 | 0 | 0.3284 | 12.46 | 6 |
-| tracecompress | 7.333 | 87.83 | 0 | 0 | 6.451 | 6 | 4.812 | 765.2 | 0.1291 | 150.3 | 0 | 1 | output/tracecompress/summary-30/nothink | summary-30 | gsm8k | false | 36.11 | 13.83 | 11.26 | 0 | 0.2528 | 14.59 | 6 |
-| tracecompress | 7.5 | 80.5 | 0 | 0 | 5.171 | 6 | 6.28 | 774.7 | 0.1187 | 159.8 | 0 | 1 | output/tracecompress/summary-80/nothink | summary-80 | gsm8k | false | 32.23 | 15.54 | 11.45 | 0 | 0.2451 | 14.99 | 6 |
-| tracecompress | 68.33 | 134.5 | 0 | 0 | 8.597 | 6 | 0 | 0 | 0.3806 | 331.8 | 0 | 1 | output/tracecompress/tail-150/nothink | tail-150 | gsm8k | false | 63.86 | 16.42 | 8.597 | 0 | 0.5718 | 12.64 | 6 |
-| tracecompress | 11.67 | 129.2 | 0 | 0 | 10.52 | 6 | 0 | 0 | 0.2673 | 182.3 | 0 | 1 | output/tracecompress/tail-50/nothink | tail-50 | gsm8k | false | 53.23 | 12.45 | 10.52 | 0 | 0.5011 | 14.56 | 6 |
+| tracecompress | 30.87 | 71.39 | 0 | 0 | 3.867 | 200 | 0 | 0 | 0.1619 | 121.6 | 0 | 0.765 | output/tracecompress/cod/nothink | cod | gsm8k | false | 143.1 | 19.64 | 3.867 | 0 | 0.2506 | 99.74 | 8 |
+| tracecompress | 32.29 | 191.6 | 0 | 0 | 9.35 | 191 | 0 | 0 | 0.1472 | 126.3 | 0 | 0.3927 | output/tracecompress/cod/nothink | cod | math500 | false | 122.3 | 21.18 | 9.35 | 1 | 0.221 | 299.1 | 8 |
+| tracecompress | 32.06 | 76.51 | 0 | 0 | 4.44 | 198 | 0 | 0 | 0.2159 | 245 | 0 | 0.5 | output/tracecompress/cod/nothink | cod | mmlupro | false | 134.6 | 18.35 | 4.44 | 0 | 0.2914 | 112.5 | 8 |
+| tracecompress | 20.35 | 175.1 | 0 | 0 | 14.99 | 200 | 0 | 0 | 0.7001 | 1565 | 0 | 0.975 | output/tracecompress/full/nothink | full | gsm8k | false | 92.09 | 12.71 | 14.99 | 0 | 0.8952 | 380.4 | 8 |
+| tracecompress | 21.7 | 612.1 | 0 | 0 | 59.31 | 191 | 0 | 0 | 1.67 | 3886 | 0 | 0.8848 | output/tracecompress/full/nothink | full | math500 | false | 79.08 | 10.94 | 59.31 | 0 | 2.111 | 1478 | 8 |
+| tracecompress | 19.82 | 310.6 | 0 | 0 | 33.33 | 198 | 0 | 0 | 1.394 | 3168 | 0 | 0.7374 | output/tracecompress/full/nothink | full | mmlupro | false | 73.23 | 10.07 | 33.33 | 0 | 1.848 | 839.7 | 8 |
+| tracecompress | 21.07 | 186.5 | 0 | 0 | 9.302 | 200 | 0 | 0 | 0.2034 | 327.4 | 0 | 0.96 | output/tracecompress/head-150/nothink | head-150 | gsm8k | false | 154.6 | 20.72 | 9.302 | 0 | 0.2943 | 241.3 | 8 |
+| tracecompress | 21.53 | 734.5 | 0 | 0 | 36.8 | 191 | 0 | 0 | 0.2114 | 332.8 | 0 | 0.7696 | output/tracecompress/head-150/nothink | head-150 | math500 | false | 140.2 | 20.45 | 36.8 | 4 | 0.3022 | 1001 | 8 |
+| tracecompress | 20.1 | 491.3 | 0 | 0 | 25.4 | 198 | 0 | 0 | 0.2478 | 437.9 | 0 | 0.6414 | output/tracecompress/head-150/nothink | head-150 | mmlupro | false | 143.8 | 19.89 | 25.4 | 5 | 0.3658 | 676.3 | 8 |
+| tracecompress | 20.99 | 203.4 | 0 | 0 | 9.704 | 200 | 0 | 0 | 0.1748 | 179.7 | 0 | 0.955 | output/tracecompress/head-50/nothink | head-50 | gsm8k | false | 162.6 | 21.62 | 9.704 | 0 | 0.2599 | 250.1 | 8 |
+| tracecompress | 21.63 | 730.7 | 0 | 0 | 36.72 | 191 | 0 | 0 | 0.1732 | 184.9 | 0 | 0.7592 | output/tracecompress/head-50/nothink | head-50 | math500 | false | 135.4 | 20.79 | 36.72 | 5 | 0.2611 | 1031 | 8 |
+| tracecompress | 19.86 | 554.9 | 0 | 0 | 28.1 | 198 | 0 | 0 | 0.2046 | 301.9 | 0 | 0.6465 | output/tracecompress/head-50/nothink | head-50 | mmlupro | false | 152.4 | 20.27 | 28.1 | 6 | 0.3089 | 720.9 | 8 |
+| tracecompress | 3.015 | 256.2 | 0 | 0 | 12.07 | 200 | 0 | 0 | 0.1458 | 92.6 | 0 | 0.95 | output/tracecompress/none/nothink | none | gsm8k | false | 164.9 | 21.71 | 12.07 | 1 | 0.2225 | 310.7 | 8 |
+| tracecompress | 3.105 | 750.5 | 0 | 0 | 36.64 | 191 | 0 | 0 | 0.1482 | 97.26 | 0 | 0.7749 | output/tracecompress/none/nothink | none | math500 | false | 150.5 | 20.98 | 36.64 | 6 | 0.247 | 952.6 | 8 |
+| tracecompress | 3.056 | 559.4 | 0 | 0 | 28.32 | 198 | 0 | 0 | 0.1975 | 216 | 0 | 0.6414 | output/tracecompress/none/nothink | none | mmlupro | false | 141.6 | 20.58 | 28.32 | 6 | 0.3141 | 782 | 8 |
+| tracecompress | 16.43 | 181.2 | 0 | 0 | 14.77 | 200 | 2.547 | 1546 | 0.2051 | 156.9 | 0 | 0.975 | output/tracecompress/summary-30/nothink | summary-30 | gsm8k | false | 81.79 | 12.89 | 17.32 | 0 | 0.2985 | 443.2 | 8 |
+| tracecompress | 16.49 | 586.7 | 0 | 0 | 39.26 | 191 | 4.553 | 3884 | 0.2016 | 182.3 | 0 | 0.822 | output/tracecompress/summary-30/nothink | summary-30 | math500 | false | 96.81 | 15.58 | 43.82 | 1 | 0.2928 | 1157 | 8 |
+| tracecompress | 16.53 | 349.2 | 0 | 0 | 25.73 | 198 | 3.55 | 3033 | 0.2378 | 287.1 | 0 | 0.697 | output/tracecompress/summary-30/nothink | summary-30 | mmlupro | false | 86.97 | 14.25 | 29.27 | 1 | 0.3374 | 794.9 | 8 |
+| tracecompress | 17.16 | 152.5 | 0 | 0 | 15.65 | 200 | 5.494 | 1581 | 0.2569 | 192.2 | 0 | 0.97 | output/tracecompress/summary-80/nothink | summary-80 | gsm8k | false | 56.68 | 10.4 | 21.14 | 0 | 0.3677 | 538.1 | 8 |
+| tracecompress | 16.38 | 578.8 | 0 | 0 | 47.67 | 191 | 8.22 | 3953 | 0.2414 | 251.1 | 0 | 0.8482 | output/tracecompress/summary-80/nothink | summary-80 | math500 | false | 79.3 | 12.76 | 55.89 | 3 | 0.3451 | 1394 | 8 |
+| tracecompress | 16.7 | 281.6 | 0 | 0 | 26.08 | 198 | 5.908 | 3068 | 0.2845 | 321.3 | 0 | 0.7424 | output/tracecompress/summary-80/nothink | summary-80 | mmlupro | false | 68.53 | 11.77 | 31.99 | 0 | 0.3883 | 813.6 | 8 |
+| tracecompress | 16 | 182.8 | 0 | 0 | 9.186 | 200 | 0 | 0 | 0.2159 | 357.1 | 0 | 0.975 | output/tracecompress/tail-150/nothink | tail-150 | gsm8k | false | 151.6 | 20.66 | 9.186 | 0 | 0.3053 | 241.2 | 8 |
+| tracecompress | 16 | 631.9 | 0 | 0 | 30.99 | 191 | 0 | 0 | 0.228 | 389.4 | 0 | 0.8639 | output/tracecompress/tail-150/nothink | tail-150 | math500 | false | 140 | 20.69 | 30.99 | 3 | 0.3268 | 862.1 | 8 |
+| tracecompress | 16 | 314 | 0 | 0 | 16.2 | 198 | 0 | 0 | 0.2582 | 461.2 | 0 | 0.7374 | output/tracecompress/tail-150/nothink | tail-150 | mmlupro | false | 127.2 | 20.35 | 16.2 | 1 | 0.3637 | 488.9 | 8 |
+| tracecompress | 16.01 | 190.3 | 0 | 0 | 9.242 | 200 | 0 | 0 | 0.1847 | 198.5 | 0 | 0.975 | output/tracecompress/tail-50/nothink | tail-50 | gsm8k | false | 157.4 | 21.35 | 9.242 | 0 | 0.2655 | 241.9 | 8 |
+| tracecompress | 16.03 | 673.3 | 0 | 0 | 33.24 | 191 | 0 | 0 | 0.1842 | 207.2 | 0 | 0.8377 | output/tracecompress/tail-50/nothink | tail-50 | math500 | false | 142.2 | 21.17 | 33.24 | 5 | 0.2719 | 904.7 | 8 |
+| tracecompress | 16.01 | 310 | 0 | 0 | 14.97 | 198 | 0 | 0 | 0.2151 | 310.1 | 0 | 0.7323 | output/tracecompress/tail-50/nothink | tail-50 | mmlupro | false | 135.8 | 21.28 | 14.97 | 1 | 0.3111 | 451.9 | 8 |
 
 ## vcache
 
@@ -410,4 +538,12 @@
 | 7142 | lmarena | 0.05 | 0.004734 | 0.7152 | 0.4991 | 31842 | 31954 | 24812 | vcache | 0.9905 | 0.5597 | 63796 | 56352 | 85.11 | output/vcache/lmarena | 302 |
 | 7031 | lmarena | 0.07 | 0.00674 | 0.7468 | 0.5369 | 34255 | 29541 | 22510 | vcache | 0.9874 | 0.6004 | 63796 | 56335 | 88.98 | output/vcache/lmarena | 430 |
 | 6991 | lmarena | 0.1 | 0.008151 | 0.7751 | 0.5717 | 36469 | 27327 | 20336 | vcache | 0.9857 | 0.6387 | 63796 | 56285 | 93.15 | output/vcache/lmarena | 520 |
+| 75187 | search | 0.005 | 0.002233 | 0.07953 | 0.02289 | 3433 | 146567 | 71380 | vcache | 0.9024 | 0.0416 | 150000 | 74478 | 1053 | output/vcache/search | 335 |
+| 74749 | search | 0.01 | 0.00456 | 0.1393 | 0.04213 | 6319 | 143681 | 68932 | vcache | 0.8918 | 0.07557 | 150000 | 74567 | 1047 | output/vcache/search | 684 |
+| 74445 | search | 0.015 | 0.006507 | 0.1996 | 0.06235 | 9352 | 140648 | 66203 | vcache | 0.8956 | 0.1123 | 150000 | 74579 | 1044 | output/vcache/search | 976 |
+| 74023 | search | 0.02 | 0.009067 | 0.2504 | 0.08156 | 12234 | 137766 | 63743 | vcache | 0.8888 | 0.1457 | 150000 | 74617 | 1039 | output/vcache/search | 1360 |
+| 73509 | search | 0.03 | 0.01186 | 0.2978 | 0.1011 | 15160 | 134840 | 61331 | vcache | 0.8827 | 0.1791 | 150000 | 74712 | 1034 | output/vcache/search | 1779 |
+| 72546 | search | 0.05 | 0.01831 | 0.3573 | 0.1306 | 19594 | 130406 | 57860 | vcache | 0.8598 | 0.2255 | 150000 | 74707 | 1025 | output/vcache/search | 2747 |
+| 71827 | search | 0.07 | 0.02301 | 0.3984 | 0.1527 | 22898 | 127102 | 55275 | vcache | 0.8492 | 0.2602 | 150000 | 74721 | 1018 | output/vcache/search | 3452 |
+| 70880 | search | 0.1 | 0.02941 | 0.441 | 0.1786 | 26791 | 123209 | 52329 | vcache | 0.8354 | 0.2996 | 150000 | 74709 | 1007 | output/vcache/search | 4411 |
 
