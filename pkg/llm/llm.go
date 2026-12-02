@@ -46,7 +46,19 @@ type Response struct {
 	PromptSeconds    float64 `json:"prompt_s"`          // server-side prompt processing
 	PredictSeconds   float64 `json:"predict_s"`         // server-side generation
 	TokensPerSecond  float64 `json:"tokens_per_s"`      // server-side generation speed
+	// Logprobs of the last content tokens, only when the request sets "logprobs": true.
+	Logprobs []TokenLogprob `json:"logprobs,omitempty"`
 }
+
+// TokenLogprob is one generated token with its log-probability and the top alternatives.
+type TokenLogprob struct {
+	Token   string         `json:"token"`
+	Logprob float64        `json:"logprob"`
+	Top     []TokenLogprob `json:"top_logprobs,omitempty"`
+}
+
+// keptLogprobs is how many trailing tokens of an answer keep their logprobs (the final answer sits at the end).
+const keptLogprobs = 16
 
 type chunk struct {
 	Choices []struct {
@@ -55,6 +67,9 @@ type chunk struct {
 			Reasoning string `json:"reasoning_content"`
 		} `json:"delta"`
 		FinishReason string `json:"finish_reason"`
+		Logprobs     *struct {
+			Content []TokenLogprob `json:"content"`
+		} `json:"logprobs"`
 	} `json:"choices"`
 	Usage *struct {
 		PromptTokens     int `json:"prompt_tokens"`
@@ -145,6 +160,10 @@ func Chat(ctx context.Context, base string, r Request) (Response, error) {
 			}
 			content.WriteString(ch.Delta.Content)
 			reasoning.WriteString(ch.Delta.Reasoning)
+			if ch.Logprobs != nil && ch.Delta.Content != "" {
+				out.Logprobs = append(out.Logprobs, ch.Logprobs.Content...)
+				out.Logprobs = out.Logprobs[max(0, len(out.Logprobs)-keptLogprobs):]
+			}
 			if ch.FinishReason != "" {
 				out.FinishReason = ch.FinishReason
 			}
