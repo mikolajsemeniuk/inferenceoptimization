@@ -1,0 +1,122 @@
+[
+  {
+    "task": "gsmsym",
+    "pair": "other phrasing, same problem",
+    "part": "reasoning",
+    "ngram": 3,
+    "pairs": 1200,
+    "predicted_share": 0.16830017479484566
+  },
+  {
+    "task": "gsmsym",
+    "pair": "other phrasing, same problem",
+    "part": "answer",
+    "ngram": 3,
+    "pairs": 1200,
+    "predicted_share": 0.192431015394899
+  },
+  {
+    "task": "gsmsym",
+    "pair": "other phrasing, same problem",
+    "part": "answer drafted from cached reasoning+answer",
+    "ngram": 3,
+    "pairs": 1200,
+    "predicted_share": 0.20114678419986212
+  },
+  {
+    "task": "gsmsym",
+    "pair": "same template, other numbers",
+    "part": "reasoning",
+    "ngram": 3,
+    "pairs": 1800,
+    "predicted_share": 0.08341509378032608
+  },
+  {
+    "task": "gsmsym",
+    "pair": "same template, other numbers",
+    "part": "answer",
+    "ngram": 3,
+    "pairs": 1800,
+    "predicted_share": 0.0864788085141938
+  },
+  {
+    "task": "gsmsym",
+    "pair": "same text, other seed",
+    "part": "answer drafted from cached reasoning+answer",
+    "ngram": 3,
+    "pairs": 600,
+    "predicted_share": 0.26431254695717504
+  },
+  {
+    "task": "gsmsym",
+    "pair": "same template, other numbers",
+    "part": "answer drafted from cached reasoning+answer",
+    "ngram": 3,
+    "pairs": 1800,
+    "predicted_share": 0.09378981889582855
+  },
+  {
+    "task": "gsmsym",
+    "pair": "same text, other seed",
+    "part": "reasoning",
+    "ngram": 3,
+    "pairs": 600,
+    "predicted_share": 0.2712210963544978
+  },
+  {
+    "task": "gsmsym",
+    "pair": "same text, other seed",
+    "part": "answer",
+    "ngram": 3,
+    "pairs": 600,
+    "predicted_share": 0.25870988515616616
+  },
+  {
+    "task": "mmlupro",
+    "pair": "other phrasing, same problem",
+    "part": "answer",
+    "ngram": 3,
+    "pairs": 1440,
+    "predicted_share": 0.16406748333760252
+  },
+  {
+    "task": "mmlupro",
+    "pair": "other phrasing, same problem",
+    "part": "answer drafted from cached reasoning+answer",
+    "ngram": 3,
+    "pairs": 1440,
+    "predicted_share": 0.17858272936851147
+  },
+  {
+    "task": "mmlupro",
+    "pair": "same text, other seed",
+    "part": "reasoning",
+    "ngram": 3,
+    "pairs": 480,
+    "predicted_share": 0.210450952942603
+  },
+  {
+    "task": "mmlupro",
+    "pair": "same text, other seed",
+    "part": "answer",
+    "ngram": 3,
+    "pairs": 480,
+    "predicted_share": 0.19723460909178403
+  },
+  {
+    "task": "mmlupro",
+    "pair": "same text, other seed",
+    "part": "answer drafted from cached reasoning+answer",
+    "ngram": 3,
+    "pairs": 480,
+    "predicted_share": 0.2092810625260659
+  },
+  {
+    "task": "mmlupro",
+    "pair": "other phrasing, same problem",
+    "part": "reasoning",
+    "ngram": 3,
+    "pairs": 1440,
+    "predicted_share": 0.17232951769876514
+  }
+]

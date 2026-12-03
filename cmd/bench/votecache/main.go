@@ -56,7 +56,10 @@ func specs() []spec {
 	for _, d := range []float64{0.01, 0.03, 0.05, 0.10, 0.20} {
 		out = append(out, vote("votecache", d, func(*votecache.Options) {}))
 	}
-	out = append(out, vote("votecache-nocostmemory", 0.05, func(o *votecache.Options) { o.CostMemory = false }))
+	out = append(out, vote("gate-only-nocostmemory", 0, func(o *votecache.Options) { o.Votes, o.CostMemory = false, false }))
+	for _, d := range []float64{0.01, 0.05} {
+		out = append(out, vote("votecache-nocostmemory", d, func(o *votecache.Options) { o.CostMemory = false }))
+	}
 	out = append(out, vote("votecache-nogate", 0.05, func(o *votecache.Options) { o.Gate, o.Threshold = false, 0.95 }))
 	return out
 }

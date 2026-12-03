@@ -1,0 +1,26 @@
+[
+  {
+    "dataset": "lmarena",
+    "requests": 63796,
+    "classes": 3500,
+    "requests_in_classes_of_2_or_more": 0.9984011536773291,
+    "requests_in_classes_of_3_or_more": 0.9972725562731022,
+    "requests_in_classes_of_5_or_more": 0.9932754404664691,
+    "requests_in_classes_of_10_or_more": 0.9668161013229489,
+    "servable_after_1_vote": 0.9451376261834293,
+    "servable_after_2_votes": 0.8918740986895739,
+    "servable_after_3_votes": 0.8391748698977961
+  },
+  {
+    "dataset": "search",
+    "requests": 150000,
+    "classes": 54804,
+    "requests_in_classes_of_2_or_more": 0.7095733333332919,
+    "requests_in_classes_of_3_or_more": 0.6755333333333299,
+    "requests_in_classes_of_5_or_more": 0.6452999999999902,
+    "requests_in_classes_of_10_or_more": 0.5396733333333342,
+    "servable_after_1_vote": 0.6346399999999929,
+    "servable_after_2_votes": 0.5597066666666528,
+    "servable_after_3_votes": 0.5017933333333247
+  }
+]
