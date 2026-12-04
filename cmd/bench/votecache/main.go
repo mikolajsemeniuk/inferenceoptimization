@@ -39,6 +39,10 @@ func specs() []spec {
 	for _, t := range []float64{0.80, 0.90, 0.95, 0.97, 0.99, 1} {
 		out = append(out, spec{"static", t, func(w votecache.World, _ *rand.Rand) votecache.Policy { return votecache.Static(w, float32(t)-1e-6) }})
 	}
+	out = append(out, spec{"nocache-retry", 0, func(votecache.World, *rand.Rand) votecache.Policy { return votecache.NoCacheRetry() }})
+	for _, t := range []float64{0.90, 0.95, 0.97, 0.99} {
+		out = append(out, spec{"static-retry", t, func(w votecache.World, _ *rand.Rand) votecache.Policy { return votecache.StaticRetry(w, float32(t)-1e-6) }})
+	}
 	for _, d := range []float64{0.01, 0.03, 0.05, 0.10} {
 		out = append(out, spec{"vcache", d, func(w votecache.World, rng *rand.Rand) votecache.Policy { return votecache.VCache(w, d, 1, rng) }})
 	}

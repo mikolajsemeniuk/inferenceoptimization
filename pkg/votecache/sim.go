@@ -210,6 +210,34 @@ func Static(w World, threshold float32) Policy {
 	}
 }
 
+// retry is the simplest answer to a truncated run: ask again without thinking, in the same request.
+func retry(e *env, q int) string {
+	if r := e.call(q, "think"); r.Answer != "" {
+		return r.Answer
+	}
+	return e.call(q, "nothink").Answer
+}
+
+// NoCacheRetry asks the model every time and retries a truncated run without thinking.
+func NoCacheRetry() Policy {
+	return func(e *env, q int) (string, bool, string) { return retry(e, q), false, "" }
+}
+
+// StaticRetry is Static with the retry, and it never caches an empty answer.
+func StaticRetry(w World, threshold float32) Policy {
+	var entries []cached
+	return func(e *env, q int) (string, bool, string) {
+		if i, sim := nearest(w, q, entries); i >= 0 && sim >= threshold {
+			return entries[i].answer, true, w.Variants[entries[i].variant].Class
+		}
+		a := retry(e, q)
+		if a != "" {
+			entries = append(entries, cached{variant: q, answer: a})
+		}
+		return a, false, ""
+	}
+}
+
 // majority of k fresh calls (k=1: a single call). Ties go to the first answer seen.
 func sample(e *env, q, k int) string {
 	var entry Entry
