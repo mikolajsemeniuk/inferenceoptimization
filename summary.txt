@@ -1,0 +1,271 @@
+INFERENCEOPTIMIZATIONBENCH: PODSUMOWANIE (benchmark 2026-11-22/28, badanie "vote cache" 2026-12-02/04)
+=====================================================================================================
+
+1. CEL I HIPOTEZY
+-----------------
+Etap A: powtarzalny benchmark znanych optymalizacji inferencji LLM (cache semantyczny, vCache, kwantyzacja,
+  KV-cache, prefix cache, speculative decoding, limit myślenia, kaskada, kompresja promptu i śladów rozumowania,
+  podpowiedź z cache) na jednym modelu reasoningowym. Potem jedna nowa metoda i artykuł.
+Etap B (nowość, w toku): "vote cache", czyli cache semantyczny dla modelu, który zmienia zdanie.
+  Hipoteza: model reasoningowy daje różne odpowiedzi na to samo pytanie w kolejnych przebiegach, a każdy
+  cache z gwarancją błędu (vCache) zakłada, że pierwsza odpowiedź jest prawdą. Wpis w cache powinien więc
+  być rekordem: sformułowania uznane za ten sam problem + licznik głosów (odpowiedzi) + koszt (tokeny myślenia,
+  czy przebieg uderzył w limit). Cache serwuje większość, i to dopiero gdy P(top = moda modelu) >= 1 - delta.
+  Elementy:
+    0) bramka: ten sam model bez myślenia pyta "ten sam problem, tylko innymi słowami? tak/nie" (jeden kandydat);
+    1) serwowanie większości;
+    2) głosy = wywołania, które cache i tak robi (wywołania kontrolne);
+    3) rozbieżność odpowiedzi nie oznacza "inne pytanie" (szum modelu oddzielony od nierówności pytań);
+    4) pamięć kosztu: pytanie, które już raz uciekło do limitu, idzie od razu bez myślenia.
+  Ufność wpisu: model szumu całego cache (siatka p = P(głos = moda), dopasowanie EM po wszystkich wpisach)
+  poprawiany głosami danego wpisu.
+
+Wcześniejsze kandydatury odrzucone po przeglądzie literatury:
+- "graded cache gateway" (near-miss jako podpowiedź ze zmniejszonym budżetem myślenia): dane pokazały, że
+  podpowiedź z INNEGO pytania nie pomaga (MMLU-Pro 60,1% vs 61,1% bez podpowiedzi).
+- "agree-or-think" (odpowiedz bez myślenia z sąsiadem w prompcie; zgoda -> serwuj, inaczej myśl): bliskie DART
+  (2606.23181), ThinkJev (2610.37732), JointThinking (2508.03363).
+- "error budget jako wspólna waluta" (jedno delta na cache + myślenie + kwantyzację): bliskie CERTA (2610.26937),
+  CompCRC (2611.11114), PAC Reasoning (2510.09133), 2606.30852.
+
+Literatura najbliższa vote cache:
+- vCache (2502.03771), Surplus (2611.02498), MVR-cache (2605.24914): gwarancja błędu, jedna odpowiedź na wpis,
+  greedy albo bez myślenia, rozbieżność = nowy wpis.
+- "Many Steps into One" (2610.17544): zauważa, że vCache ogranicza niezgodność z LLM, nie błąd względem gold;
+  mierzy 91,9% zgodności seedów bez myślenia; certyfikat odporny na szum to wynik negatywny.
+- 2607.06893: teoria (wywołania z cache vs świeże, wzmocnienie większością), bez systemu.
+- Cache Saver, Mnimi (2511.22118): kilka próbek na klucz, tylko dokładne dopasowanie, bez agregacji.
+- When Reuse Repeats Mistakes (MAKE 8(11):346), SpeedupLLM (2505.20643), 2611.04098 (31/45000 odpowiedzi
+  uderza w limit i dominuje koszt), Multi-Turn SC (2611.01077), Krites (2602.13165, sędzia LLM).
+- 2603.23971: do 9,7x zmienności tokenów myślenia między przebiegami (u nas max 3,46x).
+Nie znaleziono: wpisu z głosami, ograniczenia błędu względem mody, cache testowanego z włączonym myśleniem,
+negatywnego cache dla "uciekających" zapytań.
+
+2. SETUP
+--------
+Sprzęt: ASUS Ascent GX10 (NVIDIA GB10, arm64), 128 GB pamięci zunifikowanej.
+Silnik: llama.cpp llama-server w dockerze (GGUF, API OpenAI), harness w Go (bez Pythona, bez treningu).
+Model referencyjny: Qwen3-8B Q8_0, tryb myślenia, limit myślenia 16k tokenów.
+  Inne: Qwen3-8B Q6_K/Q4_K_M/Q3_K_M/Q2_K, Qwen3-1.7B i 0.6B Q8_0 (draft, kaskada, streszczenia),
+  embeddingi bge-m3 Q8_0.
+Równoległość: zwykle 8-16 slotów naraz (NP), więc latencje to czasy przy obciążeniu (ok. 12-18 tok/s na strumień
+  z myśleniem), nie batch=1. Speculative decoding i prefix cache mierzone przy NP=1.
+Dane etapu A: GSM8K, MATH-500, MMLU, MMLU-Pro, CNN/DM (n=200 na zadanie), HumanEval (n=40),
+  LongBench HotpotQA/2WikiMQA/MuSiQue (n=50), strumienie vCache: SemBenchmarkLmArena (63 796 zapytań),
+  SemBenchmarkClassification (45 000), SemBenchmarkSearchQueries (150 000).
+Dane etapu B (output/votedata):
+  - GSM-Symbolic: 200 klas (szablon + konkretne liczby, gold answer), po 3 sformułowania (oryginał + 2 parafrazy)
+    = 600 wariantów; "near miss" = ten sam szablon z innymi liczbami.
+  - MMLU-Pro: 120 pytań x 4 sformułowania = 480 wariantów (bez near-missów).
+  - Na wariant: 5 przebiegów z myśleniem (seedy 1-5), 3 bez myślenia przy T=0,7, 1 bez myślenia przy T=0;
+    logprob odpowiedzi + top-5; embedding; werdykty bramki dla par.
+  - Łącznie ok. 10 200 wywołań (5400 GSM-Sym + 4794 MMLU-Pro) + 6480 sprawdzeń bramki.
+  Symulacja polityk offline (bez modelu): strumień, w którym każdy wariant występuje 3 razy, 20 losowych
+  kolejności; wywołanie modelu = losowanie z nagranych przebiegów danego tekstu; koszt = nagrane tokeny i czasy.
+
+3. WYNIKI ETAPU A (benchmark znanych metod)
+--------------------------------------------
+A1. Baseline Q8_0: myślenie to główny koszt
+  zadanie   | z myśleniem: acc / tok. wyj. / lat. s | bez myślenia: acc / tok. / lat. s
+  GSM8K     | 98,0 / 1718 / 115                      | 96,0 / 238 / 14
+  MATH-500  | 84,5 / 4943 / 452                      | 75,0 / 796 / 53
+  MMLU      | 79,0 / 1659 / 124                      | 75,0 / 255 / 16
+  MMLU-Pro  | 74,5 / 3359 / 278                      | 62,5 / 600 / 43
+  Zapytania obcięte limitem: 3-9% zapytań, 13-56% wygenerowanych tokenów, ok. 0% trafności.
+  9 obciętych przebiegów MATH-500 z myśleniem: 0% poprawnych; te same pytania bez myślenia: 33%.
+  "Idealny wybór" z 8 konfiguracji per pytanie: GSM8K 99,5% przy 206 tok. (vs 1718), MATH-500 90,0% / 1096
+  (vs 4943), MMLU-Pro 82,5% / 468 (vs 3359). Myślenie zmienia wynik tylko w 2,5-15,5% zapytań.
+
+A2. Kwantyzacja wag (bez myślenia, n=200; z myśleniem n=100)
+  Q4_K_M: GSM8K 96,5, MATH 74,5, MMLU-Pro 62,0 (jak Q8), ok. 1,4x szybciej na strumień.
+  Q2_K: MATH 66,5 (-8,5), MMLU-Pro 54,0 (-8,5).
+  Z myśleniem MMLU-Pro: Q8 74,5 / 3067 tok. myślenia; Q4_K_M 80 / 3147; Q2_K 70 / 4797 (kwantyzacja wydłuża
+  myślenie, znane z 2606.25519).
+
+A3. Kwantyzacja KV-cache (f16 / q8_0 / q4_0, bez myślenia, n=100): różnice w granicach szumu
+  (GSM8K 95/95/93, MMLU 72/72/73).
+
+A4. Prefix cache (LongBench, NP=1): HotpotQA 13,5k tok.: TTFT 5,34 s -> 0,09 s (ok. 58x);
+  odtworzenie slotu z dysku 0,16 s (plik 2 GB, zapis 1,5 s).
+
+A5. Speculative decoding (NP=1, n=40; bez spec. 28 tok/s)
+  draft 0.6B, n=8: GSM8K 81,5 tok/s (2,9x, akceptacja 0,60), HumanEval 102 tok/s (3,6x), CNN/DM 36 (1,3x);
+  z myśleniem GSM8K 67,8 tok/s (2,4x). ngram-simple: pomaga tylko na kodzie (HumanEval 64 tok/s).
+  Draft 1.7B wolniejszy niż 0.6B mimo wyższej akceptacji. (HumanEval: trafność nie liczona.)
+
+A6. Limit myślenia (n=200)
+  budżet     | GSM8K acc / tok. myśl. | MATH-500         | MMLU-Pro
+  0          | 95,5 / 0               | 74,0 / 0         | 62,5 / 0
+  128        | 97,0 / 127             | 83,0 / 127       | 66,5 / 127
+  512        | 98,0 / 498             | 82,5 / 511       | 71,0 / 507
+  2048       | 98,5 / 1113            | 85,0 / 1888      | 71,5 / 1532
+  szacunek   | 98,0 / 411             | 84,5 / 688       | 70,0 / 684
+  router     | 98,0 / 1418            | 85,0 / 4285      | 72,5 / 2873
+  pełne      | 98,0 / 1453            | 84,5 / 4332      | 74,5 / 3067
+  Uwaga: po ucięciu myślenia część odpowiedzi rośnie (MATH budżet 128: 2554 tok. wyjścia), więc czas na MATH
+  spada słabo. Router "czy to trudne?" odpowiada tak samo dla każdego pytania. Samoszacunek budżetu: 3-6x mniej
+  myślenia przy tej samej trafności na GSM8K/MATH, -4,5 pkt na MMLU-Pro.
+
+A7. Kaskada (tani: Qwen3-8B Q3_K_M bez myślenia -> drogi: Q8 z myśleniem)
+  GSM8K: zgodność 3 głosów, eskalacja 6% -> 97,5% przy 27 s (vs 98,0% / 115 s).
+  MMLU-Pro: eskalacja 28,5% -> 69,0% / 142 s (vs 74,5% / 278 s); wyrocznia 77,0% przy 40,5% eskalacji.
+  Tani 1.7B: znacznie gorszy (MMLU-Pro 41,5% sam).
+
+A8. Podpowiedź z cache (cachehint; sąsiad = parafraza tego samego pytania)
+  MMLU-Pro bez myślenia: bez podpowiedzi 61,1%; z pytaniem+odpowiedzią parafrazy 74,7% (sam cache 74,5%), 18 s;
+  podpowiedź z innego pytania 60,1% (nieszkodliwa, bezużyteczna); zła podpowiedź + 256 tok. myślenia na GSM8K
+  92,5% vs 97,0% pełne myślenie. GSM8K: zgodność z poprawnym sąsiadem 39/40, z błędnym 0/40.
+
+A9. Kompresja śladu rozumowania (ślad wcześniejszego myślenia podany modelowi bez myślenia)
+  wariant    | GSM8K | MATH-500 | MMLU-Pro
+  brak       | 95,0  | 77,4     | 64,1
+  pełny ślad | 97,5  | 88,4     | 73,7
+  ost. 50 tok| 97,5  | 83,7     | 73,2
+  pierw. 50  | 95,5  | 75,9     | 64,6
+  streszczenie 80 tok. (1.7B) | 97,0 | 84,8 | 74,2 (narzut 5-8 s)
+  Chain-of-Draft | 76,5 | 39,2 | 50,0
+  Wniosek: wartość siedzi w końcówce śladu.
+
+A10. Kompresja promptu (LongBench, bez myślenia; wynik F1)
+  pełny: HotpotQA 0,591 / 2Wiki 0,344 / MuSiQue 0,357, TTFT 9-24 s.
+  embedding 25%: 0,548 / 0,424 / 0,420; BM25 50%: 0,571 / 0,324 / 0,371;
+  ekstrakcja przez LLM 1.7B (3%): 0,550 / 0,476 / 0,455, ale narzut 7-15 s; first/random wyraźnie gorsze.
+
+A11. Cache semantyczny (statyczny próg) vs vCache (symulacja na strumieniach vCache)
+  LmArena: próg 0,90 -> trafienia 86%, błąd 6,9%; próg 0,99 -> 26%, 1,95%.
+           vCache delta 0,05 -> 49,9%, błąd 0,47%; delta 0,1 -> 57,2%, 0,82%.
+  Search:  vCache delta 0,05 -> 13,1%, 1,8%; statyczny 0,98 -> 19,6%, 3,0%.
+  Classification: vCache delta 0,05 -> 39,6%, 2,5%; statyczny 0,86 -> 29,5%, 2,6%.
+  Zgodne z artykułem vCache: błąd poniżej delta, dominuje statyczne progi.
+
+A12. Kwantyzacja embeddingów (LmArena, próg 0,9): int8 4x mniejszy bez zmiany wyniku (trafienia 62,1%, błąd 5,3%);
+  binarne psują wyszukiwanie (trafienia 11,7%, zgodność najbliższego sąsiada 0,59); przycięcie Matryoshka do 256
+  wymiarów: zgodność sąsiada 0,86 przy podobnym błędzie.
+
+4. WYNIKI ETAPU B (vote cache: pytania badawcze Q1-Q10, progi zapisane przed zebraniem danych w research.md)
+------------------------------------------------------------------------------------------------------------
+                                          | GSM-Symbolic | MMLU-Pro
+  trafność 1 przebiegu z myśleniem        | 92,1         | 70,4
+  obcięte limitem (zapytania / tokeny)    | 2,1% / 8,4%  | 9,5% / 24,0%
+  tokeny wyjścia z myśleniem / bez        | 2092 / 248   | 3230 / 538
+
+Q1 (jak często model zmienia zdanie; próg >=10% par na >=2 zadaniach):
+  różna odpowiedź dla 2 seedów: GSM-Sym 4,5%, MMLU-Pro 20,6%; dla 2 sformułowań: 8,9% / 23,4%.
+  klasy, w których wszystkie przebiegi się zgadzają: 83% / 61%.
+  -> Próg spełniony tylko na MMLU-Pro (wielokrotny wybór), na GSM-Sym poniżej 10%. Wersja zawężona.
+
+Q2 (czy głosowanie naprawia; próg +3 pkt dla większości z 3):
+  większość z 3 seedów: GSM-Sym 93,0 (+0,9), MMLU-Pro 72,9 (+2,5); większość z 5 w klasie: 94,0 / 74,4.
+  trafność mody: 94,5 / 75,8. Na pytaniach niestabilnych moda trafia 73,5% / 57,4%, pojedynczy przebieg 59,2 / 43,6.
+  -> Próg +3 pkt nie spełniony; moda na niestabilnych pytaniach jest jednak częściej dobra niż zła.
+
+Q3 (czy tanie głosy zastąpią drogie; próg: mieszanka w granicach 1 pkt od 3 głosów z myśleniem):
+  bez myślenia: 90,0% / 248 tok. (GSM-Sym), 67,0% / 538 (MMLU-Pro); moda bez myślenia = moda z myśleniem w 97% / 77%.
+  1 głos z myśleniem + 3 bez: 93,2 vs 93,0 (GSM-Sym), 73,5 vs 72,9 (MMLU-Pro).
+  -> PASS: tanie głosy niosą sygnał.
+
+Q4 (czy niestabilność da się przewidzieć; próg AUC >= 0,8):
+  z liczby tokenów myślenia: 0,80 / 0,71; z logprob odpowiedzi bez myślenia: 0,52 / 0,48;
+  "bez myślenia źle, z myśleniem dobrze" z logprob: 0,52 / 0,66.
+  -> Prawie nie: tylko długość myślenia na GSM-Sym dobija do 0,8. Logprob bezużyteczny.
+
+Q5 (głosy z różnych sformułowań vs różnych seedów; próg +2 pkt):
+  większość z 3 sformułowań vs 3 seedów: 94,1 vs 93,0 (+1,1), 73,4 vs 72,9 (+0,5).
+  -> FAIL: sformułowania łączone tylko po to, żeby szybciej zebrać głosy.
+
+Q6/Q7 (bramka "ten sam problem?" i podobieństwo):
+  bramka (Qwen3-8B bez myślenia): akceptuje parafrazy 99,3% / 96,9%, near-missy (inne liczby) 0,6%, pytania
+  niepowiązane 0%.
+  Uwaga: na GSM-Symbolic podobieństwo bge-m3 też dobrze rozdziela parafrazę od near-missa (AUC 0,991;
+  p10 parafraz 0,951 vs p90 near-missów 0,891), w przeciwieństwie do wcześniejszej próby (36 zadań z jedną zmienioną
+  liczbą, AUC 0,19). GSM-Symbolic zmienia też imiona i obiekty, więc near-missy są dalej w przestrzeni embeddingów.
+  Ta sama odpowiedź przy tej samej klasie: 91,1% / 76,6%; przy near-missie 0,2%.
+  -> PASS dla bramki.
+
+Q8 (ile głosów daje realny ruch; próg >=30% zapytań w grupach >=3):
+  LmArena: 99,7% zapytań w grupach >=3 (3500 klas na 63 796 zapytań); Search: 67,6% (54 804 klasy na 150 000).
+  Do obsłużenia po 3 głosach: 83,9% / 50,2%.
+  -> PASS (strumienie vCache są bardzo powtarzalne).
+
+Q9 (symulacja polityk na strumieniu; 3 powtórzenia każdego wariantu, 20 kolejności; czas = suma nagranych
+latencji przy obciążeniu)
+  GSM-Symbolic (1800 zapytań):
+  polityka                 | trafienia | acc  | błąd vs moda | złe klasy | wyw./zap. | tok./zap. | s/zap.
+  bez cache                | 0         | 92,2 | 4,7          | 0         | 1,00      | 2092      | 298
+  bez cache + retry        | 0         | 92,6 | 4,7          | 0         | 1,02      | 2097      | 298
+  statyczny 0,95           | 87        | 91,1 | 5,7          | 1,0       | 0,13      | 270       | 39
+  statyczny+retry 0,99     | 69        | 92,7 | 4,6          | 0         | 0,32      | 665       | 94
+  vCache delta 0,03        | 20        | 92,1 | 4,7          | 0,2       | 0,80      | 1710      | 244
+  vCache+SC3 delta 0,03    | 21        | 92,7 | 4,0          | 0,2       | 2,38      | 5110      | 727
+  sama bramka              | 89        | 92,5 | 5,0          | 0,2       | 0,11      | 239       | 36
+  vote cache delta 0,01    | 59        | 93,7 | 3,4          | 0         | 0,41      | 854       | 124
+  vote cache delta 0,03    | 78        | 93,2 | 4,0          | 0,1       | 0,22      | 462       | 68
+  vote cache delta 0,10    | 88        | 93,1 | 4,7          | 0,2       | 0,12      | 253       | 38
+  vote cache bez bramki 0,05 | 81      | 91,6 | 5,6          | 1,2       | 0,19      | 407       | 58
+  MMLU-Pro (1440 zapytań):
+  bez cache                | 0         | 70,5 | 13,0         | 0         | 1,00      | 3228      | 542
+  bez cache + retry        | 0         | 73,1 | 15,5         | 0         | 1,09      | 3373      | 559
+  statyczny+retry 0,99     | 70        | 72,9 | 15,4         | 0         | 0,34      | 1087      | 180
+  vCache delta 0,03        | 29        | 70,8 | 12,4         | 0         | 0,71      | 2397      | 404
+  vCache+SC3 delta 0,05    | 35        | 72,9 | 9,4          | 0,1       | 1,96      | 6647      | 1119
+  sama bramka              | 90        | 73,2 | 15,2         | 0         | 0,10      | 305       | 52
+  vote cache delta 0,01    | 39        | 73,3 | 12,3         | 0         | 0,61      | 1563      | 257
+  vote cache delta 0,10    | 82        | 73,6 | 14,3         | 0         | 0,18      | 497       | 83
+  vote cache bez pamięci kosztu 0,01 | 46 | 74,3 | 6,4       | 0         | 0,54      | 2004      | 340
+  ("retry" = obcięty przebieg powtórzony bez myślenia w tym samym zapytaniu; "złe klasy" = % zapytań
+  obsłużonych odpowiedzią z innej klasy.)
+  Odczyt:
+  - vCache na tym strumieniu prawie nie trafia (20-40%), bo rozbieżność odpowiedzi czyta jako "inne pytanie".
+  - Vote cache ma 2-4x więcej trafień niż vCache przy wyższej trafności i 3-4x mniejszym koszcie.
+  - ALE: "sama bramka" (serwuj pierwszą odpowiedź po akceptacji bramki) jest równie tania i prawie równie
+    trafna; głosy dodają ok. +1 pkt na GSM-Sym (93,7 vs 92,5) kosztem 3,6x tokenów, a na MMLU-Pro nic.
+  - Duża część zysku na MMLU-Pro to retry obciętych przebiegów bez myślenia (70,5 -> 73,1 już bez cache).
+  - Pamięć kosztu oszczędza tokeny, ale obniża zgodność z modą (MMLU-Pro błąd vs moda 12,3 vs 6,4).
+  - Bez bramki rośnie liczba odpowiedzi z niewłaściwej klasy (1,2%).
+
+Q10 (czy pamięć kosztu się uogólnia; próg AUC >= 0,85 między sformułowaniami):
+  korelacja tokenów myślenia między seedami 0,88 / 0,90, między sformułowaniami 0,76 / 0,88.
+  AUC "poprzedni przebieg długi/obcięty -> ten też": 0,89 / 0,96.
+  Na takich pytaniach: bez myślenia 50,3% vs z myśleniem 53,0% (GSM-Sym); 27,9% vs 3,3% (MMLU-Pro).
+  -> PASS: negatywny cache dla "uciekających" zapytań działa.
+
+Test boczny (szkice z sąsiada w cache, próg >=20% tokenów myślenia przewidzianych n-gramem):
+  parafraza: 16,8% (GSM-Sym), 17,2% (MMLU-Pro); ten sam tekst, inny seed: 27,1% / 21,0%; inne liczby: 8,3%.
+  -> FAIL dla parafraz (tuż pod progiem).
+
+5. WNIOSKI (stan na 2026-12-04)
+-------------------------------
+1. Etap A potwierdza znane wyniki (vCache, prefix cache, spec. decoding, kwantyzacja Q4 bez straty). Na tym sprzęcie
+   koszt zapytania z myśleniem jest zdominowany przez dekodowanie myślenia (6-7x więcej tokenów, 6-9x dłużej),
+   a myślenie zmienia wynik tylko w 2,5-15,5% zapytań.
+2. Niestabilność modelu jest realna tylko na MMLU-Pro (21-23% par), na GSM-Symbolic mała (4,5-9%).
+3. W symulacji vote cache bije vCache (więcej trafień, wyższa trafność, mniejszy koszt), ale głównie dzięki
+   bramce LLM i retry obciętych przebiegów; sam mechanizm głosów daje mało (0-1 pkt). Według tabeli
+   "z danych do projektu" w research.md to najbliżej wariantu: "Q1, Q9 pass, Q5 i Q6 fail" albo
+   "tylko Q7 i Q10 pass -> bramka + pamięć kosztu jako praca inżynierska z benchmarkiem".
+4. Najmocniejsze pojedyncze obserwacje: (a) vCache z myślącym modelem traci większość trafień;
+   (b) obcięte przebiegi to 2-10% zapytań i 8-24% tokenów przy niskiej trafności, a historia przewiduje długie przebiegi
+   z AUC 0,89-0,96; (c) tanie głosy bez myślenia zastępują drogie.
+5. Zbiór D1+D2 (wiele seedów i sformułowań na zapytanie, z gold) sam w sobie jest wkładem: nie ma publicznego
+   strumienia powtarzalnych zapytań dla modeli reasoningowych.
+
+6. OGRANICZENIA
+---------------
+- Jeden model (Qwen3-8B, llama.cpp), jedna rodzina; brak drugiej rodziny modeli.
+- Etap B: tylko GSM-Symbolic i MMLU-Pro (MATH-500 z planu pominięty); near-missy tylko na GSM-Symbolic.
+- n=200 na zadanie w etapie A (ok. +-3 pkt), 120-200 klas w etapie B; vote cache to symulacja na nagranych
+  przebiegach, nie działający serwis.
+- Latencje mierzone przy 8-16 równoległych slotach; czas w symulacji to suma nagranych latencji.
+- Błąd względem mody to nie błąd względem prawdy (moda bywa pewnie błędna); raportujemy oba.
+- Delta vote cache i vCache nie są bezpośrednio porównywalne (inne definicje błędu).
+- Strumienie vCache są nienaturalnie powtarzalne (LmArena: 3500 klas na 64k zapytań).
+- HumanEval bez ewaluacji wykonaniem; LongBench tylko bez myślenia.
+- Przegląd literatury robiony kilkoma rundami wyszukiwania, część prac czytana tylko w abstraktach.
+
+7. ARTEFAKTY (branch git "research")
+------------------------------------
+goal.md, milestones.md, research.md (pytania Q1-Q10 i progi), ideas/*.md (3 kandydatury),
+pkg/<metoda>/ + cmd/bench/<metoda>/ (Go), docker-compose.yaml, Makefile (make bench-<metoda>),
+output/<metoda>/**/*.jsonl i summary.json, output/report/report.md + *.csv (tabele etapu A),
+output/votedata/{gsmsym,mmlupro}/ (runs, variants, gate, embeddings), output/votestats, output/votecache,
+output/votetraffic, output/votedraft (summary.json).
