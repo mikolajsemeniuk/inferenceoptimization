@@ -1,0 +1,45 @@
+=== search (labels for evaluation: orig): requests n=150000, with a cache neighbour 149999, canonical cache entries 75560; classes 54804
+  second half n=75000: nearest entry reusable 54.3%
+    similarity deciles, reusable     n=40702: 0.842 0.879 0.903 0.922 0.938 0.952 0.964 0.976 0.987
+    similarity deciles, non-reusable n=34298: 0.770 0.809 0.839 0.865 0.889 0.911 0.932 0.953 0.976
+  AUC for 'nearest entry is reusable' (second half): s1 0.675, gap(2nd) 0.667, gap(other class) 0.709, prompt chars 0.507, token Jaccard 0.559
+  P(reusable | similarity bin, gap to nearest other-class entry) second half:
+     sim bin                    gap<.02               .02-.05               .05-.10                 >=.10
+     0.00-0.70            5.8% n=483           18.3% n=131           40.0% n=10                         
+     0.70-0.80           14.3% n=4153          28.3% n=1917          42.3% n=710           65.0% n=117  
+     0.80-0.85           22.6% n=4231          39.7% n=2869          56.3% n=1462          74.5% n=443  
+     0.85-0.90           30.8% n=5223          50.7% n=4410          62.7% n=2990          78.3% n=1326 
+     0.90-0.93           39.8% n=3738          59.0% n=3579          69.9% n=2710          81.2% n=1517 
+     0.93-0.96           45.7% n=3730          66.7% n=4015          74.9% n=3626          80.0% n=2114 
+     0.96-0.98           49.8% n=2269          70.4% n=2921          77.9% n=2833          79.0% n=1904 
+     0.98-1.01           47.8% n=1863          69.4% n=2304          76.4% n=2852          80.3% n=2550 
+  P(reusable | similarity bin, prompt length) second half:
+     sim bin                   chars<60                60-150               150-400                 >=400
+     0.00-0.70            9.1% n=606            8.3% n=12             0.0% n=5              0.0% n=1    
+     0.70-0.80           21.9% n=6867          30.4% n=23            14.3% n=7                          
+     0.80-0.85           36.1% n=8990          26.7% n=15                                               
+     0.85-0.90           48.4% n=13939         20.0% n=10                                               
+     0.90-0.93           58.3% n=11535         44.4% n=9                                                
+     0.93-0.96           65.2% n=13472         46.2% n=13                                               
+     0.96-0.98           69.5% n=9920          57.1% n=7                                                
+     0.98-1.01           70.2% n=9557          63.6% n=11             0.0% n=1                          
+  P(reusable | similarity bin, number multiset equality) second half:
+     sim bin             numbers differ         numbers equal
+     0.00-0.70           13.7% n=51             8.6% n=573  
+     0.70-0.80           26.1% n=570           21.6% n=6327 
+     0.80-0.85           39.7% n=758           35.8% n=8247 
+     0.85-0.90           49.0% n=1379          48.4% n=12570
+     0.90-0.93           56.4% n=992           58.4% n=10552
+     0.93-0.96           54.9% n=667           65.7% n=12818
+     0.96-0.98           56.1% n=221           69.8% n=9706 
+     0.98-1.01           65.9% n=88            70.2% n=9481 
+  hit rate at an error budget (wrong hits / requests); threshold tuned on first half, applied to second half [95% binomial CI of hit rate]:
+    similarity s1                        0.2%: hit   1.9 [1.8,2.0] err 0.57 | 0.5%: hit   4.6 [4.4,4.7] err 1.34 | 1.0%: hit   8.6 [8.4,8.8] err 2.62 | 2.0%: hit  16.5 [16.2,16.7] err 4.85
+    gap to 2nd entry                     0.2%: hit   0.3 [0.2,0.3] err 0.02 | 0.5%: hit   0.8 [0.8,0.9] err 0.09 | 1.0%: hit   1.8 [1.8,1.9] err 0.26 | 2.0%: hit   3.8 [3.7,4.0] err 0.67
+    gap to nearest other-class entry     0.2%: hit   0.3 [0.3,0.3] err 0.03 | 0.5%: hit   0.9 [0.8,1.0] err 0.09 | 1.0%: hit   2.1 [2.0,2.2] err 0.27 | 2.0%: hit   4.3 [4.2,4.5] err 0.69
+    s1 + 0.5*gap(other class)            0.2%: hit   0.9 [0.8,0.9] err 0.12 | 0.5%: hit   2.8 [2.7,2.9] err 0.46 | 1.0%: hit   5.5 [5.3,5.6] err 1.05 | 2.0%: hit  12.1 [11.8,12.3] err 2.58
+    s1 + 1.0*gap(other class)            0.2%: hit   0.7 [0.6,0.7] err 0.08 | 0.5%: hit   2.0 [1.9,2.1] err 0.30 | 1.0%: hit   4.4 [4.2,4.5] err 0.79 | 2.0%: hit   9.3 [9.1,9.5] err 1.82
+    s1 + 2.0*gap(other class)            0.2%: hit   0.4 [0.4,0.5] err 0.05 | 0.5%: hit   1.5 [1.4,1.6] err 0.21 | 1.0%: hit   3.4 [3.3,3.5] err 0.54 | 2.0%: hit   7.3 [7.1,7.4] err 1.35
+    s1 + 0.1*token Jaccard               0.2%: hit   1.4 [1.3,1.5] err 0.50 | 0.5%: hit   3.3 [3.2,3.4] err 1.19 | 1.0%: hit   7.6 [7.4,7.8] err 2.49 | 2.0%: hit  14.4 [14.2,14.7] err 4.64
+    s1 - 0.1 if numbers differ           0.2%: hit   1.9 [1.8,2.0] err 0.57 | 0.5%: hit   4.5 [4.4,4.7] err 1.33 | 1.0%: hit   8.6 [8.4,8.8] err 2.62 | 2.0%: hit  16.4 [16.1,16.7] err 4.82
+  oracle ceiling (every reusable neighbour served): 54.3%

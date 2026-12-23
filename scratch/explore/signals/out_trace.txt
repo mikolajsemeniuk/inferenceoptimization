@@ -1,0 +1,122 @@
+==============================================================================================================
+gsmsym tune variants 300 test variants 300
+
+A. Own final answer first appears in the reasoning (finished runs, answer not a number from the prompt): n=2849 (skipped 87)
+   position as fraction of reasoning: p10 0.22 p25 0.34 median 0.46 p75 0.56 p90 0.64 mean 0.45
+   mean reasoning tokens AFTER first appearance: 974; mean post-thinking answer text: 286; together 65% of the run's output tokens
+   wrong finished runs: 174, of which gold number appears somewhere in the reasoning: 85; truncated runs where gold appears: 52 of 64
+
+B. Confirm-and-exit. acc / total tokens / wall tokens (streams start together). tune half | test half | all
+policy                                                   | tune               | test               | all               
+---------------------------------------------------------|--------------------|--------------------|-------------------
+think (1 run)                                            | 94.2 / 2043 / 2043 | 89.9 / 2142 / 2142 | 92.1 / 2092 / 2092
+think, no-think greedy if truncated                      | 95.1 / 2299 / 2043 | 90.3 / 2414 / 2142 | 92.7 / 2357 / 2092
+no-think greedy                                          | 93.0 / 257 / 257   | 88.0 / 272 / 272   | 90.5 / 264 / 264  
+2 no-think agree -> serve, else think (sequential)       | 94.7 / 767 / 538   | 89.7 / 812 / 585   | 92.2 / 790 / 561  
+confirm-exit [any] greedy probe                          | 94.6 / 1106 / 850  | 88.8 / 1219 / 948  | 91.7 / 1162 / 899 
+confirm-exit [any2] greedy probe                         | 94.7 / 1190 / 933  | 89.2 / 1301 / 1029 | 92.0 / 1245 / 981 
+confirm-exit [result] greedy probe                       | 94.7 / 1246 / 989  | 89.0 / 1425 / 1153 | 91.9 / 1336 / 1071
+confirm-exit [result2] greedy probe                      | 95.0 / 1544 / 1287 | 89.9 / 1694 / 1421 | 92.4 / 1619 / 1354
+confirm-exit [result_or_any] greedy probe                | 94.6 / 1078 / 822  | 88.7 / 1191 / 920  | 91.7 / 1135 / 871 
+confirm-exit [any] 1 sampled probe                       | 94.5 / 1113 / 865  | 89.5 / 1144 / 898  | 92.0 / 1129 / 881 
+confirm-exit [any2] 1 sampled probe                      | 94.6 / 1191 / 943  | 89.7 / 1231 / 984  | 92.1 / 1211 / 964 
+confirm-exit [result] 1 sampled probe                    | 94.6 / 1243 / 994  | 89.3 / 1359 / 1111 | 92.0 / 1301 / 1053
+confirm-exit [result2] 1 sampled probe                   | 94.7 / 1541 / 1292 | 89.6 / 1629 / 1381 | 92.2 / 1585 / 1337
+confirm-exit [result_or_any] 1 sampled probe             | 94.5 / 1079 / 831  | 89.4 / 1122 / 876  | 91.9 / 1101 / 853 
+confirm-exit [any] 2 sampled probes must agree           | 95.0 / 1458 / 961  | 89.8 / 1493 / 999  | 92.4 / 1475 / 980 
+confirm-exit [any2] 2 sampled probes must agree          | 95.0 / 1526 / 1028 | 89.8 / 1567 / 1072 | 92.4 / 1546 / 1050
+confirm-exit [result] 2 sampled probes must agree        | 95.0 / 1584 / 1086 | 89.7 / 1695 / 1199 | 92.4 / 1639 / 1143
+confirm-exit [result2] 2 sampled probes must agree       | 95.0 / 1858 / 1360 | 89.8 / 1942 / 1446 | 92.4 / 1900 / 1403
+confirm-exit [result_or_any] 2 sampled probes must agree | 95.0 / 1427 / 930  | 89.8 / 1481 / 987  | 92.4 / 1454 / 958 
+
+   picked on tune: confirm-exit [any2] greedy probe
+   TEST half (n problems = 50): accuracy vs 1 think run -0.7 pts CI [-2.7, 0.9]; vs think+fallback -1.1 pts CI [-2.8, 0.1]
+   TEST half: total tokens ratio vs 1 think run 0.607 CI [0.533, 0.673]; wall ratio 0.480 CI [0.407, 0.550]
+   ALL problems (n = 100): accuracy vs 1 think run -0.1 pts CI [-1.3, 1.1]; tokens ratio 0.595 CI [0.549, 0.639]; wall ratio 0.469 CI [0.420, 0.514]
+
+C. Anatomy, rule [any], greedy probe, n runs = 3000; exits fire in 93.9% of runs, at median 46% of the reasoning, saving mean 1272 tokens per exit
+   EXIT: probe right, full think would be right             2600   86.7%
+   EXIT: probe right, full think would be truncated           19    0.6%
+   EXIT: probe right, full think would be wrong               16    0.5%
+   EXIT: probe wrong, full think would be right               47    1.6%
+   EXIT: probe wrong, full think would be truncated           24    0.8%
+   EXIT: probe wrong, full think would be wrong              112    3.7%
+   no exit: think right, probe right                          65    2.2%
+   no exit: think right, probe wrong                          50    1.7%
+   no exit: think truncated, probe right                       1    0.0%
+   no exit: think truncated, probe wrong                      20    0.7%
+   no exit: think wrong, probe right                          14    0.5%
+   no exit: think wrong, probe wrong                          32    1.1%
+
+C. Anatomy, rule [result], greedy probe, n runs = 3000; exits fire in 87.6% of runs, at median 54% of the reasoning, saving mean 1166 tokens per exit
+   EXIT: probe right, full think would be right             2438   81.3%
+   EXIT: probe right, full think would be truncated           19    0.6%
+   EXIT: probe right, full think would be wrong               15    0.5%
+   EXIT: probe wrong, full think would be right               41    1.4%
+   EXIT: probe wrong, full think would be truncated           11    0.4%
+   EXIT: probe wrong, full think would be wrong              104    3.5%
+   no exit: think right, probe right                         227    7.6%
+   no exit: think right, probe wrong                          56    1.9%
+   no exit: think truncated, probe right                       1    0.0%
+   no exit: think truncated, probe wrong                      33    1.1%
+   no exit: think wrong, probe right                          15    0.5%
+   no exit: think wrong, probe wrong                          40    1.3%
+==============================================================================================================
+mmlupro tune variants 240 test variants 240
+
+A. Commit statements ("the answer is X") in finished runs: n=2173, runs with >=1 commit: 2103
+   first commit = final answer: 89.5%; position of first commit (fraction of reasoning): p25 0.49 median 0.69 p75 0.86
+   accuracy of first committed letter 74.5% vs final answer 77.4% (same runs)
+
+B. Confirm-and-exit. acc / total tokens / wall tokens (streams start together). tune half | test half | all
+policy                                                  | tune               | test               | all               
+--------------------------------------------------------|--------------------|--------------------|-------------------
+think (1 run)                                           | 68.3 / 3555 / 3555 | 72.5 / 2905 / 2905 | 70.4 / 3230 / 3230
+think, no-think greedy if truncated                     | 70.1 / 4369 / 3555 | 74.2 / 3390 / 2905 | 72.2 / 3879 / 3230
+no-think greedy                                         | 62.1 / 814 / 814   | 66.7 / 485 / 485   | 64.4 / 649 / 649  
+2 no-think agree -> serve, else think (sequential)      | 70.3 / 2796 / 2261 | 73.1 / 1653 / 1289 | 71.7 / 2224 / 1775
+confirm-exit [commit] greedy probe                      | 70.0 / 3510 / 2698 | 73.0 / 2420 / 1936 | 71.5 / 2965 / 2317
+confirm-exit [commit2] greedy probe                     | 69.8 / 3785 / 2971 | 74.0 / 2720 / 2236 | 71.9 / 3253 / 2604
+confirm-exit [first_commit] greedy probe                | 69.0 / 3625 / 2812 | 73.7 / 2538 / 2054 | 71.3 / 3082 / 2433
+confirm-exit [mention] greedy probe                     | 70.8 / 3134 / 2329 | 72.1 / 2056 / 1579 | 71.5 / 2595 / 1954
+confirm-exit [commit] 1 sampled probe                   | 71.5 / 3285 / 2652 | 73.9 / 2376 / 1939 | 72.7 / 2830 / 2295
+confirm-exit [commit2] 1 sampled probe                  | 71.0 / 3578 / 2945 | 74.5 / 2679 / 2241 | 72.7 / 3129 / 2593
+confirm-exit [first_commit] 1 sampled probe             | 70.4 / 3407 / 2774 | 74.1 / 2509 / 2072 | 72.2 / 2958 / 2423
+confirm-exit [mention] 1 sampled probe                  | 72.0 / 2861 / 2238 | 72.8 / 2044 / 1616 | 72.4 / 2452 / 1927
+confirm-exit [commit] 2 sampled probes must agree       | 71.4 / 4116 / 2850 | 74.7 / 2979 / 2105 | 73.1 / 3547 / 2477
+confirm-exit [commit2] 2 sampled probes must agree      | 71.0 / 4346 / 3079 | 75.1 / 3223 / 2346 | 73.0 / 3785 / 2712
+confirm-exit [first_commit] 2 sampled probes must agree | 70.3 / 4187 / 2921 | 74.6 / 3068 / 2194 | 72.4 / 3628 / 2557
+confirm-exit [mention] 2 sampled probes must agree      | 72.3 / 3853 / 2596 | 74.4 / 2767 / 1903 | 73.4 / 3310 / 2249
+
+   picked on tune: confirm-exit [mention] 1 sampled probe
+   TEST half (n problems = 60): accuracy vs 1 think run +0.3 pts CI [-3.2, 3.8]; vs think+fallback -1.4 pts CI [-4.6, 1.7]
+   TEST half: total tokens ratio vs 1 think run 0.703 CI [0.630, 0.780]; wall ratio 0.556 CI [0.495, 0.618]
+   ALL problems (n = 120): accuracy vs 1 think run +2.0 pts CI [-0.6, 4.7]; tokens ratio 0.759 CI [0.696, 0.826]; wall ratio 0.597 CI [0.544, 0.650]
+
+C. Anatomy, rule [commit], greedy probe, n runs = 2400; exits fire in 76.1% of runs, at median 70% of the reasoning, saving mean 1201 tokens per exit
+   EXIT: probe right, full think would be right             1327   55.3%
+   EXIT: probe right, full think would be truncated           23    1.0%
+   EXIT: probe right, full think would be wrong               64    2.7%
+   EXIT: probe wrong, full think would be right               80    3.3%
+   EXIT: probe wrong, full think would be truncated           22    0.9%
+   EXIT: probe wrong, full think would be wrong              311   13.0%
+   no exit: think right, probe right                          60    2.5%
+   no exit: think right, probe wrong                         223    9.3%
+   no exit: think truncated, probe right                      19    0.8%
+   no exit: think truncated, probe wrong                     163    6.8%
+   no exit: think wrong, probe right                          37    1.5%
+   no exit: think wrong, probe wrong                          71    3.0%
+
+C. Anatomy, rule [first_commit], greedy probe, n runs = 2400; exits fire in 67.0% of runs, at median 71% of the reasoning, saving mean 1190 tokens per exit
+   EXIT: probe right, full think would be right             1273   53.0%
+   EXIT: probe right, full think would be truncated           20    0.8%
+   EXIT: probe right, full think would be wrong               21    0.9%
+   EXIT: probe wrong, full think would be right               41    1.7%
+   EXIT: probe wrong, full think would be truncated           17    0.7%
+   EXIT: probe wrong, full think would be wrong              237    9.9%
+   no exit: think right, probe right                         114    4.8%
+   no exit: think right, probe wrong                         262   10.9%
+   no exit: think truncated, probe right                      22    0.9%
+   no exit: think truncated, probe wrong                     168    7.0%
+   no exit: think wrong, probe right                          80    3.3%
+   no exit: think wrong, probe wrong                         145    6.0%

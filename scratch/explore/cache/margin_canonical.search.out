@@ -1,0 +1,52 @@
+=== search n=150000
+  static t=0.70                      | whole stream: hit  92.6%  err 69.94%  err(corrected) 68.05% | second half: hit  96.4%  err 71.20%  err(corrected) 69.11%
+  static t=0.75                      | whole stream: hit  87.1%  err 57.62%  err(corrected) 55.31% | second half: hit  92.5%  err 59.56%  err(corrected) 57.10%
+  static t=0.80                      | whole stream: hit  78.8%  err 44.15%  err(corrected) 41.42% | second half: hit  85.8%  err 47.03%  err(corrected) 44.03%
+  static t=0.84                      | whole stream: hit  70.2%  err 33.24%  err(corrected) 30.30% | second half: hit  78.4%  err 36.50%  err(corrected) 33.30%
+  static t=0.86                      | whole stream: hit  65.2%  err 27.88%  err(corrected) 24.90% | second half: hit  74.1%  err 31.37%  err(corrected) 28.01%
+  static t=0.88                      | whole stream: hit  60.0%  err 22.93%  err(corrected) 19.75% | second half: hit  69.5%  err 26.54%  err(corrected) 22.89%
+  static t=0.90                      | whole stream: hit  54.1%  err 18.32%  err(corrected) 15.06% | second half: hit  64.1%  err 21.95%  err(corrected) 18.06%
+  static t=0.92                      | whole stream: hit  47.7%  err 13.79%  err(corrected) 10.60% | second half: hit  57.9%  err 17.05%  err(corrected) 13.12%
+  static t=0.94                      | whole stream: hit  40.3%  err  9.64%  err(corrected)  6.60% | second half: hit  50.5%  err 12.52%  err(corrected)  8.61%
+  static t=0.95                      | whole stream: hit  36.2%  err  7.83%  err(corrected)  4.92% | second half: hit  46.3%  err 10.42%  err(corrected)  6.60%
+  static t=0.96                      | whole stream: hit  31.6%  err  6.17%  err(corrected)  3.46% | second half: hit  41.1%  err  8.36%  err(corrected)  4.72%
+  static t=0.97                      | whole stream: hit  26.3%  err  4.55%  err(corrected)  2.10% | second half: hit  35.0%  err  6.34%  err(corrected)  2.98%
+  static t=0.98                      | whole stream: hit  19.6%  err  2.96%  err(corrected)  1.00% | second half: hit  26.9%  err  4.22%  err(corrected)  1.45%
+  static t=0.99                      | whole stream: hit  10.3%  err  1.33%  err(corrected)  0.27% | second half: hit  14.6%  err  1.95%  err(corrected)  0.41%
+  vCache delta=0.005                 | whole stream: hit   2.3%  err  0.22%  err(corrected)  0.19% | second half: hit   3.3%  err  0.29%  err(corrected)  0.24%
+  vCache delta=0.010                 | whole stream: hit   4.2%  err  0.46%  err(corrected)  0.39% | second half: hit   6.1%  err  0.60%  err(corrected)  0.50%
+  vCache delta=0.015                 | whole stream: hit   6.2%  err  0.65%  err(corrected)  0.57% | second half: hit   9.0%  err  0.82%  err(corrected)  0.70%
+  vCache delta=0.020                 | whole stream: hit   8.2%  err  0.91%  err(corrected)  0.77% | second half: hit  11.9%  err  1.18%  err(corrected)  0.98%
+  vCache delta=0.030                 | whole stream: hit  10.1%  err  1.19%  err(corrected)  1.00% | second half: hit  14.5%  err  1.52%  err(corrected)  1.26%
+  vCache delta=0.050                 | whole stream: hit  13.1%  err  1.83%  err(corrected)  1.58% | second half: hit  18.6%  err  2.33%  err(corrected)  1.96%
+  vCache delta=0.070                 | whole stream: hit  15.3%  err  2.30%  err(corrected)  1.99% | second half: hit  21.5%  err  2.88%  err(corrected)  2.46%
+  vCache delta=0.100                 | whole stream: hit  17.9%  err  2.94%  err(corrected)  2.55% | second half: hit  24.8%  err  3.68%  err(corrected)  3.13%
+  margin(second) g=0.02              | whole stream: hit  64.3%  err 26.61%  err(corrected) 23.89% | second half: hit  61.2%  err 22.12%  err(corrected) 19.11%
+  margin(second) g=0.05              | whole stream: hit  36.3%  err 12.32%  err(corrected) 10.75% | second half: hit  32.2%  err  9.32%  err(corrected)  7.69%
+  margin(second) g=0.08              | whole stream: hit  21.2%  err  6.26%  err(corrected)  5.30% | second half: hit  17.6%  err  4.41%  err(corrected)  3.45%
+  margin(second) g=0.1               | whole stream: hit  14.9%  err  4.05%  err(corrected)  3.38% | second half: hit  11.7%  err  2.64%  err(corrected)  2.00%
+  margin(second) g=0.15              | whole stream: hit   6.1%  err  1.40%  err(corrected)  1.14% | second half: hit   4.0%  err  0.71%  err(corrected)  0.50%
+  margin(second) g=0.2               | whole stream: hit   2.3%  err  0.42%  err(corrected)  0.33% | second half: hit   1.2%  err  0.15%  err(corrected)  0.09%
+  margin(other-class) g=0.02         | whole stream: hit  67.5%  err 27.05%  err(corrected) 24.30% | second half: hit  65.7%  err 22.68%  err(corrected) 19.62%
+  margin(other-class) g=0.05         | whole stream: hit  39.2%  err 12.61%  err(corrected) 11.01% | second half: hit  36.2%  err  9.67%  err(corrected)  8.00%
+  margin(other-class) g=0.08         | whole stream: hit  23.0%  err  6.41%  err(corrected)  5.43% | second half: hit  20.0%  err  4.59%  err(corrected)  3.61%
+  margin(other-class) g=0.1          | whole stream: hit  16.1%  err  4.14%  err(corrected)  3.46% | second half: hit  13.3%  err  2.74%  err(corrected)  2.09%
+  margin(other-class) g=0.15         | whole stream: hit   6.5%  err  1.43%  err(corrected)  1.17% | second half: hit   4.5%  err  0.75%  err(corrected)  0.53%
+  margin(other-class) g=0.2          | whole stream: hit   2.4%  err  0.42%  err(corrected)  0.34% | second half: hit   1.3%  err  0.15%  err(corrected)  0.10%
+  margin(second) with a similarity floor (kills the cold-cache false hits of the first requests):
+  margin g=0.03 floor=0.7            | whole stream: hit  51.9%  err 19.49%  err(corrected) 17.23% | second half: hit  49.2%  err 16.28%  err(corrected) 13.81%
+  margin g=0.05 floor=0.7            | whole stream: hit  36.0%  err 12.01%  err(corrected) 10.45% | second half: hit  32.2%  err  9.31%  err(corrected)  7.68%
+  margin g=0.08 floor=0.7            | whole stream: hit  21.2%  err  6.18%  err(corrected)  5.22% | second half: hit  17.6%  err  4.41%  err(corrected)  3.45%
+  margin g=0.1 floor=0.7             | whole stream: hit  14.9%  err  4.02%  err(corrected)  3.35% | second half: hit  11.7%  err  2.64%  err(corrected)  2.00%
+  margin g=0.15 floor=0.7            | whole stream: hit   6.1%  err  1.40%  err(corrected)  1.14% | second half: hit   4.0%  err  0.71%  err(corrected)  0.50%
+  margin g=0.03 floor=0.8            | whole stream: hit  47.4%  err 16.10%  err(corrected) 13.87% | second half: hit  47.0%  err 14.89%  err(corrected) 12.44%
+  margin g=0.05 floor=0.8            | whole stream: hit  33.5%  err 10.27%  err(corrected)  8.72% | second half: hit  31.3%  err  8.76%  err(corrected)  7.13%
+  margin g=0.08 floor=0.8            | whole stream: hit  20.1%  err  5.48%  err(corrected)  4.53% | second half: hit  17.3%  err  4.28%  err(corrected)  3.32%
+  margin g=0.1 floor=0.8             | whole stream: hit  14.3%  err  3.62%  err(corrected)  2.96% | second half: hit  11.5%  err  2.59%  err(corrected)  1.95%
+  margin g=0.15 floor=0.8            | whole stream: hit   6.0%  err  1.33%  err(corrected)  1.07% | second half: hit   4.0%  err  0.71%  err(corrected)  0.50%
+  margin g=0.03 floor=0.85           | whole stream: hit  41.5%  err 12.77%  err(corrected) 10.61% | second half: hit  42.8%  err 12.78%  err(corrected) 10.35%
+  margin g=0.05 floor=0.85           | whole stream: hit  29.9%  err  8.37%  err(corrected)  6.87% | second half: hit  29.1%  err  7.81%  err(corrected)  6.20%
+  margin g=0.08 floor=0.85           | whole stream: hit  18.3%  err  4.59%  err(corrected)  3.66% | second half: hit  16.4%  err  3.97%  err(corrected)  3.02%
+  margin g=0.1 floor=0.85            | whole stream: hit  13.1%  err  3.07%  err(corrected)  2.43% | second half: hit  11.1%  err  2.46%  err(corrected)  1.82%
+  margin g=0.15 floor=0.85           | whole stream: hit   5.6%  err  1.14%  err(corrected)  0.89% | second half: hit   3.9%  err  0.70%  err(corrected)  0.49%
+  margin g=0.10 without floor, by stream decile (hit % / error % of requests in the decile): 21/9.87  22/6.33  18/4.49  16/3.50  14/3.13  13/2.65  12/2.83  12/2.62  11/2.48  11/2.61

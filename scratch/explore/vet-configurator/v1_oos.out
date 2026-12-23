@@ -1,0 +1,107 @@
+runs 62, requests 11277; slots: [1, 4, 8, 12, 16]
+fit on all, balanced over slot groups: a=35.79 ms  b=0.874 ms/stream  c=1.141 ms/1000 ctx tokens
+fit on all, unweighted (every request equal): a=45.40 ms  b=0.009 ms/stream  c=1.106 ms/1000 ctx tokens   <- a and b trade off; only a + b*k near k=8..12 and c are pinned
+requests per slot group: 1 slots: 4 runs / 135 requests, 4 slots: 2 runs / 179 requests, 8 slots: 18 runs / 3501 requests, 12 slots: 34 runs / 6714 requests, 16 slots: 4 runs / 748 requests
+
+== A1. random halves by run (200 splits): fit on one half, predict the other
+  coefficients across halves (median [2.5%, 97.5%]): a 35.9 [34.9, 37.2] ms | b 0.89 [0.58, 1.11] ms | c 1.14 [1.01, 1.30] ms/1000
+  held-out wall time: mean abs error 7.2% [5.5, 9.9], worst run 29.2% (median over splits), signed -4.3%
+  held-out per-stream ms/token: mean abs error 5.1% [4.2, 7.0], worst run 24.1%, signed 0.9%
+
+== A2. structured splits (train -> test)
+  slots <= 8  ->  slots 12, 16                   train 24 test 38 | a 34.7 b 0.75 c 1.55 | wall: mean abs 10.8% worst 27.8% signed +2.1% | ms/token: mean abs 11.0% worst 24.4% signed +7.9%
+  slots 12  ->  slots 1, 4, 8, 16                train 34 test 28 | a 142.0 b -8.02 c 1.01 | wall: mean abs 101.4% worst 275.0% signed +94.1% | ms/token: mean abs 103.7% worst 278.8% signed +87.5%
+  slots 1, 12  ->  slots 4, 8, 16                train 38 test 24 | a 34.8 b 0.99 c 1.04 | wall: mean abs 8.1% worst 30.4% signed -7.7% | ms/token: mean abs 4.9% worst 27.5% signed -2.8%
+  slots <= 12  ->  slots 16 (extrapolate up)     train 58 test  4 | a 35.7 b 0.77 c 1.18 | wall: mean abs 16.6% worst 19.0% signed -16.6% | ms/token: mean abs 5.3% worst 10.1% signed -5.3%
+  no-think  ->  thinking (shallow -> deep)       train 33 test 29 | a 35.6 b 0.84 c 1.39 | wall: mean abs 7.9% worst 17.3% signed +3.8% | ms/token: mean abs 9.8% worst 19.5% signed +9.5%
+  thinking  ->  no-think (deep -> shallow)       train 29 test 33 | a 34.9 b 0.87 c 1.06 | wall: mean abs 9.5% worst 32.9% signed -9.3% | ms/token: mean abs 5.7% worst 28.1% signed -4.8%
+  leave out family baseline                      train 54 test  8 | a 35.6 b 0.77 c 1.20 | wall: mean abs 9.8% worst 18.8% signed -7.6% | ms/token: mean abs 5.6% worst 10.0% signed +0.2%
+  leave out family cachehint                     train 49 test 13 | a 35.8 b 0.86 c 1.12 | wall: mean abs 9.4% worst 31.0% signed -7.4% | ms/token: mean abs 5.6% worst 16.7% signed -2.0%
+  leave out family kvcachequant                  train 60 test  2 | a 36.4 b 0.85 c 1.13 | wall: mean abs 0.7% worst 0.8% signed +0.7% | ms/token: mean abs 3.2% worst 4.0% signed +3.2%
+  leave out family specdecode                    train 59 test  3 | a 35.8 b 0.87 c 1.14 | wall: mean abs 3.4% worst 4.0% signed +3.4% | ms/token: mean abs 4.2% worst 4.3% signed +4.2%
+  leave out family thinkingbudget                train 44 test 18 | a 35.8 b 0.89 c 1.14 | wall: mean abs 6.7% worst 16.6% signed -3.4% | ms/token: mean abs 4.3% worst 8.7% signed +3.0%
+  leave out family tracecompress                 train 44 test 18 | a 35.2 b 1.01 c 1.03 | wall: mean abs 6.7% worst 30.0% signed -5.8% | ms/token: mean abs 5.8% worst 27.0% signed -2.3%
+  leave out task gsm8k                           train 38 test 24 | a 35.9 b 0.77 c 1.16 | wall: mean abs 8.2% worst 29.0% signed -6.8% | ms/token: mean abs 5.2% worst 26.0% signed -3.1%
+  leave out task humaneval                       train 61 test  1 | a 35.8 b 0.87 c 1.14 | wall: mean abs 3.0% worst 3.0% signed +3.0% | ms/token: mean abs 4.3% worst 4.3% signed +4.3%
+  leave out task math500                         train 48 test 14 | a 35.7 b 0.89 c 1.22 | wall: mean abs 5.5% worst 16.3% signed +0.0% | ms/token: mean abs 7.0% worst 12.3% signed +6.3%
+  leave out task mmlu                            train 59 test  3 | a 35.8 b 0.84 c 1.15 | wall: mean abs 5.6% worst 13.8% signed -5.6% | ms/token: mean abs 4.3% worst 7.1% signed -0.4%
+  leave out task mmlupro                         train 42 test 20 | a 35.8 b 0.95 c 1.07 | wall: mean abs 8.9% worst 30.6% signed -6.3% | ms/token: mean abs 5.3% worst 21.7% signed -0.1%
+
+== A3. where it fails: per-run errors with the all-data fit, worst 12 by wall error; and error by slots
+  cachehint/plain/hint-qa-nothink/nothink/mmlupro      W=12 wall  -30.6%  ms/token  -16.2%
+  tracecompress/full/nothink/gsm8k                     W= 8 wall  -28.4%  ms/token  -25.4%
+  tracecompress/full/nothink/mmlupro                   W= 8 wall  -21.2%  ms/token  -20.0%
+  baseline/Q8_0/nothink/math500                        W=16 wall  -17.7%  ms/token   +1.3%
+  thinkingbudget/budget-0/think/math500                W=12 wall  -16.8%  ms/token   -4.8%
+  cachehint/plain/nohint-nothink/nothink/mmlupro       W=12 wall  -16.0%  ms/token   -4.9%
+  baseline/Q8_0/nothink/mmlupro                        W=16 wall  -15.4%  ms/token   +0.2%
+  thinkingbudget/budget-256/think/gsm8k                W=12 wall  -15.1%  ms/token   -0.2%
+  cachehint/plain/hint-qa-nothink/nothink/gsm8k        W=12 wall  -13.8%  ms/token  -10.0%
+  baseline/Q8_0/nothink/mmlu                           W=16 wall  -13.5%  ms/token   -6.4%
+  baseline/Q8_0/nothink/gsm8k                          W=16 wall  -13.3%  ms/token   -7.3%
+  thinkingbudget/budget-256/think/mmlupro              W=12 wall  -12.4%  ms/token   -0.5%
+  slots  1:  4 runs, wall signed  +3.3% mean abs  3.3% | ms/token signed  +4.1% mean abs  4.1%
+  slots  4:  2 runs, wall signed  -0.4% mean abs  0.4% | ms/token signed  +2.1% mean abs  2.1%
+  slots  8: 18 runs, wall signed  -4.7% mean abs  6.4% | ms/token signed  -1.4% mean abs  5.7%
+  slots 12: 34 runs, wall signed  -4.6% mean abs  7.3% | ms/token signed  +1.3% mean abs  4.8%
+  slots 16:  4 runs, wall signed -15.0% mean abs 15.0% | ms/token signed  -3.1% mean abs  3.8%
+  per-request residual (observed - predicted ms/token) by average total context in the batch (all-data fit):
+    context      0-2000    n=  378  observed 40.2 ms/token, residual -0.08 ms (-0.2%)
+    context   2000-8000    n= 4263  observed 50.5 ms/token, residual +0.37 ms (0.7%)
+    context   8000-20000   n= 3325  observed 60.9 ms/token, residual +0.58 ms (1.0%)
+    context  20000-40000   n= 2094  observed 80.2 ms/token, residual +0.27 ms (0.3%)
+    context  40000-80000   n= 1217  observed 96.4 ms/token, residual -4.04 ms (-4.2%)
+
+== B. runs never used for fitting (published law, law_q8.json: a 35.8 b 0.87 c 1.14)
+  window step, 16 slots, cap 16384 (wall from logs/explore.log); "stream" = mean over requests of tokens/s
+    gsmsym  full  n=200 wall  2868 s, simulated  2661 s ( -7.2%) | stream 14.67 tok/s, simulated 13.20 (-10.0%) | KV share 39%
+    mmlupro full  n=120 wall  4007 s, simulated  3674 s ( -8.3%) | stream 11.44 tok/s, simulated 10.08 (-11.9%) | KV share 55%
+    gsmsym  w2048 n=200 wall  2911 s, simulated  2365 s (-18.8%)  [sim window=W; context shift re-evaluates nothing in the simulator]
+    gsmsym  w2048 n=200 wall  2911 s, simulated  2277 s (-21.8%)  [sim window=0.75W; context shift re-evaluates nothing in the simulator]
+    mmlupro w2048 n=120 wall  3020 s, simulated  2429 s (-19.6%)  [sim window=W; context shift re-evaluates nothing in the simulator]
+    mmlupro w2048 n=120 wall  3020 s, simulated  2287 s (-24.3%)  [sim window=0.75W; context shift re-evaluates nothing in the simulator]
+    gsmsym  w1024 n=200 wall  3049 s, simulated  2079 s (-31.8%)  [sim window=W; context shift re-evaluates nothing in the simulator]
+    gsmsym  w1024 n=200 wall  3049 s, simulated  2006 s (-34.2%)  [sim window=0.75W; context shift re-evaluates nothing in the simulator]
+    mmlupro w1024 n=120 wall  4101 s, simulated  2682 s (-34.6%)  [sim window=W; context shift re-evaluates nothing in the simulator]
+    mmlupro w1024 n=120 wall  4101 s, simulated  2554 s (-37.7%)  [sim window=0.75W; context shift re-evaluates nothing in the simulator]
+  votedata, 40 workers (server slots not logged; time to first token 0.2-0.8 s, so no slot queueing => >= 40 slots), thinking cap 8192
+    gsmsym  think   seed 3 n=600  sum(latency)/40   4061 s, simulated   4275 ( +5.3%) | stream 8.19 tok/s, simulated 7.47 ( -8.9%) | KV share of step 50%
+    gsmsym  think   seed 4 n=600  sum(latency)/40   4427 s, simulated   4473 ( +1.0%) | stream 7.99 tok/s, simulated 7.45 ( -6.8%) | KV share of step 52%
+    gsmsym  think   seed 5 n=600  sum(latency)/40   4417 s, simulated   4590 ( +3.9%) | stream 8.05 tok/s, simulated 7.35 ( -8.6%) | KV share of step 52%
+    gsmsym  nothink seed 1 n=600  sum(latency)/40    470 s, simulated    298 (-36.5%) | stream 11.10 tok/s, simulated 12.38 (+11.5%) | KV share of step 12%
+    gsmsym  nothink seed 2 n=600  sum(latency)/40    365 s, simulated    307 (-16.0%) | stream 11.04 tok/s, simulated 12.31 (+11.5%) | KV share of step 12%
+    gsmsym  nothink seed 3 n=600  sum(latency)/40    362 s, simulated    298 (-17.8%) | stream 11.01 tok/s, simulated 12.35 (+12.1%) | KV share of step 13%
+    mmlupro think   seed 3 n=480  sum(latency)/40   6457 s, simulated   7303 (+13.1%) | stream 6.60 tok/s, simulated 5.74 (-13.0%) | KV share of step 62%
+    mmlupro think   seed 4 n=480  sum(latency)/40   6621 s, simulated   7297 (+10.2%) | stream 6.61 tok/s, simulated 5.79 (-12.4%) | KV share of step 62%
+    mmlupro think   seed 5 n=480  sum(latency)/40   6253 s, simulated   7192 (+15.0%) | stream 6.71 tok/s, simulated 5.79 (-13.7%) | KV share of step 62%
+    mmlupro nothink seed 1 n=480  sum(latency)/40    718 s, simulated    605 (-15.7%) | stream 9.80 tok/s, simulated 10.42 ( +6.3%) | KV share of step 30%
+    mmlupro nothink seed 2 n=480  sum(latency)/40    767 s, simulated    651 (-15.2%) | stream 9.68 tok/s, simulated 10.25 ( +5.9%) | KV share of step 31%
+    mmlupro nothink seed 3 n=480  sum(latency)/40    739 s, simulated    607 (-17.8%) | stream 9.81 tok/s, simulated 10.36 ( +5.6%) | KV share of step 30%
+  direct probes of the law (single measurements, from changelog.md / output/explore/scale.jsonl / slots.jsonl)
+    deep: 12 streams x 8.5k context (f16 KV), contiguous     observed  6.32 tok/s per stream, law  6.15 ( -2.7%)
+    deep: 4 streams x 8.5k, scattered slots (default KV)     observed  5.20 tok/s per stream, law 12.81 (+146.3%)
+    pollute: 11 shallow (350 ctx)                            observed 20.20 tok/s per stream, law 20.08 ( -0.6%)
+    pollute: 2 shallow adjacent                              observed 23.50 tok/s per stream, law 26.08 (+11.0%)
+    pollute: 2 shallow scattered (default KV)                observed 11.90 tok/s per stream, law 26.08 (+119.1%)
+    pollute: 1 deep alone (8.4k)                             observed 20.40 tok/s per stream, law 21.62 ( +6.0%)
+    pollute: 11 shallow + 1 deep, shallow streams            observed 16.10 tok/s per stream, law 16.53 ( +2.7%)
+    1 slot, no-think GSM8K (specdecode/none)                 observed 27.90 tok/s per stream, law 27.06 ( -3.0%)
+  slots.jsonl (second server on a shared GPU: only ratios are meaningful), per-stream speed relative to "2 adjacent":
+    default    2 scattered (1,11)           observed 0.52, law 1.00
+    default    4 adjacent (0-3)             observed 0.92, law 0.94
+    default    4 scattered (0,3,6,9)        observed 0.25, law 0.94
+    default    6 adjacent (0-5)             observed 0.76, law 0.88
+    default    6 scattered (0,2,4,6,8,10)   observed 0.17, law 0.88
+    default    12 all                       observed 0.70, law 0.75
+    kv-unified 2 scattered (1,11)           observed 1.03, law 1.00
+    kv-unified 4 adjacent (0-3)             observed 1.06, law 0.94
+    kv-unified 4 scattered (0,3,6,9)        observed 0.98, law 0.94
+    kv-unified 6 adjacent (0-5)             observed 0.94, law 0.88
+    kv-unified 6 scattered (0,2,4,6,8,10)   observed 0.95, law 0.88
+    kv-unified 12 all                       observed 0.89, law 0.75
+
+== A4. "fit from a few minutes of traffic": calibration set = one 1-slot run + one multi-slot no-think run + one multi-slot thinking run (300 random draws), test on the other 59 runs
+  calibration traffic: median 57 min of wall time [16, 163]
+  coefficients (median [2.5%, 97.5%]): a 35.2 [33.7, 39.1] ms | b 0.73 [-0.42, 2.39] ms | c 1.15 [0.42, 2.45] ms/1000
+  held-out wall time: mean abs error 9.5% [6.9, 25.3]; share of draws with mean abs error under 10%: 59%
+  same with multi-slot runs only (no 1-slot run): a 49.3 [31.7, 164.2] ms, b -0.77 [-9.89, 1.27] ms; held-out wall mean abs error 13.8% [7.7, 76.8]

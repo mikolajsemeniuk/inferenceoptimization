@@ -1,0 +1,28 @@
+n=150; recomputed F1 differs from the recorded score in 0 of 2250 runs
+
+--- 1. agreement between two views as a correctness signal
+  full vs embedding-0.25: agree in 88/150; F1 of full when they agree 0.585 (n=88), when they differ 0.213 (n=62)
+  embedding-0.10 vs bm25-0.10: agree in 73/150; F1 of embedding-0.10 when they agree 0.564 (n=73), when they differ 0.350 (n=77)
+  embedding-0.25 vs bm25-0.25: agree in 92/150; F1 of embedding-0.25 when they agree 0.563 (n=92), when they differ 0.307 (n=58)
+  embedding-0.10 vs embedding-0.25: agree in 93/150; F1 of embedding-0.10 when they agree 0.579 (n=93), when they differ 0.251 (n=57)
+  embedding-0.25 vs llm-0.03: agree in 58/150; F1 of embedding-0.25 when they agree 0.747 (n=58), when they differ 0.286 (n=92)
+
+--- 2. vote over views (answer = normalised string with most votes; ties -> first listed view)
+  full prompt: F1 0.431, mean prompt tokens 12723, mean latency 22.4s
+  3 cheap views (emb .10, bm25 .10, emb .25): F1 0.468 (delta vs full +0.037 [-0.025,+0.103]); best single view in the set embedding-0.25 0.464; prompt tokens summed 6001 (47% of full)
+  3 embedding views (.50,.25,.10): F1 0.461 (delta vs full +0.030 [-0.029,+0.091]); best single view in the set embedding-0.50 0.470; prompt tokens summed 11076 (87% of full)
+  5 views (emb .50/.25/.10, bm25 .25/.10): F1 0.471 (delta vs full +0.040 [-0.018,+0.102]); best single view in the set embedding-0.50 0.470; prompt tokens summed 15672 (123% of full)
+  full + emb .25 + bm25 .25: F1 0.462 (delta vs full +0.031 [-0.002,+0.069]); best single view in the set embedding-0.25 0.464; prompt tokens summed 19251 (151% of full)
+  all 15 views: F1 0.476 (delta vs full +0.044 [-0.005,+0.096]); best single view in the set llm-0.10 0.496; prompt tokens summed 57389 (451% of full)
+
+--- 3. escalate on disagreement: answer from two cheap views; if they disagree, run the full prompt
+  embedding-0.10 + bm25-0.10: escalated 77/150; F1 0.452 (delta vs full +0.021 [-0.022,+0.066]); prompt tokens 73% of full
+  embedding-0.25 + bm25-0.25: escalated 58/150; F1 0.462 (delta vs full +0.031 [-0.002,+0.069]); prompt tokens 90% of full
+  embedding-0.10 + embedding-0.25: escalated 57/150; F1 0.473 (delta vs full +0.042 [-0.008,+0.091]); prompt tokens 76% of full
+
+--- 4. how unstable is the answer across views?
+  distinct normalised answers per question over 15 views: median 5.0, mean 5.3; questions with one answer everywhere: 9
+  some view answers with F1=1 in 94/150 questions; full prompt F1=1 in 49/150
+  share of views backing the top answer 0.00-0.34: n=37, F1 of that answer 0.249
+  share of views backing the top answer 0.34-0.67: n=67, F1 of that answer 0.515
+  share of views backing the top answer 0.67-1.01: n=46, F1 of that answer 0.600

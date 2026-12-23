@@ -1,0 +1,63 @@
+
+=== lmarena vCache delta=0.050: requests 63796, cache entries 7142
+  observations on the nearest entry when the request arrives -> share of requests, hit rate, reusable share
+    k=  0:   8.2% of requests | served   0.0% | neighbour reusable  58.2%
+    k=  1:   7.0% of requests | served   0.0% | neighbour reusable  68.0%
+    k=  2:   6.3% of requests | served   0.0% | neighbour reusable  75.1%
+    k=  3:   5.7% of requests | served   0.0% | neighbour reusable  82.0%
+    k=  4:  36.3% of requests | served  91.2% | neighbour reusable  97.2%
+    k=  5:   7.0% of requests | served  64.4% | neighbour reusable  92.0%
+    k=  6:   3.1% of requests | served  25.2% | neighbour reusable  87.1%
+    k=  7:   3.0% of requests | served  27.7% | neighbour reusable  89.4%
+    k=  8:   2.9% of requests | served  29.8% | neighbour reusable  92.2%
+    k=  9:   3.8% of requests | served  51.8% | neighbour reusable  95.6%
+    k= 10:   3.5% of requests | served  53.4% | neighbour reusable  95.7%
+    k= 11:   3.0% of requests | served  53.4% | neighbour reusable  96.2%
+    k=12+:  10.2% of requests | served  42.9% | neighbour reusable  95.6%
+  requests landing on an entry with <4 observations (vCache must call the LLM): 17348 = 27.2% of the stream; of these the neighbour WAS reusable: 12081 = 18.9% of the stream
+  entries that received a request: 5238; never reach 4 observations: 1572 (30%); entries that never get any request: 1904 (27% of the cache)
+  pooled rule on cold requests, extra error budget 0.5% of stream: threshold 0.996 (tuned on first half) -> second half: +1.1 pts of hit rate, +0.69 pts of error (cold requests in second half: 9.7%)
+  pooled rule on cold requests, extra error budget 1.0% of stream: threshold 0.985 (tuned on first half) -> second half: +2.5 pts of hit rate, +1.40 pts of error (cold requests in second half: 9.7%)
+  pooled rule on cold requests, extra error budget 2.0% of stream: threshold 0.969 (tuned on first half) -> second half: +4.8 pts of hit rate, +2.55 pts of error (cold requests in second half: 9.7%)
+
+=== search vCache delta=0.050: requests 150000, cache entries 72546
+  observations on the nearest entry when the request arrives -> share of requests, hit rate, reusable share
+    k=  0:  25.9% of requests | served   0.0% | neighbour reusable  27.1%
+    k=  1:  15.9% of requests | served   0.0% | neighbour reusable  35.1%
+    k=  2:  10.9% of requests | served   0.0% | neighbour reusable  42.7%
+    k=  3:   8.1% of requests | served   0.0% | neighbour reusable  50.2%
+    k=  4:  12.5% of requests | served  57.3% | neighbour reusable  71.0%
+    k=  5:   5.6% of requests | served  27.5% | neighbour reusable  64.7%
+    k=  6:   3.8% of requests | served  14.9% | neighbour reusable  65.6%
+    k=  7:   3.2% of requests | served  17.4% | neighbour reusable  69.0%
+    k=  8:   2.6% of requests | served  18.3% | neighbour reusable  72.5%
+    k=  9:   2.2% of requests | served  22.2% | neighbour reusable  77.0%
+    k= 10:   1.8% of requests | served  22.8% | neighbour reusable  78.0%
+    k= 11:   1.4% of requests | served  23.1% | neighbour reusable  79.7%
+    k=12+:   6.2% of requests | served  25.2% | neighbour reusable  84.9%
+  requests landing on an entry with <4 observations (vCache must call the LLM): 91193 = 60.8% of the stream; of these the neighbour WAS reusable: 31965 = 21.3% of the stream
+  entries that received a request: 38845; never reach 4 observations: 26672 (69%); entries that never get any request: 33701 (46% of the cache)
+  pooled rule on cold requests, extra error budget 0.5% of stream: threshold 0.990 (tuned on first half) -> second half: +3.0 pts of hit rate, +1.28 pts of error (cold requests in second half: 51.3%)
+  pooled rule on cold requests, extra error budget 1.0% of stream: threshold 0.983 (tuned on first half) -> second half: +5.4 pts of hit rate, +2.39 pts of error (cold requests in second half: 51.3%)
+  pooled rule on cold requests, extra error budget 2.0% of stream: threshold 0.970 (tuned on first half) -> second half: +9.4 pts of hit rate, +4.37 pts of error (cold requests in second half: 51.3%)
+
+=== classification vCache delta=0.050: requests 45000, cache entries 9555
+  observations on the nearest entry when the request arrives -> share of requests, hit rate, reusable share
+    k=  0:  14.0% of requests | served   0.0% | neighbour reusable  62.1%
+    k=  1:  10.1% of requests | served   0.0% | neighbour reusable  63.9%
+    k=  2:   7.7% of requests | served   0.0% | neighbour reusable  66.1%
+    k=  3:   6.2% of requests | served   0.0% | neighbour reusable  68.7%
+    k=  4:  12.3% of requests | served  65.8% | neighbour reusable  80.9%
+    k=  5:  13.5% of requests | served  78.7% | neighbour reusable  87.2%
+    k=  6:   8.5% of requests | served  74.7% | neighbour reusable  88.0%
+    k=  7:  10.3% of requests | served  84.3% | neighbour reusable  92.2%
+    k=  8:   2.8% of requests | served  54.1% | neighbour reusable  80.8%
+    k=  9:   1.4% of requests | served  17.9% | neighbour reusable  67.0%
+    k= 10:   1.1% of requests | served  16.5% | neighbour reusable  64.2%
+    k= 11:   1.0% of requests | served  21.6% | neighbour reusable  69.8%
+    k=12+:  10.9% of requests | served  33.1% | neighbour reusable  76.4%
+  requests landing on an entry with <4 observations (vCache must call the LLM): 17109 = 38.0% of the stream; of these the neighbour WAS reusable: 11024 = 24.5% of the stream
+  entries that received a request: 6304; never reach 4 observations: 3504 (56%); entries that never get any request: 3251 (34% of the cache)
+  pooled rule on cold requests, extra error budget 0.5% of stream: threshold 0.865 (tuned on first half) -> second half: +3.8 pts of hit rate, +0.96 pts of error (cold requests in second half: 36.1%)
+  pooled rule on cold requests, extra error budget 1.0% of stream: threshold 0.841 (tuned on first half) -> second half: +6.4 pts of hit rate, +2.00 pts of error (cold requests in second half: 36.1%)
+  pooled rule on cold requests, extra error budget 2.0% of stream: threshold 0.816 (tuned on first half) -> second half: +10.7 pts of hit rate, +3.77 pts of error (cold requests in second half: 36.1%)

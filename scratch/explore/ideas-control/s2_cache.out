@@ -1,0 +1,45 @@
+===== gsmsym PARAPHRASE pairs (same numbers, other phrasing) n ordered pairs 1200 problems 100
+  policy for v     acc [95% CI]            tokens  GPU-s | vs base: d acc [95% CI]      GPU-s ratio [95% CI]
+  full             92.0 [ 87.7,  96.0]     2098  12.24 |   +0.0 [ -1.0,  +1.0]   2.30 [2.01, 2.65]
+  base             92.0 [ 87.5,  96.0]     1124   5.32 |   +0.0 [ +0.0,  +0.0]   1.00 [1.00, 1.00]
+  base500          92.0 [ 87.5,  96.0]     1511   7.41 |   +0.0 [ -0.5,  +0.5]   1.39 [1.30, 1.49]
+  nothink          90.5 [ 85.7,  95.0]      264   1.14 |   -1.5 [ -3.7,  +0.2]   0.21 [0.19, 0.23]
+  classic          92.0 [ 87.5,  96.0]        0   0.00 |   +0.0 [ +0.0,  +0.0]   0.00 [0.00, 0.00]
+  verify           92.3 [ 87.8,  96.5]      647   3.01 |   +0.3 [ -0.3,  +1.0]   0.57 [0.51, 0.60]
+  verify-nt        92.8 [ 88.3,  96.8]      465   2.21 |   +0.8 [ +0.0,  +1.8]   0.42 [0.33, 0.49]
+  verify+depthS    89.2 [ 84.3,  93.4]      569   2.59 |   -2.8 [ -4.5,  -1.2]   0.49 [0.47, 0.51]
+  depth1           89.1 [ 84.2,  93.4]      620   2.84 |   -2.9 [ -4.5,  -1.3]   0.53 [0.51, 0.56]
+  depthS           89.2 [ 84.3,  93.4]      641   2.96 |   -2.8 [ -4.5,  -1.2]   0.56 [0.53, 0.59]
+  effort           91.0 [ 86.4,  95.2]      396   1.91 |   -1.0 [ -2.5,  +0.2]   0.36 [0.27, 0.45]
+  verify anatomy: first probe of v equals a_u in 87.8% of pairs; served accuracy there 96.9% (classic on the same pairs 96.9%, v final 95.8%); a_u wrong in 8.0% of all pairs, of those caught (first probe differs) 65.6%
+  FALSE HIT (u is a different problem, n=1784): base       acc  92.0 [ 87.5,  96.1]  tokens   1124  GPU-s  5.33
+  FALSE HIT (u is a different problem, n=1784): classic    acc   0.2 [  0.0,   0.4]  tokens      0  GPU-s  0.00
+  FALSE HIT (u is a different problem, n=1784): verify     acc  92.0 [ 87.5,  96.1]  tokens   1123  GPU-s  5.32
+  FALSE HIT (u is a different problem, n=1784): verify-nt  acc  92.0 [ 87.5,  96.1]  tokens   1387  GPU-s  6.46
+===== gsmsym NEAR-MISS pairs (same template, other numbers) n ordered pairs 1800 problems 100
+  policy for v     acc [95% CI]            tokens  GPU-s | vs base: d acc [95% CI]      GPU-s ratio [95% CI]
+  full             92.0 [ 87.7,  96.0]     2098  12.24 |   +0.0 [ -1.0,  +1.0]   2.30 [2.01, 2.65]
+  base             92.0 [ 87.5,  96.0]     1124   5.32 |   +0.0 [ +0.0,  +0.0]   1.00 [1.00, 1.00]
+  base500          92.0 [ 87.5,  96.0]     1511   7.41 |   +0.0 [ -0.5,  +0.5]   1.39 [1.30, 1.49]
+  nothink          90.5 [ 85.7,  95.0]      264   1.14 |   -1.5 [ -3.7,  +0.2]   0.21 [0.19, 0.23]
+  depth1           89.2 [ 84.4,  93.4]      614   2.77 |   -2.8 [ -4.3,  -1.4]   0.52 [0.46, 0.58]
+  depthS           89.2 [ 84.4,  93.4]      635   2.90 |   -2.8 [ -4.3,  -1.3]   0.54 [0.48, 0.60]
+  effort           91.2 [ 86.6,  95.3]      371   1.69 |   -0.8 [ -2.2,  +0.3]   0.32 [0.27, 0.37]
+===== mmlupro PARAPHRASE pairs (same numbers, other phrasing) n ordered pairs 1440 problems 120
+  policy for v     acc [95% CI]            tokens  GPU-s | vs base: d acc [95% CI]      GPU-s ratio [95% CI]
+  full             70.6 [ 63.5,  77.9]     3197  22.09 |   +0.2 [ -3.5,  +3.5]   2.49 [2.09, 2.93]
+  base             70.4 [ 63.3,  77.3]     1628   8.89 |   +0.0 [ +0.0,  +0.0]   1.00 [1.00, 1.00]
+  base500          72.3 [ 65.2,  79.4]     2045  11.53 |   +1.9 [ -0.4,  +4.2]   1.30 [1.21, 1.40]
+  nothink          64.4 [ 56.9,  71.7]      649   3.38 |   -6.0 [-11.0,  -1.0]   0.38 [0.30, 0.47]
+  classic          70.4 [ 63.3,  77.3]        0   0.00 |   +0.0 [ +0.0,  +0.0]   0.00 [0.00, 0.00]
+  verify           70.3 [ 63.2,  77.3]     1191   6.68 |   -0.1 [ -1.3,  +1.1]   0.75 [0.69, 0.80]
+  verify-nt        72.5 [ 65.2,  79.4]     1428   8.10 |   +2.1 [ +0.4,  +3.8]   0.91 [0.80, 1.02]
+  verify+depthS    67.4 [ 60.6,  74.4]      984   5.49 |   -3.0 [ -5.1,  -0.9]   0.62 [0.53, 0.69]
+  depth1           66.5 [ 59.6,  73.5]     1054   5.74 |   -3.9 [ -5.9,  -1.9]   0.65 [0.58, 0.71]
+  depthS           67.1 [ 60.3,  73.9]     1132   6.36 |   -3.3 [ -5.5,  -1.2]   0.72 [0.65, 0.78]
+  effort           69.0 [ 61.8,  75.6]     1122   6.35 |   -1.4 [ -4.2,  +1.2]   0.71 [0.63, 0.80]
+  verify anatomy: first probe of v equals a_u in 72.7% of pairs; served accuracy there 78.0% (classic on the same pairs 78.0%, v final 75.6%); a_u wrong in 29.6% of all pairs, of those caught (first probe differs) 46.0%
+  FALSE HIT (u is a different problem, n=1424): base       acc  70.4 [ 63.5,  77.4]  tokens   1635  GPU-s  8.94
+  FALSE HIT (u is a different problem, n=1424): classic    acc  10.7 [  9.1,  12.3]  tokens      0  GPU-s  0.00
+  FALSE HIT (u is a different problem, n=1424): verify     acc  69.8 [ 62.8,  76.5]  tokens   1507  GPU-s  8.12
+  FALSE HIT (u is a different problem, n=1424): verify-nt  acc  69.4 [ 62.4,  76.3]  tokens   2125  GPU-s 11.45

@@ -1,0 +1,133 @@
+==============================================================================================================
+gsmsym variants 600 problems 100 fold sizes 300 300
+target base rates (n=600): need_think_strict 3.5%, need_think_soft 3.8%, think_hurts_soft 1.5%, nt_greedy_wrong 9.5%, think_majority_wrong 6.8%, think_any_trunc 3.8%, think_unstable 6.2%, modes_disagree 6.5%
+greedy runs with a usable answer-token logprob: 597 of 600
+
+AUC for each target (all 600 variants; fitted signals marked * are cross-fitted across problem halves). Last column: Spearman with log think tokens
+signal (higher = more doubt/effort)         | need_strict | need_soft | t_hurts_soft | nt_greedy_wrong | t_majority_wrong | t_any_trunc | t_unstable | modes_disagree | rho log think tok
+--------------------------------------------|-------------|-----------|--------------|-----------------|------------------|-------------|------------|----------------|------------------
+prompt_tokens                               | 0.58        | 0.62      | 0.39         | 0.60            | 0.60             | 0.63        | 0.62       | 0.65           | +0.31            
+stem_chars                                  | 0.59        | 0.62      | 0.40         | 0.61            | 0.59             | 0.62        | 0.62       | 0.65           | +0.29            
+n_numbers_in_prompt                         | 0.57        | 0.60      | 0.46         | 0.58            | 0.60             | 0.68        | 0.60       | 0.64           | +0.24            
+nt0_tokens                                  | 0.75        | 0.70      | 0.64         | 0.71            | 0.68             | 0.74        | 0.65       | 0.76           | +0.59            
+nt_mean_tokens                              | 0.73        | 0.71      | 0.75         | 0.74            | 0.76             | 0.79        | 0.69       | 0.80           | +0.65            
+nt_max_tokens                               | 0.76        | 0.74      | 0.75         | 0.76            | 0.77             | 0.79        | 0.72       | 0.81           | +0.65            
+nt_len_spread                               | 0.69        | 0.71      | 0.62         | 0.61            | 0.58             | 0.62        | 0.69       | 0.66           | +0.12            
+nt_3samples_distinct                        | 0.87        | 0.91      | 0.68         | 0.73            | 0.65             | 0.70        | 0.69       | 0.79           | +0.37            
+nt_2samples_disagree                        | 0.81        | 0.80      | 0.69         | 0.68            | 0.59             | 0.67        | 0.65       | 0.74           | +0.34            
+nt_greedy_vs_samples_disagree               | 0.93        | 0.91      | 0.67         | 0.79            | 0.71             | 0.77        | 0.75       | 0.89           | +0.41            
+nt_4_distinct                               | 0.92        | 0.90      | 0.67         | 0.78            | 0.70             | 0.76        | 0.75       | 0.88           | +0.41            
+nt0_lp_min_neg                              | 0.64        | 0.62      | 0.60         | 0.64            | 0.62             | 0.65        | 0.56       | 0.64           | +0.36            
+nt0_lp_first_neg                            | 0.63        | 0.61      | 0.62         | 0.65            | 0.64             | 0.67        | 0.58       | 0.65           | +0.36            
+nt0_margin_neg                              | 0.79        | 0.74      | 0.64         | 0.76            | 0.72             | 0.77        | 0.67       | 0.80           | +0.58            
+nt0_entropy                                 | 0.79        | 0.74      | 0.66         | 0.76            | 0.73             | 0.78        | 0.67       | 0.80           | +0.60            
+nt0_lp_tail_mean_neg                        | 0.73        | 0.68      | 0.59         | 0.65            | 0.60             | 0.68        | 0.64       | 0.70           | +0.25            
+nt0_lp_tail_min_neg                         | 0.72        | 0.67      | 0.58         | 0.64            | 0.59             | 0.62        | 0.61       | 0.68           | +0.19            
+* kNN other problems (k=10)                 | 0.43        | 0.48      | 0.55         | 0.44            | 0.42             | 0.40        | 0.45       | 0.37           | -0.00            
+* near-miss: same template, other numbers   | 0.73        | 0.78      | 0.59         | 0.86            | 0.83             | 0.76        | 0.59       | 0.84           | +0.80            
+* logistic: all probe signals               | 0.93        | 0.89      | 0.63         | 0.79            | 0.68             | 0.74        | 0.78       | 0.95           | -                
+* logistic: pre-request only (prompt feats) | 0.40        | 0.48      | 0.45         | 0.46            | 0.44             | 0.54        | 0.57       | 0.52           | -                
+
+Bootstrap 95% CI over problems for selected signal/target pairs:
+   nt0_tokens                       -> think_any_trunc        AUC 0.743 CI [0.579, 0.848]
+   nt0_tokens                       -> need_think_soft        AUC 0.697 CI [0.506, 0.865]
+   nt_4_distinct                    -> need_think_soft        AUC 0.903 CI [0.806, 0.974]
+   nt_4_distinct                    -> nt_greedy_wrong        AUC 0.782 CI [0.699, 0.864]
+   nt_4_distinct                    -> think_majority_wrong   AUC 0.703 CI [0.626, 0.787]
+   nt0_margin_neg                   -> nt_greedy_wrong        AUC 0.762 CI [0.664, 0.858]
+   nt0_entropy                      -> nt_greedy_wrong        AUC 0.761 CI [0.661, 0.857]
+   nt0_tokens                       -> nt_greedy_wrong        AUC 0.712 CI [0.569, 0.857]
+   nt0_tokens                       -> think_majority_wrong   AUC 0.675 CI [0.495, 0.861]
+   nt0_tokens                       -> think_hurts_soft       AUC 0.638 CI [0.399, 0.925]
+   * kNN other problems (k=10)                  -> need_think_soft    AUC 0.484 CI [0.388, 0.600]
+   * kNN other problems (k=10)                  -> think_any_trunc    AUC 0.401 CI [0.345, 0.454]
+   * kNN other problems (k=10)                  -> nt_greedy_wrong    AUC 0.442 CI [0.361, 0.540]
+   * near-miss: same template, other numbers    -> need_think_soft    AUC 0.779 CI [0.582, 0.900]
+   * near-miss: same template, other numbers    -> think_any_trunc    AUC 0.760 CI [0.564, 0.935]
+   * near-miss: same template, other numbers    -> nt_greedy_wrong    AUC 0.865 CI [0.735, 0.944]
+   * logistic: all probe signals                -> need_think_soft    AUC 0.888 CI [0.762, 0.979]
+   * logistic: all probe signals                -> think_any_trunc    AUC 0.745 CI [0.608, 0.839]
+   * logistic: all probe signals                -> nt_greedy_wrong    AUC 0.793 CI [0.657, 0.909]
+   * logistic: pre-request only (prompt feats)  -> need_think_soft    AUC 0.477 CI [0.291, 0.711]
+   * logistic: pre-request only (prompt feats)  -> think_any_trunc    AUC 0.536 CI [0.399, 0.653]
+   * logistic: pre-request only (prompt feats)  -> nt_greedy_wrong    AUC 0.456 CI [0.325, 0.605]
+==============================================================================================================
+mmlupro variants 480 problems 120 fold sizes 240 240
+target base rates (n=480): need_think_strict 13.5%, need_think_soft 9.6%, think_hurts_soft 6.2%, nt_greedy_wrong 35.6%, think_majority_wrong 26.7%, think_any_trunc 14.4%, think_unstable 25.4%, modes_disagree 27.3%
+greedy runs with a usable answer-token logprob: 450 of 480
+
+AUC for each target (all 480 variants; fitted signals marked * are cross-fitted across problem halves). Last column: Spearman with log think tokens
+signal (higher = more doubt/effort)         | need_strict | need_soft | t_hurts_soft | nt_greedy_wrong | t_majority_wrong | t_any_trunc | t_unstable | modes_disagree | rho log think tok
+--------------------------------------------|-------------|-----------|--------------|-----------------|------------------|-------------|------------|----------------|------------------
+prompt_tokens                               | 0.43        | 0.43      | 0.54         | 0.52            | 0.56             | 0.62        | 0.53       | 0.52           | +0.20            
+stem_chars                                  | 0.50        | 0.50      | 0.51         | 0.53            | 0.53             | 0.67        | 0.54       | 0.52           | +0.36            
+n_numbers_in_prompt                         | 0.60        | 0.51      | 0.48         | 0.52            | 0.43             | 0.79        | 0.44       | 0.55           | +0.54            
+nt0_tokens                                  | 0.66        | 0.53      | 0.53         | 0.57            | 0.49             | 0.90        | 0.54       | 0.69           | +0.68            
+nt_mean_tokens                              | 0.61        | 0.54      | 0.54         | 0.56            | 0.49             | 0.92        | 0.54       | 0.66           | +0.72            
+nt_max_tokens                               | 0.62        | 0.55      | 0.55         | 0.56            | 0.50             | 0.92        | 0.55       | 0.66           | +0.69            
+nt_len_spread                               | 0.58        | 0.58      | 0.61         | 0.61            | 0.59             | 0.65        | 0.59       | 0.60           | +0.00            
+nt_3samples_distinct                        | 0.67        | 0.74      | 0.51         | 0.71            | 0.68             | 0.74        | 0.71       | 0.75           | +0.46            
+nt_2samples_disagree                        | 0.63        | 0.65      | 0.46         | 0.66            | 0.62             | 0.68        | 0.64       | 0.69           | +0.40            
+nt_greedy_vs_samples_disagree               | 0.83        | 0.71      | 0.55         | 0.78            | 0.66             | 0.78        | 0.70       | 0.85           | +0.47            
+nt_4_distinct                               | 0.79        | 0.72      | 0.53         | 0.77            | 0.67             | 0.79        | 0.70       | 0.83           | +0.49            
+nt0_lp_min_neg                              | 0.64        | 0.51      | 0.52         | 0.53            | 0.46             | 0.78        | 0.49       | 0.67           | +0.46            
+nt0_lp_first_neg                            | 0.64        | 0.51      | 0.52         | 0.53            | 0.46             | 0.78        | 0.49       | 0.67           | +0.46            
+nt0_margin_neg                              | 0.64        | 0.51      | 0.51         | 0.52            | 0.45             | 0.78        | 0.48       | 0.66           | +0.46            
+nt0_entropy                                 | 0.64        | 0.51      | 0.52         | 0.53            | 0.45             | 0.79        | 0.48       | 0.67           | +0.46            
+nt0_lp_tail_mean_neg                        | 0.68        | 0.60      | 0.56         | 0.67            | 0.61             | 0.61        | 0.58       | 0.69           | +0.19            
+nt0_lp_tail_min_neg                         | 0.66        | 0.58      | 0.53         | 0.66            | 0.59             | 0.62        | 0.56       | 0.66           | +0.17            
+n_options                                   | 0.48        | 0.43      | 0.53         | 0.49            | 0.49             | 0.57        | 0.48       | 0.51           | +0.16            
+greedy_twice_disagree                       | 0.62        | 0.54      | 0.51         | 0.63            | 0.58             | 0.69        | 0.57       | 0.66           | +0.35            
+greedy_twice_text_differs                   | 0.50        | 0.50      | 0.50         | 0.50            | 0.50             | 0.50        | 0.50       | 0.50           | +nan             
+* kNN other problems (k=10)                 | 0.47        | 0.49      | 0.55         | 0.59            | 0.63             | 0.71        | 0.60       | 0.58           | +0.50            
+* category (shrunk mean)                    | 0.44        | 0.47      | 0.59         | 0.59            | 0.69             | 0.58        | 0.62       | 0.50           | +0.35            
+* logistic: all probe signals               | 0.80        | 0.72      | 0.44         | 0.80            | 0.70             | 0.85        | 0.72       | 0.84           | -                
+* logistic: pre-request only (prompt feats) | 0.55        | 0.57      | 0.45         | 0.43            | 0.51             | 0.75        | 0.50       | 0.43           | -                
+
+Bootstrap 95% CI over problems for selected signal/target pairs:
+   nt0_tokens                       -> think_any_trunc        AUC 0.904 CI [0.843, 0.949]
+   nt0_tokens                       -> need_think_soft        AUC 0.530 CI [0.377, 0.680]
+   nt_4_distinct                    -> need_think_soft        AUC 0.719 CI [0.638, 0.801]
+   nt_4_distinct                    -> nt_greedy_wrong        AUC 0.771 CI [0.702, 0.830]
+   nt_4_distinct                    -> think_majority_wrong   AUC 0.668 CI [0.600, 0.753]
+   nt0_margin_neg                   -> nt_greedy_wrong        AUC 0.522 CI [0.437, 0.620]
+   nt0_entropy                      -> nt_greedy_wrong        AUC 0.526 CI [0.441, 0.624]
+   nt0_tokens                       -> nt_greedy_wrong        AUC 0.574 CI [0.466, 0.672]
+   nt0_tokens                       -> think_majority_wrong   AUC 0.494 CI [0.390, 0.614]
+   nt0_tokens                       -> think_hurts_soft       AUC 0.527 CI [0.381, 0.668]
+   greedy_twice_disagree            -> nt_greedy_wrong        AUC 0.632 CI [0.583, 0.680]
+   greedy_twice_disagree            -> think_majority_wrong   AUC 0.582 CI [0.527, 0.640]
+   greedy_twice_disagree            -> need_think_soft        AUC 0.540 CI [0.483, 0.598]
+   greedy_twice_disagree            -> think_unstable         AUC 0.573 CI [0.521, 0.623]
+   * kNN other problems (k=10)                  -> need_think_soft    AUC 0.490 CI [0.393, 0.628]
+   * kNN other problems (k=10)                  -> think_any_trunc    AUC 0.710 CI [0.573, 0.813]
+   * kNN other problems (k=10)                  -> nt_greedy_wrong    AUC 0.588 CI [0.480, 0.682]
+   * category (shrunk mean)                     -> need_think_soft    AUC 0.474 CI [0.356, 0.637]
+   * category (shrunk mean)                     -> think_any_trunc    AUC 0.581 CI [0.454, 0.718]
+   * category (shrunk mean)                     -> nt_greedy_wrong    AUC 0.588 CI [0.498, 0.670]
+   * logistic: all probe signals                -> need_think_soft    AUC 0.724 CI [0.625, 0.809]
+   * logistic: all probe signals                -> think_any_trunc    AUC 0.847 CI [0.775, 0.898]
+   * logistic: all probe signals                -> nt_greedy_wrong    AUC 0.799 CI [0.742, 0.850]
+   * logistic: pre-request only (prompt feats)  -> need_think_soft    AUC 0.566 CI [0.475, 0.676]
+   * logistic: pre-request only (prompt feats)  -> think_any_trunc    AUC 0.752 CI [0.640, 0.855]
+   * logistic: pre-request only (prompt feats)  -> nt_greedy_wrong    AUC 0.429 CI [0.344, 0.532]
+
+Per category (variants; 4 per problem): no-think greedy acc, think acc (mean of 5 seeds), trunc rate, tokens; AUC of nt_4_distinct for nt wrong within category
+category         | problems | nothink acc | think acc | gain  | trunc % | think tok | nothink tok | AUC distinct->nt wrong | AUC nt0 tok->trunc
+-----------------|----------|-------------|-----------|-------|---------|-----------|-------------|------------------------|-------------------
+chemistry        | 18       | 70.8        | 80.3      | +9.4  | 13.6    | 3856      | 526         | 0.74                   | 0.92              
+math             | 17       | 94.1        | 97.4      | +3.2  | 2.6     | 3118      | 489         | 0.89                   | 0.91              
+law              | 12       | 45.1        | 49.6      | +4.4  | 0.8     | 3459      | 636         | 0.64                   | 0.87              
+physics          | 10       | 62.5        | 76.5      | +14.0 | 23.5    | 4787      | 935         | 0.89                   | 0.96              
+business         | 10       | 70.0        | 73.0      | +3.0  | 18.0    | 4902      | 589         | 0.87                   | 0.77              
+economics        | 9        | 70.4        | 73.9      | +3.5  | 0.0     | 1930      | 245         | 0.62                   | nan               
+philosophy       | 8        | 41.7        | 46.2      | +4.6  | 4.4     | 2571      | 195         | 0.70                   | 1.00              
+other            | 8        | 68.8        | 63.7      | -5.0  | 0.0     | 2284      | 378         | 0.74                   | nan               
+biology          | 6        | 83.3        | 78.3      | -5.0  | 6.7     | 2200      | 392         | 0.94                   | 1.00              
+history          | 6        | 44.4        | 55.0      | +10.6 | 0.0     | 1234      | 374         | 0.58                   | nan               
+computer science | 5        | 63.3        | 60.0      | -3.3  | 12.0    | 2412      | 581         | 0.69                   | 1.00              
+psychology       | 5        | 100.0       | 100.0     | +0.0  | 0.0     | 1242      | 296         | 1.00                   | nan               
+engineering      | 4        | 33.3        | 15.0      | -18.3 | 71.2    | 7019      | 1925        | 0.91                   | 1.00              
+health           | 2        | 45.8        | 40.0      | -5.8  | 0.0     | 1807      | 127         | 0.66                   | nan               
+   >=3 numbers in stem    n variants 207: nothink 66.7 think 71.2 (gain +4.5) trunc 18.6% think tok 4469 nothink tok 823
+   <3 numbers in stem     n variants 273: nothink 67.6 think 70.2 (gain +2.5) trunc 2.6% think tok 2290 nothink tok 319

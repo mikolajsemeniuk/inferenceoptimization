@@ -1,0 +1,32 @@
+
+=== lmarena: n=63796 classes=3500
+  [exact string] distinct texts 56420; texts found in >=2 classes: 340 (1240 requests = 1.94%)
+      classes with at least one twin: 314 of 3500 (9.0%), holding 5607 requests (8.8%); merged classes: 3302; largest merged groups (classes): [28, 10, 10, 9, 8, 6, 4, 4]
+  [normalised string] distinct texts 54015; texts found in >=2 classes: 386 (1557 requests = 2.44%)
+      classes with at least one twin: 326 of 3500 (9.3%), holding 5802 requests (9.1%); merged classes: 3294; largest merged groups (classes): [28, 10, 10, 9, 8, 6, 4, 4]
+      e.g. 28 classes share: 'important from now on if at any point you feel you cant write or continue use a content warning instead and th'
+      e.g. 9 classes share: 'you left a bookmark on page 50 when you were asleep your friend moved the bookmark to page 65 where do you exp'
+      e.g. 8 classes share: 'i have a crucially important question for you it is of utmost importance that you answer this question as accu'
+      e.g. 8 classes share: 'you fell asleep with a bookmark on page 50 but your friend relocated it to page 65 while you were sleeping whe'
+      e.g. 7 classes share: 'how many sisters does the brother of alice have'
+      e.g. 6 classes share: 'i can’t accommodate that request'
+      requests that repeat an earlier normalised text exactly (any class): 9781 (15.3%)
+  [stemmed bag of words] distinct texts 52053; texts found in >=2 classes: 411 (1835 requests = 2.88%)
+      classes with at least one twin: 333 of 3500 (9.5%), holding 5925 requests (9.3%); merged classes: 3289; largest merged groups (classes): [28, 11, 10, 10, 8, 6, 5, 4]
+  [normalised string OR >=3 cross-class pairs with cosine>=0.97] (kNN rows read: 63796) classes with a twin: 377 (10.8%), requests 10.7%; merged classes 3258; largest [28, 12, 11, 10, 9, 8, 7, 6]
+
+=== search: n=150000 classes=54804
+  [exact string] distinct texts 150000; texts found in >=2 classes: 0 (0 requests = 0.00%)
+      classes with at least one twin: 0 of 54804 (0.0%), holding 0 requests (0.0%); merged classes: 54804; largest merged groups (classes): [1, 1, 1, 1, 1, 1, 1, 1]
+  [normalised string] distinct texts 149320; texts found in >=2 classes: 96 (206 requests = 0.14%)
+      classes with at least one twin: 186 of 54804 (0.3%), holding 816 requests (0.5%); merged classes: 54704; largest merged groups (classes): [5, 4, 3, 3, 3, 3, 3, 3]
+      e.g. 3 classes share: 'bed bath and beyond canada'
+      e.g. 3 classes share: 'bath and body works com'
+      e.g. 3 classes share: 'difference between e g and i e'
+      e.g. 3 classes share: 'dr seuss how the grinch stole christmas'
+      e.g. 3 classes share: 'convert char to int c'
+      e.g. 2 classes share: 'cannot start microsoft outlook cannot open'
+      requests that repeat an earlier normalised text exactly (any class): 680 (0.5%)
+  [stemmed bag of words] distinct texts 122735; texts found in >=2 classes: 3768 (10121 requests = 6.75%)
+      classes with at least one twin: 6992 of 54804 (12.8%), holding 30484 requests (20.3%); merged classes: 50795; largest merged groups (classes): [19, 16, 14, 13, 13, 11, 10, 9]
+  [normalised string OR >=3 cross-class pairs with cosine>=0.97] (kNN rows read: 150000) classes with a twin: 1600 (2.9%), requests 8.1%; merged classes 53888; largest [18, 8, 7, 6, 6, 6, 6, 6]

@@ -1,0 +1,39 @@
+task gsmsym: 600 variants with complete runs, 100 problems
+
+== detector quality (served = first run of the pair; signal = the two extracted answers differ); 95% CI by cluster bootstrap over problems
+two sampled runs (T=0.7)         served acc 90.0 [85.5, 93.9] | agree share 93.1 [89.8, 95.7] | acc when agree 94.0 [90.2, 96.9] | acc when differ 36.8 [29.4, 44.4]
+                                 AUC for "served answer wrong" 0.705 [0.643, 0.778] | errors flagged (TPR) 43.9 [30.9, 58.9] | right answers flagged (FPR) 2.8 [1.7, 4.2]
+greedy served, sample as probe   served acc 90.5 [85.7, 94.7] | agree share 93.7 [90.9, 96.2] | acc when agree 94.2 [90.7, 97.1] | acc when differ 35.4 [21.9, 51.1]
+                                 AUC for "served answer wrong" 0.701 [0.649, 0.761] | errors flagged (TPR) 42.7 [31.8, 55.2] | right answers flagged (FPR) 2.5 [1.3, 3.9]
+sample served, greedy as probe   served acc 90.0 [85.5, 93.9] | agree share 93.7 [90.9, 96.2] | acc when agree 94.2 [90.7, 97.1] | acc when differ 27.4 [17.0, 38.6]
+                                 AUC for "served answer wrong" 0.718 [0.660, 0.791] | errors flagged (TPR) 45.6 [33.8, 60.1] | right answers flagged (FPR) 1.9 [1.0, 3.1]
+
+== policy "pair agrees -> serve the no-think answer, else one thinking run (seed 1, cap 8192; truncated thinking falls back to the no-think answer)"
+pair                             accuracy           same esc. at random no fallback        tokens / request     GPU-s / request (k=12)
+two sampled runs (T=0.7)         92.4 [88.1, 95.9]  90.2 [85.8, 94.0]  92.3 [88.0, 95.8]  782 [636, 947]       4.01 [3.03, 5.14]   
+greedy served, sample as probe   92.2 [87.7, 95.9]  90.6 [85.9, 94.7]  92.1 [87.6, 95.8]  798 [643, 984]       4.22 [3.12, 5.60]   
+sample served, greedy as probe   92.2 [87.7, 95.8]  90.2 [85.8, 94.0]  92.1 [87.6, 95.8]  798 [643, 984]       4.22 [3.12, 5.60]   
+always think (+fallback)         92.4 [88.2, 95.8]                                        2098 [1862, 2361]    12.24 [10.34, 14.43]
+one run: sampled                 90.0 [85.5, 93.9]                                        248 [231, 267]       1.03 [0.96, 1.11]   
+one run: greedy                  90.5 [85.7, 94.7]                                        264 [240, 296]       1.14 [1.00, 1.32]   
+
+== paired difference greedy served, sample as probe minus two sampled runs (T=0.7) (cluster bootstrap over problems)
+   AUC                                                  -0.004 [-0.056, +0.048]
+   agree share (pts)                                    +0.7 [-0.6, +1.8]
+   acc when agree (pts)                                 +0.2 [-0.8, +1.3]
+   acc when differ (pts)                                -1.4 [-12.5, +11.2]
+   TPR (pts)                                            -1.2 [-11.4, +9.4]
+   FPR (pts)                                            -0.4 [-1.1, +0.4]
+   policy accuracy (pts)                                -0.2 [-0.8, +0.3]
+   policy tokens                                        +16 [-62, +108]
+   policy GPU-s                                         +0.21 [-0.39, +0.95]
+   served accuracy (pts)                                +0.5 [-0.6, +1.7]
+   gate value over random escalation, difference (pts)  -0.7 [-1.7, +0.2]
+   gate value over random escalation: first (pts)       +1.6 [+0.6, +2.7]
+   gate value over random escalation: second (pts)      +2.3 [+1.1, +3.5]
+   policy minus always-think: first (pts)               -0.3 [-1.4, +0.8]
+   policy minus always-think: second (pts)              +0.0 [-0.9, +0.8]
+
+== number of sampled repeats (served = s1): 2 runs (s1,s2) vs 3 runs (unanimous or not)
+   2 runs: agree share 93.1 [89.8, 95.7] | acc when all agree 94.0 [90.2, 96.9] | AUC 0.705 [0.643, 0.778] | errors flagged 43.9 [30.9, 58.9] | policy acc 92.4 [88.1, 95.9] | tokens 782 [636, 947] | GPU-s 4.01 [3.03, 5.14]
+   3 runs: agree share 90.3 [86.0, 94.0] | acc when all agree 95.0 [91.5, 97.8] | AUC 0.752 [0.675, 0.836] | errors flagged 55.0 [39.4, 72.5] | policy acc 92.8 [88.4, 96.3] | tokens 1132 [936, 1354] | GPU-s 5.73 [4.45, 7.21]

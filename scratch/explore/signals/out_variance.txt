@@ -1,0 +1,131 @@
+====================================================================================================
+gsmsym variants 600 problems 100 classes 200
+
+Variance shares (%), nested ANOVA, method of moments
+metric                           | mean     | problem | instance(numbers) | phrasing | seed
+---------------------------------|----------|---------|-------------------|----------|-----
+think completion tokens          | 2092.338 | 63.1    | 10.6              | 13.5     | 12.8
+think log(reasoning tokens)      | 7.234    | 67.4    | 8.1               | 11.7     | 12.8
+think correct (0/1)              | 0.921    | 49.7    | 7.6               | 27.5     | 15.2
+think truncated >8192 (0/1)      | 0.021    | 37.7    | 14.6              | 14.3     | 33.4
+think tokens/s (load, not model) | 7.952    | 89.2    | 1.6               | 0.8      | 8.4 
+nothink completion tokens        | 248.462  | 62.2    | 0.0               | 8.8      | 29.0
+nothink log(tokens)              | 5.426    | 79.3    | 0.7               | 5.4      | 14.6
+nothink correct (0/1)            | 0.900    | 50.1    | 3.9               | 17.8     | 28.2
+
+Phrasing index effect (mean over 5 think seeds / 3 nothink seeds per variant; n classes = 200 )
+phr | prompt tok | think tok | think acc | trunc % | nothink tok | nothink acc | d think tok vs p0 [95% CI] | d think acc vs p0 | d nothink acc vs p0
+----|------------|-----------|-----------|---------|-------------|-------------|----------------------------|-------------------|--------------------
+p0  | 90         | 2072      | 91.5      | 2.9     | 245         | 89.3        |                            |                   |                    
+p1  | 92         | 2002      | 93.6      | 1.6     | 246         | 91.2        | -70 [-236, 94]             | +2.1 [-0.8, 5.3]  | +1.8 [-1.3, 5.3]   
+p2  | 97         | 2202      | 91.1      | 1.9     | 254         | 89.5        | +130 [-9, 266]             | -0.4 [-3.8, 3.0]  | +0.2 [-4.0, 4.0]   
+
+Best-vs-worst phrasing per class. Selected on seeds 1-2, evaluated on seeds 3-5 (n classes = 200)
+choice                                         | think tokens | think acc
+-----------------------------------------------|--------------|----------
+average phrasing                               | 2095         | 92.3     
+original p0                                    | 2074         | 91.2     
+cheapest phrasing (picked on other seeds)      | 1864         | 94.3     
+dearest phrasing (picked on other seeds)       | 2388         | 91.2     
+most accurate phrasing (picked on other seeds) | -            | 94.8     
+naive in-sample min / max of 5-seed means      | 1735 / 2518  | -        
+cheapest/average token ratio (held-out seeds): 0.890 CI [0.851, 0.924]
+cheapest minus average accuracy (held-out seeds): +2.0 pts CI [0.2, 3.8]
+
+Within-class correlation: feature deviation vs log think-token deviation / think-accuracy deviation (n variants = 600)
+feature         | pearson vs log tok | spearman vs log tok | pearson vs acc
+----------------|--------------------|---------------------|---------------
+chars           | +0.168             | +0.181              | -0.034        
+words           | +0.146             | +0.176              | -0.011        
+wordlen         | +0.139             | +0.154              | -0.039        
+longwords       | +0.205             | +0.211              | -0.081        
+sentences       | -0.015             | -0.040              | -0.008        
+commas          | +0.077             | +0.074              | -0.013        
+numbers         | -0.109             | -0.106              | +0.010        
+ends_q          | -0.093             | -0.127              | -0.046        
+imperative      | +0.090             | +0.081              | -0.013        
+prompt_tokens   | +0.128             | +0.147              | +0.005        
+nothink_tokens  | +0.101             | +0.171              | -0.134        
+nothink0_tokens | +0.048             | +0.108              | +0.093        
+
+Rule "pick the phrasing with min/max feature" -> think tokens relative to class average (tune half | test half)
+feature         | tune: min    | tune: max    | test: min    | test: max   
+----------------|--------------|--------------|--------------|-------------
+chars           | 0.989 (+0.0) | 1.027 (-0.2) | 0.939 (+0.3) | 1.071 (-1.1)
+words           | 0.985 (+0.0) | 1.042 (-0.6) | 0.949 (+0.3) | 1.057 (-0.1)
+wordlen         | 0.970 (+0.4) | 1.007 (+0.2) | 0.980 (-0.1) | 1.055 (+0.5)
+longwords       | 1.006 (-0.4) | 1.011 (+0.2) | 0.979 (-0.7) | 1.115 (-1.7)
+sentences       | 0.990 (-0.2) | 1.027 (-0.6) | 0.988 (+0.3) | 0.979 (-0.3)
+commas          | 0.975 (+0.2) | 0.981 (-0.2) | 0.973 (-1.3) | 0.975 (+1.5)
+numbers         | 1.018 (+0.0) | 1.021 (-0.8) | 1.004 (-0.7) | 0.976 (-0.5)
+ends_q          | 1.012 (-0.2) | 1.007 (-0.6) | 0.975 (+0.5) | 0.976 (-0.5)
+imperative      | 0.974 (+0.4) | 0.998 (-0.2) | 0.976 (-0.5) | 0.979 (+0.5)
+prompt_tokens   | 0.992 (+0.0) | 1.001 (+0.0) | 0.948 (+0.3) | 1.075 (-0.1)
+nothink_tokens  | 0.991 (+0.2) | 1.026 (-0.6) | 0.995 (-1.3) | 1.056 (-1.1)
+nothink0_tokens | 0.965 (-0.6) | 1.020 (+0.8) | 1.008 (-0.5) | 1.027 (-0.7)
+====================================================================================================
+mmlupro variants 480 problems 120 classes 120
+
+Variance shares (%), nested ANOVA, method of moments
+metric                           | mean     | problem | instance(numbers) | phrasing | seed
+---------------------------------|----------|---------|-------------------|----------|-----
+think completion tokens          | 3229.878 | 87.6    | -                 | 2.2      | 10.2
+think log(reasoning tokens)      | 7.685    | 86.8    | -                 | 2.5      | 10.7
+think correct (0/1)              | 0.706    | 71.7    | -                 | 5.2      | 23.1
+think truncated >8192 (0/1)      | 0.095    | 70.1    | -                 | 3.8      | 26.1
+think tokens/s (load, not model) | 6.650    | 92.2    | -                 | 0.0      | 7.8 
+nothink completion tokens        | 536.452  | 73.6    | -                 | 1.8      | 24.6
+nothink log(tokens)              | 5.859    | 78.8    | -                 | 0.9      | 20.3
+nothink correct (0/1)            | 0.672    | 60.8    | -                 | 5.7      | 33.5
+
+Phrasing index effect (mean over 5 think seeds / 3 nothink seeds per variant; n classes = 120 )
+phr | prompt tok | think tok | think acc | trunc % | nothink tok | nothink acc | d think tok vs p0 [95% CI] | d think acc vs p0 | d nothink acc vs p0
+----|------------|-----------|-----------|---------|-------------|-------------|----------------------------|-------------------|--------------------
+p0  | 215        | 3197      | 71.5      | 9.2     | 531         | 68.3        |                            |                   |                    
+p1  | 218        | 3255      | 69.5      | 9.8     | 550         | 66.7        | +58 [-66, 186]             | -2.0 [-5.2, 1.0]  | -1.7 [-6.7, 3.1]   
+p2  | 224        | 3223      | 70.3      | 8.2     | 526         | 65.6        | +26 [-92, 145]             | -1.2 [-4.3, 2.0]  | -2.8 [-7.5, 1.7]   
+p3  | 210        | 3245      | 71.2      | 10.7    | 540         | 68.3        | +49 [-101, 181]            | -0.3 [-4.3, 4.2]  | -0.0 [-5.8, 5.3]   
+
+Best-vs-worst phrasing per class. Selected on seeds 1-2, evaluated on seeds 3-5 (n classes = 120)
+choice                                         | think tokens | think acc
+-----------------------------------------------|--------------|----------
+average phrasing                               | 3250         | 70.1     
+original p0                                    | 3212         | 70.0     
+cheapest phrasing (picked on other seeds)      | 3103         | 72.8     
+dearest phrasing (picked on other seeds)       | 3456         | 68.9     
+most accurate phrasing (picked on other seeds) | -            | 72.5     
+naive in-sample min / max of 5-seed means      | 2833 / 3665  | -        
+cheapest/average token ratio (held-out seeds): 0.955 CI [0.928, 0.981]
+cheapest minus average accuracy (held-out seeds): +2.7 pts CI [0.1, 5.6]
+
+Within-class correlation: feature deviation vs log think-token deviation / think-accuracy deviation (n variants = 480)
+feature         | pearson vs log tok | spearman vs log tok | pearson vs acc
+----------------|--------------------|---------------------|---------------
+chars           | -0.054             | -0.018              | +0.023        
+words           | -0.055             | -0.038              | +0.017        
+wordlen         | +0.010             | +0.062              | +0.014        
+longwords       | +0.027             | +0.023              | +0.060        
+sentences       | -0.010             | +0.055              | -0.012        
+commas          | +0.002             | -0.046              | +0.009        
+numbers         | -0.051             | -0.037              | +0.066        
+ends_q          | +0.035             | +0.037              | -0.095        
+imperative      | +0.052             | +0.034              | +0.028        
+prompt_tokens   | -0.070             | -0.051              | +0.024        
+nothink_tokens  | +0.063             | +0.116              | -0.044        
+nothink0_tokens | +0.019             | +0.045              | -0.051        
+
+Rule "pick the phrasing with min/max feature" -> think tokens relative to class average (tune half | test half)
+feature         | tune: min    | tune: max    | test: min    | test: max   
+----------------|--------------|--------------|--------------|-------------
+chars           | 1.005 (+2.3) | 0.997 (+1.6) | 0.987 (+1.5) | 0.990 (+0.2)
+words           | 1.005 (+1.6) | 0.999 (-0.8) | 1.014 (-0.2) | 0.970 (+1.2)
+wordlen         | 0.984 (+0.9) | 0.987 (+1.9) | 0.990 (-1.8) | 1.010 (-1.2)
+longwords       | 1.001 (-1.1) | 1.013 (+0.6) | 1.001 (-1.8) | 0.999 (+0.5)
+sentences       | 0.996 (+1.6) | 1.010 (-0.1) | 0.996 (+1.2) | 1.000 (+0.5)
+commas          | 0.998 (-0.4) | 1.008 (+1.2) | 1.001 (-0.2) | 0.984 (+0.5)
+numbers         | 1.004 (+0.9) | 0.994 (+1.6) | 0.987 (-0.5) | 0.990 (-1.2)
+ends_q          | 0.986 (+1.9) | 0.999 (-1.1) | 0.997 (+0.2) | 0.992 (+0.8)
+imperative      | 0.973 (+1.2) | 0.990 (+1.6) | 0.983 (+0.5) | 0.996 (+0.2)
+prompt_tokens   | 0.999 (+0.6) | 0.986 (+1.2) | 1.005 (+0.2) | 0.980 (+0.8)
+nothink_tokens  | 0.985 (+0.6) | 1.026 (-3.8) | 1.011 (+3.5) | 1.024 (-0.2)
+nothink0_tokens | 0.971 (+1.2) | 1.016 (-0.4) | 0.990 (+3.5) | 1.015 (-0.8)

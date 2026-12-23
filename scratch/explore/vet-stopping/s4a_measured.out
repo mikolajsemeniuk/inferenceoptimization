@@ -1,0 +1,63 @@
+===== gsm8k
+   run            n  wrk  acc   trunc | tokens/q (x less) | measured wall s/q (x less) | law GPU-s k=12 (x less) | law k=1 (x less) | ms per token measured
+   nothink        200  16  96.0    0  |    238  x 7.23   |    0.97  x10.95          |   0.98 x 9.89          |    8.8 x 7.53  |  4.07
+   think          200  12  98.0    0  |   1718  x 1.00   |   10.59  x 1.00          |   9.71 x 1.00          |   66.1 x 1.00  |  6.16
+   think-cap4096  200  16  90.5   17  |   1588  x 1.08   |    9.66  x 1.10          |   8.34 x 1.16          |   60.4 x 1.09  |  6.09
+   budget-0       200  12  95.5    0  |    238  x 7.22   |    1.14  x 9.27          |   0.98 x 9.88          |    8.8 x 7.51  |  4.80
+   budget-128     200  12  97.0    0  |    520  x 3.31   |    3.89  x 2.72          |   2.67 x 3.64          |   19.7 x 3.35  |  7.49
+   budget-256     200  12  97.0    0  |    740  x 2.32   |    4.97  x 2.13          |   3.71 x 2.62          |   28.0 x 2.36  |  6.71
+   budget-512     200  12  98.0    0  |    817  x 2.10   |    5.31  x 1.99          |   4.04 x 2.41          |   30.8 x 2.14  |  6.51
+   budget-1024    200  12  97.5    0  |   1058  x 1.62   |    4.96  x 2.14          |   4.98 x 1.95          |   39.7 x 1.66  |  4.69
+   budget-2048    200  12  98.5    0  |   1359  x 1.26   |    6.53  x 1.62          |   6.65 x 1.46          |   51.3 x 1.29  |  4.81
+   estimate       200  12  98.0    0  |    882  x 1.95   |    4.02  x 2.63          |   4.09 x 2.37          |   33.0 x 2.00  |  4.56
+   route          200  12  98.0    0  |   1885  x 0.91   |   10.43  x 1.02          |  10.30 x 0.94          |   72.1 x 0.92  |  5.53
+   pairs that swap order between tokens and measured wall time (same workers, same n): 5 of 36
+      budget-256     vs estimate       tokens    740 vs    882 (-16.2%) | wall   4.97 vs   4.02 (+23.4%) | law k=12  3.71 vs  4.09 ( -9.3%) | acc 97.0 vs 98.0
+      budget-512     vs estimate       tokens    817 vs    882 ( -7.4%) | wall   5.31 vs   4.02 (+32.0%) | law k=12  4.04 vs  4.09 ( -1.3%) | acc 98.0 vs 98.0
+      budget-256     vs budget-1024    tokens    740 vs   1058 (-30.1%) | wall   4.97 vs   4.96 ( +0.2%) | law k=12  3.71 vs  4.98 (-25.5%) | acc 97.0 vs 97.5
+      budget-512     vs budget-1024    tokens    817 vs   1058 (-22.8%) | wall   5.31 vs   4.96 ( +7.2%) | law k=12  4.04 vs  4.98 (-18.9%) | acc 98.0 vs 97.5
+      think          vs route          tokens   1718 vs   1885 ( -8.9%) | wall  10.59 vs  10.43 ( +1.6%) | law k=12  9.71 vs 10.30 ( -5.7%) | acc 98.0 vs 98.0
+===== math500
+   run            n  wrk  acc   trunc | tokens/q (x less) | measured wall s/q (x less) | law GPU-s k=12 (x less) | law k=1 (x less) | ms per token measured
+   nothink        200  16  75.0    5  |    796  x 6.21   |    4.73  x 9.20          |   3.92 x10.65          |   30.0 x 6.79  |  5.94
+   think          200  12  84.5    9  |   4943  x 1.00   |   43.50  x 1.00          |  41.74 x 1.00          |  204.0 x 1.00  |  8.80
+   think-cap4096  200  16  50.0   87  |   3187  x 1.55   |   18.98  x 2.29          |  18.98 x 2.20          |  123.6 x 1.65  |  5.96
+   budget-0       200  12  74.0    8  |   1319  x 3.75   |   16.53  x 2.63          |  11.86 x 3.52          |   55.1 x 3.70  | 12.54
+   budget-128     200  12  83.0    5  |   2554  x 1.94   |   23.88  x 1.82          |  21.61 x 1.93          |  105.4 x 1.93  |  9.35
+   budget-256     200  12  83.5    6  |   3319  x 1.49   |   27.73  x 1.57          |  27.50 x 1.52          |  136.4 x 1.49  |  8.35
+   budget-512     200  12  82.5    9  |   3640  x 1.36   |   32.97  x 1.32          |  31.32 x 1.33          |  150.8 x 1.35  |  9.06
+   budget-1024    200  12  83.0    7  |   3774  x 1.31   |   33.08  x 1.32          |  31.32 x 1.33          |  155.2 x 1.31  |  8.76
+   budget-2048    200  12  85.0    6  |   3942  x 1.25   |   32.24  x 1.35          |  30.84 x 1.35          |  160.2 x 1.27  |  8.18
+   estimate       200  12  84.5    7  |   3935  x 1.26   |   31.77  x 1.37          |  32.74 x 1.27          |  161.9 x 1.26  |  8.07
+   route          200  12  85.0    9  |   5091  x 0.97   |   41.08  x 1.06          |  42.55 x 0.98          |  209.6 x 0.97  |  8.07
+   pairs that swap order between tokens and measured wall time (same workers, same n): 5 of 36
+      budget-512     vs estimate       tokens   3640 vs   3935 ( -7.5%) | wall  32.97 vs  31.77 ( +3.8%) | law k=12 31.32 vs 32.74 ( -4.3%) | acc 82.5 vs 84.5
+      budget-512     vs budget-2048    tokens   3640 vs   3942 ( -7.7%) | wall  32.97 vs  32.24 ( +2.2%) | law k=12 31.32 vs 30.84 ( +1.6%) | acc 82.5 vs 85.0
+      think          vs route          tokens   4943 vs   5091 ( -2.9%) | wall  43.50 vs  41.08 ( +5.9%) | law k=12 41.74 vs 42.55 ( -1.9%) | acc 84.5 vs 85.0
+      budget-1024    vs estimate       tokens   3774 vs   3935 ( -4.1%) | wall  33.08 vs  31.77 ( +4.1%) | law k=12 31.32 vs 32.74 ( -4.3%) | acc 83.0 vs 84.5
+      budget-1024    vs budget-2048    tokens   3774 vs   3942 ( -4.3%) | wall  33.08 vs  32.24 ( +2.6%) | law k=12 31.32 vs 30.84 ( +1.6%) | acc 83.0 vs 85.0
+===== mmlupro
+   run            n  wrk  acc   trunc | tokens/q (x less) | measured wall s/q (x less) | law GPU-s k=12 (x less) | law k=1 (x less) | ms per token measured
+   nothink        200  16  62.5    8  |    600  x 5.60   |    3.68  x 6.75          |   3.13 x 8.25          |   22.8 x 5.96  |  6.14
+   think          200  12  74.5    2  |   3359  x 1.00   |   24.86  x 1.00          |  25.82 x 1.00          |  136.0 x 1.00  |  7.40
+   think-cap4096  200  16  56.5   54  |   2442  x 1.38   |   11.93  x 2.08          |  14.55 x 1.78          |   94.7 x 1.44  |  4.88
+   budget-0       200  12  62.5    7  |   1027  x 3.27   |   12.34  x 2.01          |   9.91 x 2.61          |   43.6 x 3.12  | 12.02
+   budget-128     200  12  66.5    3  |   1433  x 2.34   |   13.65  x 1.82          |  11.88 x 2.17          |   58.9 x 2.31  |  9.53
+   budget-256     200  12  69.0    2  |   1477  x 2.27   |   14.84  x 1.67          |  11.41 x 2.26          |   59.9 x 2.27  | 10.04
+   budget-512     200  12  71.0    1  |   1485  x 2.26   |   12.44  x 2.00          |  10.13 x 2.55          |   58.9 x 2.31  |  8.38
+   budget-1024    200  12  70.5    1  |   1765  x 1.90   |   11.93  x 2.08          |  11.73 x 2.20          |   69.7 x 1.95  |  6.76
+   budget-2048    200  12  71.5    2  |   2156  x 1.56   |   14.11  x 1.76          |  13.89 x 1.86          |   84.7 x 1.61  |  6.54
+   estimate       200  12  70.0    1  |   1735  x 1.94   |   11.70  x 2.12          |  10.33 x 2.50          |   67.3 x 2.02  |  6.74
+   route          200  12  72.5    4  |   3478  x 0.97   |   25.36  x 0.98          |  26.89 x 0.96          |  141.0 x 0.96  |  7.29
+   pairs that swap order between tokens and measured wall time (same workers, same n): 11 of 36
+      budget-0       vs estimate       tokens   1027 vs   1735 (-40.8%) | wall  12.34 vs  11.70 ( +5.5%) | law k=12  9.91 vs 10.33 ( -4.0%) | acc 62.5 vs 70.0
+      budget-0       vs budget-1024    tokens   1027 vs   1765 (-41.8%) | wall  12.34 vs  11.93 ( +3.4%) | law k=12  9.91 vs 11.73 (-15.5%) | acc 62.5 vs 70.5
+      budget-256     vs estimate       tokens   1477 vs   1735 (-14.9%) | wall  14.84 vs  11.70 (+26.8%) | law k=12 11.41 vs 10.33 (+10.5%) | acc 69.0 vs 70.0
+      budget-256     vs budget-1024    tokens   1477 vs   1765 (-16.3%) | wall  14.84 vs  11.93 (+24.4%) | law k=12 11.41 vs 11.73 ( -2.7%) | acc 69.0 vs 70.5
+      budget-256     vs budget-2048    tokens   1477 vs   2156 (-31.5%) | wall  14.84 vs  14.11 ( +5.2%) | law k=12 11.41 vs 13.89 (-17.8%) | acc 69.0 vs 71.5
+      budget-128     vs estimate       tokens   1433 vs   1735 (-17.4%) | wall  13.65 vs  11.70 (+16.7%) | law k=12 11.88 vs 10.33 (+15.0%) | acc 66.5 vs 70.0
+      budget-128     vs budget-1024    tokens   1433 vs   1765 (-18.8%) | wall  13.65 vs  11.93 (+14.4%) | law k=12 11.88 vs 11.73 ( +1.2%) | acc 66.5 vs 70.5
+      budget-512     vs estimate       tokens   1485 vs   1735 (-14.4%) | wall  12.44 vs  11.70 ( +6.3%) | law k=12 10.13 vs 10.33 ( -1.9%) | acc 71.0 vs 70.0
+      budget-512     vs budget-1024    tokens   1485 vs   1765 (-15.9%) | wall  12.44 vs  11.93 ( +4.3%) | law k=12 10.13 vs 11.73 (-13.6%) | acc 71.0 vs 70.5
+      budget-256     vs budget-512     tokens   1477 vs   1485 ( -0.5%) | wall  14.84 vs  12.44 (+19.3%) | law k=12 11.41 vs 10.13 (+12.6%) | acc 69.0 vs 71.0
+      budget-128     vs budget-512     tokens   1433 vs   1485 ( -3.5%) | wall  13.65 vs  12.44 ( +9.7%) | law k=12 11.88 vs 10.13 (+17.2%) | acc 66.5 vs 71.0

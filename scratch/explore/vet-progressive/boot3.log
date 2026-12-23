@@ -1,0 +1,324 @@
+
+== mmlupro stat k=3 rho=0.25  (B=400; mean [2.5%, 97.5%])
+  think     acc  72.4 [ 66.4,  78.8]  time to answer   73.1 [  60.0,   88.5]  p95  340.2  tokens  1153
+  early     acc  70.9 [ 63.5,  77.9]  time to answer   31.5 [  23.6,   41.4]  p95  138.3  tokens   564
+  adapt     acc  70.9 [ 63.5,  77.9]  time to answer   31.5 [  23.6,   41.4]  p95  138.3  tokens   564
+  nothink   acc  64.6 [ 56.6,  71.9]  time to answer   11.7 [   9.5,   14.4]  p95   43.6  tokens   226
+  prog1     acc  67.7 [ 60.4,  74.4]  time to answer   12.4 [  10.0,   15.7]  p95   47.5  tokens   790
+  short     acc  69.3 [ 62.1,  76.4]  time to answer   12.8 [  11.8,   13.9]  p95   51.9  tokens   270
+  progshort acc  71.0 [ 64.2,  77.1]  time to answer   13.6 [  12.4,   15.0]  p95   55.2  tokens   712
+  pshort_v3 acc  71.1 [ 64.6,  77.2]  time to answer   19.4 [  16.0,   23.8]  p95   77.7  tokens  3003
+  pshort_v5 acc  70.9 [ 64.4,  77.0]  time to answer   25.4 [  21.5,   29.0]  p95  103.8  tokens  4827
+  prog1_v5  acc  67.4 [ 60.3,  73.7]  time to answer   23.1 [  17.2,   30.2]  p95   99.6  tokens  4882
+  pshort_v5_fifo acc  69.7 [ 62.2,  76.7]  time to answer   25.9 [  21.6,   29.7]  p95  105.6  tokens  4789
+  short     - nothink  acc +4.66 [-0.83, +10.74]   time ratio  1.11 [ 0.92,  1.31]
+  short     - prog1    acc +1.59 [-2.31, +4.81]   time ratio  1.04 [ 0.85,  1.25]
+  progshort - short    acc +1.74 [-0.74, +4.54]   time ratio  1.07 [ 1.04,  1.10]
+  progshort - nothink  acc +6.41 [+1.20, +11.67]   time ratio  1.18 [ 0.97,  1.41]
+  progshort - early    acc +0.15 [-2.13, +2.31]   time ratio  0.44 [ 0.35,  0.55]
+  progshort - adapt    acc +0.14 [-2.13, +2.31]   time ratio  0.44 [ 0.35,  0.55]
+  progshort - think    acc -1.44 [-5.37, +2.41]   time ratio  0.19 [ 0.16,  0.22]
+  pshort_v5 - progshort acc -0.14 [-1.02, +0.93]   time ratio  1.86 [ 1.74,  1.96]
+  pshort_v5 - think    acc -1.58 [-5.93, +2.31]   time ratio  0.35 [ 0.31,  0.39]
+  pshort_v5 - early    acc +0.00 [-2.41, +2.50]   time ratio  0.82 [ 0.66,  1.02]
+  pshort_v3 - think    acc -1.36 [-5.56, +2.59]   time ratio  0.27 [ 0.24,  0.29]
+  prog1_v5  - think    acc -5.04 [-9.07, -0.46]   time ratio  0.32 [ 0.26,  0.38]
+  prog1_v5  - prog1    acc -0.27 [-1.67, +1.11]   time ratio  1.86 [ 1.71,  1.97]
+  pshort_v5 - pshort_v5_fifo acc +1.16 [-0.74, +3.52]   time ratio  0.98 [ 0.96,  1.00]
+
+== mmlupro stat k=9 rho=0.25  (B=400; mean [2.5%, 97.5%])
+  think     acc  72.5 [ 65.5,  78.9]  time to answer   44.3 [  34.1,   56.2]  p95  258.4  tokens   393
+  early     acc  71.0 [ 63.7,  77.7]  time to answer   17.9 [  12.4,   25.2]  p95   90.2  tokens   192
+  adapt     acc  71.0 [ 63.7,  77.7]  time to answer   17.9 [  12.3,   25.2]  p95   90.2  tokens   192
+  nothink   acc  64.7 [ 56.5,  71.6]  time to answer    6.2 [   5.0,    7.8]  p95   24.2  tokens    76
+  prog1     acc  68.9 [ 61.0,  75.3]  time to answer    6.6 [   5.2,    8.4]  p95   26.2  tokens   268
+  short     acc  69.3 [ 61.5,  76.3]  time to answer    6.2 [   5.8,    6.7]  p95   31.8  tokens    92
+  progshort acc  71.7 [ 64.4,  77.8]  time to answer    6.6 [   6.1,    7.3]  p95   34.2  tokens   242
+  pshort_v3 acc  71.9 [ 64.9,  78.0]  time to answer    9.4 [   7.9,   11.8]  p95   51.8  tokens  1023
+  pshort_v5 acc  71.6 [ 64.1,  77.5]  time to answer   12.4 [  10.6,   14.1]  p95   70.0  tokens  1655
+  prog1_v5  acc  68.5 [ 61.3,  74.8]  time to answer   12.8 [   9.0,   17.3]  p95   58.0  tokens  1674
+  pshort_v5_fifo acc  69.9 [ 62.0,  77.0]  time to answer   12.6 [  10.7,   14.4]  p95   71.3  tokens  1643
+  short     - nothink  acc +4.64 [-1.54, +10.49]   time ratio  1.01 [ 0.84,  1.20]
+  short     - prog1    acc +0.46 [-2.28, +3.30]   time ratio  0.95 [ 0.78,  1.16]
+  progshort - short    acc +2.40 [-1.05, +5.46]   time ratio  1.06 [ 1.03,  1.10]
+  progshort - nothink  acc +7.04 [+2.01, +12.84]   time ratio  1.07 [ 0.90,  1.27]
+  progshort - early    acc +0.78 [-1.76, +3.27]   time ratio  0.38 [ 0.28,  0.50]
+  progshort - adapt    acc +0.77 [-1.76, +3.27]   time ratio  0.38 [ 0.28,  0.50]
+  progshort - think    acc -0.80 [-4.29, +2.35]   time ratio  0.15 [ 0.13,  0.18]
+  pshort_v5 - progshort acc -0.18 [-1.08, +0.90]   time ratio  1.87 [ 1.72,  1.98]
+  pshort_v5 - think    acc -0.99 [-4.57, +2.28]   time ratio  0.28 [ 0.24,  0.32]
+  pshort_v5 - early    acc +0.59 [-1.91, +3.15]   time ratio  0.71 [ 0.53,  0.93]
+  pshort_v3 - think    acc -0.63 [-4.26, +2.50]   time ratio  0.21 [ 0.19,  0.24]
+  prog1_v5  - think    acc -4.01 [-7.96, +0.62]   time ratio  0.29 [ 0.23,  0.36]
+  prog1_v5  - prog1    acc -0.36 [-1.60, +1.05]   time ratio  1.92 [ 1.71,  2.09]
+  pshort_v5 - pshort_v5_fifo acc +1.65 [-0.86, +4.41]   time ratio  0.98 [ 0.96,  1.00]
+
+== mmlupro stat k=3 rho=1.0  (B=400; mean [2.5%, 97.5%])
+  think     acc  72.4 [ 66.4,  78.8]  time to answer  322.6 [ 110.7,  905.3]  p95  934.2  tokens  1153
+  early     acc  70.9 [ 63.5,  77.9]  time to answer   40.1 [  27.2,   61.1]  p95  181.4  tokens   564
+  adapt     acc  70.8 [ 63.2,  77.9]  time to answer   39.7 [  27.2,   59.3]  p95  180.0  tokens   562
+  nothink   acc  64.6 [ 56.6,  71.9]  time to answer   12.2 [   9.8,   15.4]  p95   46.2  tokens   226
+  prog1     acc  67.4 [ 60.5,  74.2]  time to answer   16.3 [  12.1,   22.9]  p95   66.5  tokens   790
+  short     acc  69.3 [ 62.1,  76.4]  time to answer   13.3 [  12.2,   14.5]  p95   53.9  tokens   270
+  progshort acc  70.9 [ 64.2,  76.9]  time to answer   17.8 [  14.7,   22.4]  p95   70.9  tokens   712
+  pshort_v3 acc  70.0 [ 62.7,  76.7]  time to answer   23.4 [  21.1,   26.0]  p95   96.0  tokens  1676
+  pshort_v5 acc  70.0 [ 62.7,  76.7]  time to answer   23.4 [  21.1,   26.0]  p95   96.0  tokens  1680
+  prog1_v5  acc  66.7 [ 58.9,  73.4]  time to answer   20.8 [  16.4,   26.7]  p95   87.5  tokens  1729
+  pshort_v5_fifo acc  69.3 [ 62.0,  76.4]  time to answer   24.7 [  21.7,   27.8]  p95  101.3  tokens  1605
+  short     - nothink  acc +4.66 [-0.83, +10.74]   time ratio  1.10 [ 0.90,  1.32]
+  short     - prog1    acc +1.85 [-1.94, +5.37]   time ratio  0.83 [ 0.62,  1.07]
+  progshort - short    acc +1.65 [-0.83, +4.44]   time ratio  1.34 [ 1.18,  1.58]
+  progshort - nothink  acc +6.31 [+1.02, +11.67]   time ratio  1.47 [ 1.16,  1.84]
+  progshort - early    acc +0.05 [-2.13, +2.31]   time ratio  0.45 [ 0.35,  0.57]
+  progshort - adapt    acc +0.07 [-2.13, +2.41]   time ratio  0.46 [ 0.36,  0.57]
+  progshort - think    acc -1.53 [-5.83, +2.22]   time ratio  0.07 [ 0.02,  0.15]
+  pshort_v5 - progshort acc -0.93 [-2.22, +0.19]   time ratio  1.33 [ 1.12,  1.51]
+  pshort_v5 - think    acc -2.47 [-7.22, +1.57]   time ratio  0.10 [ 0.03,  0.20]
+  pshort_v5 - early    acc -0.88 [-3.43, +1.57]   time ratio  0.61 [ 0.40,  0.83]
+  pshort_v3 - think    acc -2.46 [-7.22, +1.57]   time ratio  0.10 [ 0.03,  0.20]
+  prog1_v5  - think    acc -5.75 [-10.74, -0.46]   time ratio  0.09 [ 0.03,  0.17]
+  prog1_v5  - prog1    acc -0.72 [-2.13, +0.65]   time ratio  1.29 [ 1.08,  1.46]
+  pshort_v5 - pshort_v5_fifo acc +0.65 [-1.57, +3.61]   time ratio  0.95 [ 0.90,  0.99]
+
+== mmlupro stat k=9 rho=1.0  (B=400; mean [2.5%, 97.5%])
+  think     acc  72.5 [ 65.5,  78.9]  time to answer  297.7 [  72.5,  962.5]  p95  926.1  tokens   393
+  early     acc  71.0 [ 63.7,  77.7]  time to answer   23.8 [  14.1,   39.9]  p95  124.8  tokens   192
+  adapt     acc  70.9 [ 63.7,  77.7]  time to answer   23.5 [  14.1,   37.6]  p95  122.9  tokens   191
+  nothink   acc  64.7 [ 56.5,  71.6]  time to answer    6.5 [   5.2,    8.3]  p95   25.7  tokens    76
+  prog1     acc  68.5 [ 60.6,  75.0]  time to answer    8.8 [   6.1,   12.8]  p95   37.2  tokens   268
+  short     acc  69.3 [ 61.5,  76.3]  time to answer    6.5 [   6.0,    7.0]  p95   33.3  tokens    92
+  progshort acc  71.5 [ 63.9,  77.6]  time to answer    8.6 [   7.1,   10.9]  p95   46.6  tokens   242
+  pshort_v3 acc  70.2 [ 62.3,  76.6]  time to answer   11.2 [  10.0,   12.6]  p95   63.3  tokens   599
+  pshort_v5 acc  70.2 [ 62.3,  76.6]  time to answer   11.2 [  10.0,   12.6]  p95   63.4  tokens   600
+  prog1_v5  acc  67.4 [ 59.1,  73.9]  time to answer   11.3 [   8.5,   14.9]  p95   50.0  tokens   617
+  pshort_v5_fifo acc  69.5 [ 61.6,  76.2]  time to answer   11.9 [  10.4,   13.5]  p95   67.5  tokens   575
+  short     - nothink  acc +4.64 [-1.54, +10.49]   time ratio  1.00 [ 0.82,  1.21]
+  short     - prog1    acc +0.80 [-2.13, +3.83]   time ratio  0.76 [ 0.55,  1.01]
+  progshort - short    acc +2.21 [-1.27, +5.15]   time ratio  1.33 [ 1.16,  1.59]
+  progshort - nothink  acc +6.85 [+1.91, +12.59]   time ratio  1.33 [ 1.07,  1.65]
+  progshort - early    acc +0.59 [-1.94, +3.09]   time ratio  0.38 [ 0.26,  0.52]
+  progshort - adapt    acc +0.62 [-1.82, +3.09]   time ratio  0.38 [ 0.28,  0.53]
+  progshort - think    acc -0.99 [-4.63, +2.31]   time ratio  0.05 [ 0.01,  0.11]
+  pshort_v5 - progshort acc -1.32 [-2.90, +0.03]   time ratio  1.32 [ 1.10,  1.48]
+  pshort_v5 - think    acc -2.32 [-6.67, +1.67]   time ratio  0.06 [ 0.01,  0.14]
+  pshort_v5 - early    acc -0.74 [-4.04, +2.07]   time ratio  0.50 [ 0.30,  0.75]
+  pshort_v3 - think    acc -2.31 [-6.67, +1.67]   time ratio  0.06 [ 0.01,  0.14]
+  prog1_v5  - think    acc -5.13 [-10.06, +0.09]   time ratio  0.06 [ 0.01,  0.14]
+  prog1_v5  - prog1    acc -1.13 [-3.06, +0.62]   time ratio  1.30 [ 1.07,  1.49]
+  pshort_v5 - pshort_v5_fifo acc +0.78 [-2.35, +4.01]   time ratio  0.94 [ 0.90,  0.99]
+
+== mmlupro stat k=9 rho=2.5  (B=400; mean [2.5%, 97.5%])
+  think     acc  72.5 [ 65.5,  78.9]  time to answer 2298.0 [1509.7, 3204.6]  p95 4897.4  tokens   393
+  early     acc  71.0 [ 63.7,  77.7]  time to answer  164.2 [  21.1,  640.8]  p95  583.8  tokens   192
+  adapt     acc  69.1 [ 60.5,  76.5]  time to answer   26.7 [  17.3,   38.0]  p95  137.5  tokens   156
+  nothink   acc  64.7 [ 56.5,  71.6]  time to answer    7.2 [   5.5,    9.7]  p95   29.0  tokens    76
+  prog1     acc  66.0 [ 57.7,  73.0]  time to answer   11.3 [   8.1,   15.3]  p95   50.3  tokens   269
+  short     acc  69.3 [ 61.5,  76.3]  time to answer    7.0 [   6.4,    7.7]  p95   36.6  tokens    92
+  progshort acc  70.1 [ 61.8,  76.9]  time to answer   10.9 [   9.6,   12.3]  p95   61.4  tokens   244
+  pshort_v3 acc  69.3 [ 61.6,  75.5]  time to answer    9.8 [   8.9,   10.7]  p95   54.5  tokens   391
+  pshort_v5 acc  69.3 [ 61.6,  75.5]  time to answer    9.8 [   8.9,   10.7]  p95   54.5  tokens   391
+  prog1_v5  acc  66.3 [ 57.6,  72.7]  time to answer    9.8 [   7.6,   12.7]  p95   42.1  tokens   405
+  pshort_v5_fifo acc  69.4 [ 61.5,  76.5]  time to answer   10.6 [   9.5,   11.9]  p95   59.5  tokens   370
+  short     - nothink  acc +4.64 [-1.54, +10.49]   time ratio  0.99 [ 0.78,  1.23]
+  short     - prog1    acc +3.37 [-1.20, +8.52]   time ratio  0.63 [ 0.47,  0.82]
+  progshort - short    acc +0.73 [-0.65, +2.59]   time ratio  1.57 [ 1.45,  1.70]
+  progshort - nothink  acc +5.37 [-0.56, +11.23]   time ratio  1.55 [ 1.19,  1.91]
+  progshort - early    acc -0.89 [-3.30, +1.45]   time ratio  0.14 [ 0.02,  0.47]
+  progshort - adapt    acc +0.99 [-2.13, +5.25]   time ratio  0.42 [ 0.31,  0.59]
+  progshort - think    acc -2.47 [-7.38, +1.88]   time ratio  0.00 [ 0.00,  0.01]
+  pshort_v5 - progshort acc -0.72 [-3.30, +2.01]   time ratio  0.90 [ 0.83,  0.96]
+  pshort_v5 - think    acc -3.19 [-7.87, +1.27]   time ratio  0.00 [ 0.00,  0.01]
+  pshort_v5 - early    acc -1.61 [-4.94, +1.67]   time ratio  0.13 [ 0.02,  0.45]
+  pshort_v3 - think    acc -3.19 [-7.87, +1.27]   time ratio  0.00 [ 0.00,  0.01]
+  prog1_v5  - think    acc -6.26 [-11.94, -0.56]   time ratio  0.00 [ 0.00,  0.01]
+  prog1_v5  - prog1    acc +0.31 [-3.12, +3.58]   time ratio  0.86 [ 0.78,  0.95]
+  pshort_v5 - pshort_v5_fifo acc -0.06 [-3.27, +3.36]   time ratio  0.92 [ 0.87,  0.97]
+
+== mmlupro shuf k=12 rho=1.0  (B=400; mean [2.5%, 97.5%])
+  think     acc  72.5 [ 64.4,  79.2]  time to answer  469.2 [ 297.0,  682.9]  p95 1786.2  tokens   295
+  early     acc  70.9 [ 62.7,  78.8]  time to answer   65.5 [  27.6,  135.0]  p95  442.1  tokens   145
+  adapt     acc  66.8 [ 58.3,  75.6]  time to answer   12.1 [   8.0,   21.2]  p95   69.7  tokens    91
+  nothink   acc  64.5 [ 55.8,  73.1]  time to answer    6.0 [   4.3,   10.3]  p95   26.9  tokens    57
+  prog1     acc  68.5 [ 60.0,  76.2]  time to answer    6.9 [   5.0,   10.9]  p95   31.8  tokens   203
+  short     acc  69.2 [ 60.0,  77.1]  time to answer    7.6 [   5.8,   10.7]  p95   54.5  tokens    69
+  progshort acc  71.5 [ 63.5,  79.2]  time to answer    8.4 [   6.7,   11.4]  p95   60.1  tokens   183
+  pshort_v3 acc  70.2 [ 62.4,  77.7]  time to answer    8.3 [   6.6,   11.1]  p95   59.3  tokens   339
+  pshort_v5 acc  70.2 [ 62.4,  77.7]  time to answer    8.3 [   6.6,   11.1]  p95   59.3  tokens   339
+  prog1_v5  acc  67.1 [ 59.7,  75.0]  time to answer    6.6 [   4.8,   10.8]  p95   30.6  tokens   350
+  pshort_v5_fifo acc  69.6 [ 61.0,  77.6]  time to answer    8.3 [   6.6,   11.3]  p95   59.5  tokens   327
+  short     - nothink  acc +4.68 [-2.92, +11.67]   time ratio  1.31 [ 0.82,  1.92]
+  short     - prog1    acc +0.72 [-3.40, +4.58]   time ratio  1.13 [ 0.74,  1.65]
+  progshort - short    acc +2.24 [-1.04, +6.25]   time ratio  1.10 [ 1.05,  1.19]
+  progshort - nothink  acc +6.92 [-0.14, +13.33]   time ratio  1.44 [ 0.91,  2.06]
+  progshort - early    acc +0.61 [-2.50, +3.96]   time ratio  0.15 [ 0.07,  0.27]
+  progshort - adapt    acc +4.66 [-0.76, +10.49]   time ratio  0.73 [ 0.42,  1.03]
+  progshort - think    acc -1.06 [-5.90, +3.40]   time ratio  0.02 [ 0.01,  0.03]
+  pshort_v5 - progshort acc -1.28 [-3.54, +0.62]   time ratio  0.98 [ 0.96,  1.00]
+  pshort_v5 - think    acc -2.35 [-7.71, +2.15]   time ratio  0.02 [ 0.01,  0.03]
+  pshort_v5 - early    acc -0.67 [-4.72, +3.19]   time ratio  0.15 [ 0.06,  0.26]
+  pshort_v3 - think    acc -2.35 [-7.71, +2.15]   time ratio  0.02 [ 0.01,  0.03]
+  prog1_v5  - think    acc -5.42 [-12.01, +1.11]   time ratio  0.01 [ 0.01,  0.02]
+  prog1_v5  - prog1    acc -1.41 [-4.17, +1.67]   time ratio  0.96 [ 0.91,  0.99]
+  pshort_v5 - pshort_v5_fifo acc +0.54 [-3.54, +4.51]   time ratio  1.00 [ 0.98,  1.01]
+
+== gsmsym stat k=3 rho=0.25  (B=400; mean [2.5%, 97.5%])
+  think     acc  92.2 [ 87.9,  96.0]  time to answer   40.2 [  33.5,   49.4]  p95  178.8  tokens   716
+  early     acc  91.8 [ 87.4,  95.9]  time to answer   19.2 [  16.3,   23.1]  p95   60.6  tokens   378
+  adapt     acc  91.8 [ 87.4,  95.9]  time to answer   19.2 [  16.3,   23.1]  p95   60.6  tokens   378
+  nothink   acc  90.2 [ 85.3,  94.4]  time to answer    5.5 [   5.0,    6.1]  p95   15.3  tokens    90
+  prog1     acc  91.0 [ 86.6,  94.8]  time to answer    5.7 [   5.2,    6.4]  p95   16.0  tokens   468
+  short     acc  88.3 [ 83.8,  92.8]  time to answer   11.4 [  11.0,   11.9]  p95   33.3  tokens   237
+  progshort acc  90.2 [ 85.9,  94.2]  time to answer   11.9 [  11.4,   12.5]  p95   35.3  tokens   509
+  pshort_v3 acc  90.3 [ 85.7,  94.4]  time to answer   15.4 [  13.8,   17.5]  p95   48.3  tokens  1917
+  pshort_v5 acc  90.1 [ 85.7,  94.3]  time to answer   19.1 [  17.1,   20.7]  p95   58.5  tokens  3191
+  prog1_v5  acc  91.0 [ 86.6,  94.8]  time to answer    8.3 [   7.2,    9.6]  p95   26.0  tokens  3182
+  pshort_v5_fifo acc  88.9 [ 83.8,  93.9]  time to answer   19.3 [  17.2,   21.2]  p95   59.3  tokens  3173
+  short     - nothink  acc -1.88 [-4.67, +1.28]   time ratio  2.09 [ 1.90,  2.24]
+  short     - prog1    acc -2.65 [-4.61, -0.61]   time ratio  2.02 [ 1.81,  2.18]
+  progshort - short    acc +1.89 [+0.72, +3.28]   time ratio  1.04 [ 1.03,  1.06]
+  progshort - nothink  acc +0.01 [-2.22, +2.56]   time ratio  2.18 [ 1.99,  2.32]
+  progshort - early    acc -1.65 [-2.78, -0.72]   time ratio  0.62 [ 0.53,  0.71]
+  progshort - adapt    acc -1.65 [-2.78, -0.72]   time ratio  0.63 [ 0.53,  0.71]
+  progshort - think    acc -1.96 [-3.50, -0.33]   time ratio  0.30 [ 0.25,  0.35]
+  pshort_v5 - progshort acc -0.06 [-0.44, +0.33]   time ratio  1.61 [ 1.49,  1.68]
+  pshort_v5 - think    acc -2.02 [-3.56, -0.50]   time ratio  0.48 [ 0.42,  0.53]
+  pshort_v5 - early    acc -1.71 [-3.11, -0.61]   time ratio  1.00 [ 0.87,  1.12]
+  pshort_v3 - think    acc -1.90 [-3.39, -0.33]   time ratio  0.38 [ 0.34,  0.43]
+  prog1_v5  - think    acc -1.19 [-2.72, +0.39]   time ratio  0.21 [ 0.18,  0.23]
+  prog1_v5  - prog1    acc +0.01 [-0.39, +0.50]   time ratio  1.46 [ 1.36,  1.53]
+  pshort_v5 - pshort_v5_fifo acc +1.26 [+0.17, +2.67]   time ratio  0.99 [ 0.97,  1.00]
+
+== gsmsym stat k=9 rho=0.25  (B=400; mean [2.5%, 97.5%])
+  think     acc  92.2 [ 88.4,  96.1]  time to answer   21.8 [  17.6,   27.6]  p95  119.5  tokens   239
+  early     acc  91.9 [ 87.5,  95.8]  time to answer    9.8 [   7.9,   12.6]  p95   41.6  tokens   126
+  adapt     acc  91.9 [ 87.5,  95.8]  time to answer    9.8 [   7.9,   12.6]  p95   41.6  tokens   126
+  nothink   acc  90.3 [ 85.9,  94.8]  time to answer    3.3 [   3.1,    3.6]  p95   11.1  tokens    30
+  prog1     acc  91.3 [ 86.9,  95.2]  time to answer    3.4 [   3.1,    3.7]  p95   11.6  tokens   156
+  short     acc  88.3 [ 83.6,  93.1]  time to answer    5.5 [   5.3,    5.8]  p95   28.0  tokens    79
+  progshort acc  90.9 [ 86.6,  94.9]  time to answer    5.8 [   5.5,    6.1]  p95   29.4  tokens   170
+  pshort_v3 acc  91.0 [ 86.9,  95.0]  time to answer    7.3 [   6.6,    8.2]  p95   39.5  tokens   640
+  pshort_v5 acc  90.9 [ 86.8,  94.9]  time to answer    9.0 [   8.2,    9.8]  p95   49.0  tokens  1080
+  prog1_v5  acc  91.3 [ 87.1,  95.2]  time to answer    4.5 [   3.9,    5.2]  p95   18.6  tokens  1075
+  pshort_v5_fifo acc  89.1 [ 83.9,  94.3]  time to answer    9.1 [   8.2,   10.0]  p95   49.7  tokens  1075
+  short     - nothink  acc -1.96 [-4.67, +0.33]   time ratio  1.69 [ 1.57,  1.80]
+  short     - prog1    acc -2.94 [-5.13, -0.94]   time ratio  1.66 [ 1.52,  1.77]
+  progshort - short    acc +2.58 [+1.06, +4.54]   time ratio  1.04 [ 1.03,  1.06]
+  progshort - nothink  acc +0.62 [-1.43, +2.83]   time ratio  1.76 [ 1.62,  1.86]
+  progshort - early    acc -0.98 [-1.74, -0.24]   time ratio  0.60 [ 0.48,  0.71]
+  progshort - adapt    acc -0.98 [-1.74, -0.24]   time ratio  0.60 [ 0.48,  0.71]
+  progshort - think    acc -1.31 [-2.74, +0.04]   time ratio  0.27 [ 0.22,  0.32]
+  pshort_v5 - progshort acc -0.06 [-0.44, +0.41]   time ratio  1.56 [ 1.46,  1.65]
+  pshort_v5 - think    acc -1.37 [-2.81, +0.13]   time ratio  0.42 [ 0.35,  0.48]
+  pshort_v5 - early    acc -1.04 [-2.02, -0.09]   time ratio  0.93 [ 0.75,  1.08]
+  pshort_v3 - think    acc -1.19 [-2.56, +0.24]   time ratio  0.34 [ 0.29,  0.39]
+  prog1_v5  - think    acc -0.91 [-2.39, +0.56]   time ratio  0.21 [ 0.17,  0.24]
+  prog1_v5  - prog1    acc +0.04 [-0.33, +0.50]   time ratio  1.33 [ 1.24,  1.42]
+  pshort_v5 - pshort_v5_fifo acc +1.76 [+0.30, +3.57]   time ratio  0.99 [ 0.97,  1.00]
+
+== gsmsym stat k=3 rho=1.0  (B=400; mean [2.5%, 97.5%])
+  think     acc  92.2 [ 87.9,  96.0]  time to answer  141.9 [  50.1,  508.1]  p95  466.3  tokens   716
+  early     acc  91.8 [ 87.4,  95.9]  time to answer   22.6 [  18.1,   29.9]  p95   73.7  tokens   378
+  adapt     acc  91.8 [ 87.4,  95.9]  time to answer   22.4 [  18.1,   28.9]  p95   72.6  tokens   377
+  nothink   acc  90.2 [ 85.3,  94.4]  time to answer    5.5 [   5.1,    6.2]  p95   15.6  tokens    90
+  prog1     acc  90.9 [ 86.5,  94.8]  time to answer    6.5 [   5.7,    7.7]  p95   19.3  tokens   468
+  short     acc  88.3 [ 83.8,  92.8]  time to answer   12.0 [  11.6,   12.5]  p95   35.3  tokens   237
+  progshort acc  90.1 [ 85.6,  94.2]  time to answer   14.6 [  13.3,   16.5]  p95   45.2  tokens   509
+  pshort_v3 acc  89.3 [ 84.6,  93.6]  time to answer   17.8 [  16.9,   18.8]  p95   53.7  tokens  1144
+  pshort_v5 acc  89.3 [ 84.6,  93.6]  time to answer   17.8 [  16.9,   18.8]  p95   53.7  tokens  1145
+  prog1_v5  acc  90.5 [ 86.1,  94.4]  time to answer    7.7 [   7.0,    8.8]  p95   23.9  tokens  1165
+  pshort_v5_fifo acc  88.4 [ 83.7,  92.9]  time to answer   18.5 [  17.1,   19.9]  p95   56.2  tokens  1108
+  short     - nothink  acc -1.88 [-4.67, +1.28]   time ratio  2.17 [ 1.96,  2.33]
+  short     - prog1    acc -2.60 [-4.67, -0.61]   time ratio  1.87 [ 1.58,  2.08]
+  progshort - short    acc +1.79 [+0.67, +3.17]   time ratio  1.22 [ 1.14,  1.33]
+  progshort - nothink  acc -0.09 [-2.17, +2.44]   time ratio  2.64 [ 2.42,  2.89]
+  progshort - early    acc -1.75 [-2.94, -0.78]   time ratio  0.65 [ 0.54,  0.75]
+  progshort - adapt    acc -1.74 [-2.94, -0.78]   time ratio  0.66 [ 0.55,  0.75]
+  progshort - think    acc -2.06 [-3.67, -0.44]   time ratio  0.15 [ 0.03,  0.28]
+  pshort_v5 - progshort acc -0.82 [-1.67, -0.17]   time ratio  1.22 [ 1.11,  1.31]
+  pshort_v5 - think    acc -2.89 [-4.83, -1.11]   time ratio  0.18 [ 0.04,  0.35]
+  pshort_v5 - early    acc -2.57 [-4.28, -1.28]   time ratio  0.80 [ 0.62,  0.95]
+  pshort_v3 - think    acc -2.89 [-4.83, -1.11]   time ratio  0.18 [ 0.04,  0.35]
+  prog1_v5  - think    acc -1.63 [-3.33, +0.17]   time ratio  0.08 [ 0.02,  0.15]
+  prog1_v5  - prog1    acc -0.38 [-1.00, +0.11]   time ratio  1.20 [ 1.12,  1.26]
+  pshort_v5 - pshort_v5_fifo acc +0.91 [-0.17, +2.28]   time ratio  0.96 [ 0.92,  1.00]
+
+== gsmsym stat k=9 rho=1.0  (B=400; mean [2.5%, 97.5%])
+  think     acc  92.2 [ 88.4,  96.1]  time to answer  101.9 [  29.3,  398.2]  p95  406.3  tokens   239
+  early     acc  91.9 [ 87.5,  95.8]  time to answer   11.7 [   8.8,   16.1]  p95   50.6  tokens   126
+  adapt     acc  91.9 [ 87.5,  95.8]  time to answer   11.6 [   8.8,   16.0]  p95   50.2  tokens   126
+  nothink   acc  90.3 [ 85.9,  94.8]  time to answer    3.3 [   3.1,    3.6]  p95   11.3  tokens    30
+  prog1     acc  91.2 [ 86.9,  95.1]  time to answer    3.7 [   3.3,    4.3]  p95   13.8  tokens   156
+  short     acc  88.3 [ 83.6,  93.1]  time to answer    5.8 [   5.6,    6.1]  p95   29.6  tokens    79
+  progshort acc  90.8 [ 86.6,  94.8]  time to answer    6.9 [   6.3,    7.8]  p95   37.1  tokens   170
+  pshort_v3 acc  89.7 [ 84.9,  94.1]  time to answer    8.4 [   7.9,    8.9]  p95   45.1  tokens   406
+  pshort_v5 acc  89.7 [ 84.9,  94.1]  time to answer    8.4 [   7.9,    8.9]  p95   45.1  tokens   406
+  prog1_v5  acc  90.7 [ 86.3,  94.9]  time to answer    4.2 [   3.8,    4.8]  p95   17.2  tokens   413
+  pshort_v5_fifo acc  88.4 [ 83.7,  93.1]  time to answer    8.7 [   8.1,    9.5]  p95   47.1  tokens   393
+  short     - nothink  acc -1.96 [-4.67, +0.33]   time ratio  1.75 [ 1.62,  1.87]
+  short     - prog1    acc -2.88 [-5.13, -0.93]   time ratio  1.58 [ 1.38,  1.74]
+  progshort - short    acc +2.45 [+0.98, +4.31]   time ratio  1.19 [ 1.13,  1.30]
+  progshort - nothink  acc +0.49 [-1.59, +2.72]   time ratio  2.09 [ 1.92,  2.31]
+  progshort - early    acc -1.11 [-2.00, -0.33]   time ratio  0.60 [ 0.48,  0.73]
+  progshort - adapt    acc -1.10 [-2.00, -0.33]   time ratio  0.61 [ 0.48,  0.73]
+  progshort - think    acc -1.44 [-2.91, +0.00]   time ratio  0.11 [ 0.02,  0.22]
+  pshort_v5 - progshort acc -1.10 [-2.11, -0.33]   time ratio  1.21 [ 1.11,  1.28]
+  pshort_v5 - think    acc -2.54 [-4.41, -0.63]   time ratio  0.13 [ 0.02,  0.28]
+  pshort_v5 - early    acc -2.21 [-3.70, -0.96]   time ratio  0.73 [ 0.53,  0.92]
+  pshort_v3 - think    acc -2.54 [-4.41, -0.63]   time ratio  0.13 [ 0.02,  0.27]
+  prog1_v5  - think    acc -1.52 [-3.46, +0.24]   time ratio  0.07 [ 0.01,  0.14]
+  prog1_v5  - prog1    acc -0.51 [-1.22, +0.06]   time ratio  1.15 [ 1.09,  1.20]
+  pshort_v5 - pshort_v5_fifo acc +1.27 [-0.37, +3.22]   time ratio  0.96 [ 0.92,  1.00]
+
+== gsmsym stat k=9 rho=2.5  (B=400; mean [2.5%, 97.5%])
+  think     acc  92.2 [ 88.4,  96.1]  time to answer 1764.6 [1115.9, 2482.3]  p95 3887.7  tokens   239
+  early     acc  91.9 [ 87.5,  95.8]  time to answer   91.9 [  14.0,  315.5]  p95  373.5  tokens   126
+  adapt     acc  91.4 [ 87.0,  95.4]  time to answer   11.6 [   9.4,   14.9]  p95   52.5  tokens    99
+  nothink   acc  90.3 [ 85.9,  94.8]  time to answer    3.4 [   3.1,    3.7]  p95   11.7  tokens    30
+  prog1     acc  90.7 [ 86.2,  94.9]  time to answer    4.2 [   3.7,    4.9]  p95   16.8  tokens   156
+  short     acc  88.3 [ 83.6,  93.1]  time to answer    6.4 [   6.1,    6.8]  p95   33.7  tokens    79
+  progshort acc  88.8 [ 84.1,  93.4]  time to answer    8.0 [   7.4,    8.7]  p95   43.0  tokens   172
+  pshort_v3 acc  88.8 [ 84.1,  93.3]  time to answer    7.6 [   7.3,    8.1]  p95   40.8  tokens   270
+  pshort_v5 acc  88.8 [ 84.1,  93.3]  time to answer    7.6 [   7.3,    8.1]  p95   40.8  tokens   270
+  prog1_v5  acc  90.0 [ 85.0,  94.4]  time to answer    3.9 [   3.6,    4.4]  p95   15.3  tokens   276
+  pshort_v5_fifo acc  88.4 [ 83.6,  93.1]  time to answer    7.9 [   7.5,    8.6]  p95   42.8  tokens   259
+  short     - nothink  acc -1.96 [-4.67, +0.33]   time ratio  1.91 [ 1.74,  2.06]
+  short     - prog1    acc -2.38 [-4.65, -0.37]   time ratio  1.55 [ 1.35,  1.75]
+  progshort - short    acc +0.47 [+0.11, +1.00]   time ratio  1.24 [ 1.19,  1.31]
+  progshort - nothink  acc -1.49 [-4.15, +0.83]   time ratio  2.37 [ 2.14,  2.57]
+  progshort - early    acc -3.09 [-5.24, -1.28]   time ratio  0.18 [ 0.03,  0.55]
+  progshort - adapt    acc -2.63 [-4.56, -0.85]   time ratio  0.70 [ 0.56,  0.82]
+  progshort - think    acc -3.42 [-5.94, -0.91]   time ratio  0.00 [ 0.00,  0.01]
+  pshort_v5 - progshort acc -0.05 [-0.48, +0.46]   time ratio  0.96 [ 0.91,  0.99]
+  pshort_v5 - think    acc -3.47 [-5.81, -1.19]   time ratio  0.00 [ 0.00,  0.01]
+  pshort_v5 - early    acc -3.14 [-5.07, -1.44]   time ratio  0.17 [ 0.03,  0.53]
+  pshort_v3 - think    acc -3.47 [-5.81, -1.19]   time ratio  0.00 [ 0.00,  0.01]
+  prog1_v5  - think    acc -2.23 [-4.57, -0.19]   time ratio  0.00 [ 0.00,  0.00]
+  prog1_v5  - prog1    acc -0.71 [-2.50, +0.52]   time ratio  0.95 [ 0.89,  0.98]
+  pshort_v5 - pshort_v5_fifo acc +0.38 [-0.24, +1.20]   time ratio  0.96 [ 0.92,  1.00]
+
+== gsmsym shuf k=12 rho=1.0  (B=400; mean [2.5%, 97.5%])
+  think     acc  92.3 [ 87.5,  96.3]  time to answer  369.0 [ 239.8,  572.9]  p95 1487.4  tokens   179
+  early     acc  91.9 [ 87.4,  96.0]  time to answer   64.7 [  40.0,  108.0]  p95  443.9  tokens    94
+  adapt     acc  90.8 [ 85.8,  95.5]  time to answer    6.3 [   5.3,    8.1]  p95   39.0  tokens    50
+  nothink   acc  90.2 [ 85.2,  94.5]  time to answer    3.0 [   2.8,    3.4]  p95   11.2  tokens    22
+  prog1     acc  91.3 [ 86.2,  95.4]  time to answer    3.3 [   3.1,    3.7]  p95   13.4  tokens   117
+  short     acc  88.4 [ 83.0,  93.3]  time to answer   17.3 [  13.1,   21.8]  p95  148.1  tokens    59
+  progshort acc  90.3 [ 85.1,  94.9]  time to answer   17.4 [  13.3,   21.8]  p95  148.2  tokens   127
+  pshort_v3 acc  89.5 [ 84.4,  94.1]  time to answer   17.4 [  13.3,   21.8]  p95  148.2  tokens   216
+  pshort_v5 acc  89.5 [ 84.4,  94.1]  time to answer   17.4 [  13.3,   21.8]  p95  148.2  tokens   216
+  prog1_v5  acc  90.3 [ 84.8,  94.6]  time to answer    3.2 [   3.0,    3.6]  p95   12.9  tokens   220
+  pshort_v5_fifo acc  88.7 [ 83.5,  93.7]  time to answer   17.4 [  13.3,   21.8]  p95  148.2  tokens   212
+  short     - nothink  acc -1.83 [-5.50, +1.96]   time ratio  5.68 [ 4.37,  6.98]
+  short     - prog1    acc -2.88 [-5.71, -0.25]   time ratio  5.24 [ 3.98,  6.54]
+  progshort - short    acc +1.94 [+0.54, +3.58]   time ratio  1.01 [ 1.00,  1.01]
+  progshort - nothink  acc +0.12 [-2.75, +3.17]   time ratio  5.72 [ 4.42,  7.02]
+  progshort - early    acc -1.60 [-3.25, -0.33]   time ratio  0.28 [ 0.17,  0.40]
+  progshort - adapt    acc -0.47 [-2.88, +2.17]   time ratio  2.78 [ 2.06,  3.59]
+  progshort - think    acc -1.94 [-4.29, +0.12]   time ratio  0.05 [ 0.03,  0.07]
+  pshort_v5 - progshort acc -0.78 [-1.71, +0.00]   time ratio  1.00 [ 1.00,  1.00]
+  pshort_v5 - think    acc -2.72 [-5.42, -0.50]   time ratio  0.05 [ 0.03,  0.07]
+  pshort_v5 - early    acc -2.37 [-4.25, -0.75]   time ratio  0.28 [ 0.17,  0.40]
+  pshort_v3 - think    acc -2.72 [-5.42, -0.50]   time ratio  0.05 [ 0.03,  0.07]
+  prog1_v5  - think    acc -1.96 [-4.54, +0.38]   time ratio  0.01 [ 0.01,  0.01]
+  prog1_v5  - prog1    acc -0.96 [-2.08, +0.08]   time ratio  0.98 [ 0.96,  0.99]
+  pshort_v5 - pshort_v5_fifo acc +0.80 [-0.79, +2.54]   time ratio  1.00 [ 1.00,  1.00]

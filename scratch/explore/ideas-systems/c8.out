@@ -1,0 +1,11 @@
+== gsmsym
+  same text, other seed                         n=   600 spearman(think tokens) 0.84
+  paraphrase (same class)                       n=   600 spearman(think tokens) 0.71  spearman(convergence cut) 0.41  AUC(neighbour>2000 -> this length) 0.86
+  near miss (same template, other numbers)      n=   900 spearman(think tokens) 0.64  spearman(convergence cut) 0.38  AUC(neighbour>2000 -> this length) 0.80
+  other problem                                 n=  1807 spearman(think tokens) -0.01  spearman(convergence cut) 0.00  AUC(neighbour>2000 -> this length) 0.51
+  tokens: full 2098  EE2 1124  oracle (think to convergence cut on this grid, one answer) 690
+== mmlupro
+  same text, other seed                         n=   480 spearman(think tokens) 0.89
+  paraphrase (same class)                       n=   720 spearman(think tokens) 0.86  spearman(convergence cut) 0.60  AUC(neighbour>2000 -> this length) 0.94
+  other problem                                 n=  1127 spearman(think tokens) 0.02  spearman(convergence cut) 0.04  AUC(neighbour>2000 -> this length) 0.50
+  tokens: full 3199  EE2 1642  oracle (think to convergence cut on this grid, one answer) 1472

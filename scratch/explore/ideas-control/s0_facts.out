@@ -1,0 +1,45 @@
+===== gsmsym runs 600 problems 100
+  full thinking (cap 8192)       acc  92.0  tokens   2098  GPU-s 12.24
+  two consecutive probes agree   acc  92.0  tokens   1124  GPU-s  5.32
+  greedy no-think                acc  90.5  tokens    264  GPU-s  1.14
+  probe anatomy:  cut   n   acc  meanL  bare%  acc|bare  acc|worked  =final|bare  =final|worked   conf>=.99%  acc|hi  acc|lo  =final|hi =final|lo
+                  250  600  87.7   219    2.3    64.3      88.2        64.3         91.8           98.0     89.1    16.7    92.7    16.7
+                  500  576  88.0   207    5.0    69.0      89.0        72.4         93.6           95.0     91.4    24.1    96.0    27.6
+                 1000  392  85.5   256    3.3    76.9      85.8        84.6         93.7           95.7     88.3    23.5    95.7    41.2
+                 2000  156  69.9   349    0.0     nan      69.9         nan         91.7           87.2     72.1    55.0    94.1    75.0
+                 4000   55  54.5   437    0.0     nan      54.5         nan         83.6           96.4     54.7    50.0    83.0   100.0
+  probes without a readable confidence: 26 of 1779
+  commit statements at the checkpoint (approx. token position):
+     cut  alive  committed%  last commit == probe%  probe==final | commit&agree   | commit&differ  | no commit
+      250   600     0.2       100.0        | 100.0 (n=  1, acc 100.0) | - |  91.2 (n=599, acc  87.6)
+      500   576     6.2       100.0        | 100.0 (n= 36, acc 100.0) | - |  92.0 (n=540, acc  87.2)
+     1000   392    31.9        99.2        | 100.0 (n=124, acc  96.0) | 100.0 (n=  1, acc 100.0) |  90.3 (n=267, acc  80.5)
+     2000   156    53.8        94.0        | 100.0 (n= 79, acc  83.5) |  80.0 (n=  5, acc  60.0) |  83.3 (n= 72, acc  55.6)
+     4000    55    60.0        90.9        |  93.3 (n= 30, acc  63.3) |  66.7 (n=  3, acc   0.0) |  72.7 (n= 22, acc  50.0)
+  paraphrase pairs (same numbers): n=1200 ordered pairs
+     Spearman  log T: 0.71 | convergence depth: 0.41 | two-agree exit depth: 0.37 | exit(u) vs conv(v): 0.29 | T(u) vs conv(v): 0.35
+     final answers equal: 92.3% | P(conv(v) <= conv(u)) = 90.0% | P(conv(v) <= 2*conv(u)) = 94.8% | P(conv(v)<=250) = 85.7%, given conv(u)<=250: 91.2%, given conv(u)>250: 52.3%
+  near-miss pairs (same template, other numbers): n=1800 ordered pairs
+     Spearman  log T: 0.63 | convergence depth: 0.38 | two-agree exit depth: 0.31 | exit(u) vs conv(v): 0.29 | T(u) vs conv(v): 0.31
+     final answers equal: 0.2% | P(conv(v) <= conv(u)) = 89.8% | P(conv(v) <= 2*conv(u)) = 94.4% | P(conv(v)<=250) = 85.7%, given conv(u)<=250: 90.9%, given conv(u)>250: 54.3%
+===== mmlupro runs 480 problems 120
+  full thinking (cap 8192)       acc  70.6  tokens   3197  GPU-s 22.09
+  two consecutive probes agree   acc  70.4  tokens   1628  GPU-s  8.89
+  greedy no-think                acc  64.4  tokens    649  GPU-s  3.38
+  probe anatomy:  cut   n   acc  meanL  bare%  acc|bare  acc|worked  =final|bare  =final|worked   conf>=.99%  acc|hi  acc|lo  =final|hi =final|lo
+                  250  480  62.3   265   48.5    55.4      68.8        72.5         70.0           66.5     72.1    42.9    81.8    50.3
+                  500  464  69.4   278   50.2    65.7      73.2        82.4         76.2           69.0     79.1    47.9    89.7    56.2
+                 1000  380  65.5   321   45.5    61.8      68.6        81.5         75.4           63.4     78.8    42.4    89.6    58.3
+                 2000  259  63.7   408   35.9    58.1      66.9        77.4         78.3           54.4     75.9    49.2    93.6    59.3
+                 4000  126  51.6   492   26.2    33.3      58.1        75.8         75.3           47.6     48.3    54.5    85.0    66.7
+  probes without a readable confidence: 225 of 1709
+  commit statements at the checkpoint (approx. token position):
+     cut  alive  committed%  last commit == probe%  probe==final | commit&agree   | commit&differ  | no commit
+      250   480     0.4       100.0        | 100.0 (n=  2, acc 100.0) | - |  71.1 (n=478, acc  62.1)
+      500   464     7.1        75.8        | 100.0 (n= 25, acc  84.0) | 100.0 (n=  8, acc  37.5) |  77.7 (n=431, acc  69.1)
+     1000   380    32.6        82.3        |  95.1 (n=102, acc  82.4) |  68.2 (n= 22, acc  50.0) |  72.3 (n=256, acc  60.2)
+     2000   259    52.9        80.3        |  94.5 (n=110, acc  82.7) |  70.4 (n= 27, acc  44.4) |  64.8 (n=122, acc  50.8)
+     4000   126    63.5        73.8        |  94.9 (n= 59, acc  72.9) |  76.2 (n= 21, acc  47.6) |  50.0 (n= 46, acc  26.1)
+  paraphrase pairs (same numbers): n=1440 ordered pairs
+     Spearman  log T: 0.86 | convergence depth: 0.60 | two-agree exit depth: 0.41 | exit(u) vs conv(v): 0.45 | T(u) vs conv(v): 0.56
+     final answers equal: 81.0% | P(conv(v) <= conv(u)) = 80.1% | P(conv(v) <= 2*conv(u)) = 88.6% | P(conv(v)<=250) = 62.3%, given conv(u)<=250: 82.3%, given conv(u)>250: 29.3%

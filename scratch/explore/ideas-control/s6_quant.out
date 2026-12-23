@@ -1,0 +1,56 @@
+===== gsm8k questions common to all precisions: 100 {'Q8_0': 200, 'Q6_K': 100, 'Q4_K_M': 100, 'Q3_K_M': 100, 'Q2_K': 100}
+   Q8_0    recorded 66.8 ms per token per stream, token-weighted depth 1577 -> fixed step part A = 45.7 ms
+   Q6_K    recorded 56.6 ms per token per stream, token-weighted depth 1789 -> fixed step part A = 32.8 ms
+   Q4_K_M  recorded 49.3 ms per token per stream, token-weighted depth 1327 -> fixed step part A = 31.6 ms
+   Q3_K_M  recorded 43.4 ms per token per stream, token-weighted depth 1617 -> fixed step part A = 21.8 ms
+   Q2_K    recorded 49.2 ms per token per stream, token-weighted depth 2223 -> fixed step part A = 19.6 ms
+  weights rule          acc   think tok  exits | GPU-s/request k=1   k=12   k=32 | GPU-s per correct k=1   k=12   k=32 | speed-up vs Q8 full (per correct) k=1  k=12  k=32
+  Q8_0    full              97.0    1500     0.0% |              84.2   9.89   5.66 |               86.8  10.19   5.84 |             1.00  1.00  1.00
+  Q8_0    exit@2nd commit   97.0    1289    80.0% |              63.1   7.04   3.86 |               65.1   7.26   3.98 |             1.33  1.40  1.47
+  Q8_0    exit@1st commit   95.0    1007    98.0% |              47.1   4.84   2.44 |               49.6   5.09   2.56 |             1.75  2.00  2.28
+  Q6_K    full              99.0    1483     0.0% |              60.6   8.22   5.25 |               61.2   8.31   5.30 |             1.42  1.23  1.10
+  Q6_K    exit@2nd commit   99.0    1278    82.0% |              45.4   5.99   3.75 |               45.9   6.05   3.79 |             1.89  1.68  1.54
+  Q6_K    exit@1st commit   98.0    1096    99.0% |              37.9   4.98   3.11 |               38.7   5.08   3.17 |             2.24  2.01  1.84
+  Q4_K_M  full              98.0    1269     0.0% |              50.1   6.23   3.73 |               51.1   6.35   3.81 |             1.70  1.60  1.53
+  Q4_K_M  exit@2nd commit   98.0    1108    81.0% |              37.2   4.39   2.52 |               38.0   4.48   2.57 |             2.29  2.28  2.27
+  Q4_K_M  exit@1st commit   97.0     946    98.0% |              31.0   3.61   2.05 |               32.0   3.72   2.12 |             2.71  2.74  2.76
+  Q3_K_M  full              98.0    1535     0.0% |              41.7   6.39   4.38 |               42.6   6.52   4.47 |             2.04  1.56  1.31
+  Q3_K_M  exit@2nd commit   97.0    1243    76.0% |              29.9   4.18   2.72 |               30.8   4.31   2.80 |             2.81  2.36  2.08
+  Q3_K_M  exit@1st commit   96.0     975    96.0% |              22.4   2.81   1.69 |               23.4   2.92   1.76 |             3.71  3.49  3.32
+  Q2_K    full              97.0    1744     0.0% |              44.0   8.16   6.13 |               45.3   8.42   6.32 |             1.91  1.21  0.92
+  Q2_K    exit@2nd commit   96.0    1265    97.0% |              27.7   4.90   3.60 |               28.9   5.11   3.75 |             3.00  2.00  1.56
+  Q2_K    exit@1st commit   95.0    1073    98.0% |              23.5   4.22   3.13 |               24.8   4.44   3.29 |             3.50  2.29  1.78
+   cheapest per correct answer, full             k=1 : Q3_K_M  | cheapest within 2 pt of Q8 accuracy: Q3_K_M
+   cheapest per correct answer, full             k=12: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, full             k=32: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, exit@2nd commit  k=1 : Q2_K    | cheapest within 2 pt of Q8 accuracy: Q2_K
+   cheapest per correct answer, exit@2nd commit  k=12: Q3_K_M  | cheapest within 2 pt of Q8 accuracy: Q3_K_M
+   cheapest per correct answer, exit@2nd commit  k=32: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+===== mmlupro questions common to all precisions: 100 {'Q8_0': 200, 'Q6_K': 100, 'Q4_K_M': 100, 'Q3_K_M': 100, 'Q2_K': 100}
+   Q8_0    recorded 82.5 ms per token per stream, token-weighted depth 3360 -> fixed step part A = 37.8 ms
+   Q6_K    recorded 76.0 ms per token per stream, token-weighted depth 3802 -> fixed step part A = 25.5 ms
+   Q4_K_M  recorded 72.3 ms per token per stream, token-weighted depth 3633 -> fixed step part A = 24.0 ms
+   Q3_K_M  recorded 68.6 ms per token per stream, token-weighted depth 3981 -> fixed step part A = 15.7 ms
+   Q2_K    recorded 75.8 ms per token per stream, token-weighted depth 4962 -> fixed step part A = 9.9 ms
+  weights rule          acc   think tok  exits | GPU-s/request k=1   k=12   k=32 | GPU-s per correct k=1   k=12   k=32 | speed-up vs Q8 full (per correct) k=1  k=12  k=32
+  Q8_0    full              80.0    3353     0.0% |             154.5  26.28  19.00 |              193.1  32.85  23.75 |             1.00  1.00  1.00
+  Q8_0    exit@2nd commit   80.0    2708    76.0% |             114.2  18.79  13.37 |              142.8  23.49  16.71 |             1.35  1.40  1.42
+  Q8_0    exit@1st commit   75.0    2068    97.0% |              85.5  13.76   9.69 |              114.0  18.35  12.91 |             1.69  1.79  1.84
+  Q6_K    full              78.0    3275     0.0% |             106.7  22.77  18.00 |              136.8  29.19  23.08 |             1.41  1.13  1.03
+  Q6_K    exit@2nd commit   79.0    2494    77.0% |              73.9  14.84  11.49 |               93.5  18.79  14.55 |             2.07  1.75  1.63
+  Q6_K    exit@1st commit   75.0    1988    99.0% |              57.5  11.06   8.42 |               76.7  14.75  11.23 |             2.52  2.23  2.12
+  Q4_K_M  full              80.0    3147     0.0% |              96.7  20.78  16.47 |              120.9  25.98  20.59 |             1.60  1.26  1.15
+  Q4_K_M  exit@2nd commit   80.0    2336    80.0% |              65.0  12.88   9.92 |               81.2  16.10  12.40 |             2.38  2.04  1.92
+  Q4_K_M  exit@1st commit   77.0    1909    99.0% |              52.4  10.39   8.00 |               68.1  13.49  10.39 |             2.84  2.44  2.29
+  Q3_K_M  full              77.0    3771     0.0% |              80.4  22.89  19.62 |              104.4  29.73  25.49 |             1.85  1.11  0.93
+  Q3_K_M  exit@2nd commit   76.0    2929    76.0% |              58.6  16.07  13.66 |               77.1  21.15  17.97 |             2.51  1.55  1.32
+  Q3_K_M  exit@1st commit   71.0    2292    95.0% |              44.8  11.90  10.03 |               63.1  16.76  14.12 |             3.06  1.96  1.68
+  Q2_K    full              70.0    4797     0.0% |              77.3  31.80  29.21 |              110.4  45.42  41.73 |             1.75  0.72  0.57
+  Q2_K    exit@2nd commit   71.0    3447    83.0% |              51.1  19.77  17.99 |               72.0  27.84  25.33 |             2.68  1.18  0.94
+  Q2_K    exit@1st commit   71.0    2604    99.0% |              36.6  13.10  11.76 |               51.6  18.45  16.57 |             3.74  1.78  1.43
+   cheapest per correct answer, full             k=1 : Q3_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, full             k=12: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, full             k=32: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, exit@2nd commit  k=1 : Q2_K    | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, exit@2nd commit  k=12: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M
+   cheapest per correct answer, exit@2nd commit  k=32: Q4_K_M  | cheapest within 2 pt of Q8 accuracy: Q4_K_M

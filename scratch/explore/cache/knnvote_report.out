@@ -1,0 +1,45 @@
+consensus cache K:C:T (serve the majority answer of the K nearest stored requests if >=C agree and the K-th similarity >= T)
+policy          subset  | hit %  | error % (served != own 8b answer, of all requests) | on served: cache==70b % vs model==70b % (diff, n) | whole system ==70b % vs model alone % | stored
+5:5:0.75        all    |  28.0 |  0.92 | 95.16 vs 93.81 (+1.36 pts, n=12614, unpaired 95% half-width 0.59) | 82.36 vs 81.98 | 32386
+5:5:0.75        half2  |  35.6 |  1.19 | 94.57 vs 93.23 (+1.34 pts, n=8011, unpaired 95% half-width 0.74) | 82.42 vs 81.94 | 32386
+5:5:0.70        all    |  41.4 |  1.49 | 94.77 vs 93.39 (+1.38 pts, n=18643, unpaired 95% half-width 0.48) | 82.55 vs 81.98 | 26357
+5:5:0.70        half2  |  47.7 |  1.76 | 94.21 vs 92.89 (+1.32 pts, n=10734, unpaired 95% half-width 0.64) | 82.57 vs 81.94 | 26357
+5:5:0.80        all    |  13.9 |  0.36 | 95.57 vs 94.64 (+0.92 pts, n=6272, unpaired 95% half-width 0.83) | 82.10 vs 81.98 | 38728
+5:5:0.80        half2  |  19.7 |  0.53 | 94.91 vs 94.12 (+0.79 pts, n=4424, unpaired 95% half-width 0.99) | 82.10 vs 81.94 | 38728
+5:5:0.0         all    |  49.6 |  1.68 | 94.91 vs 93.78 (+1.13 pts, n=22321, unpaired 95% half-width 0.44) | 82.54 vs 81.98 | 22679
+5:5:0.0         half2  |  52.2 |  1.88 | 94.46 vs 93.17 (+1.29 pts, n=11746, unpaired 95% half-width 0.61) | 82.61 vs 81.94 | 22679
+5:4:0.75        all    |  37.0 |  3.08 | 90.12 vs 88.36 (+1.76 pts, n=16671, unpaired 95% half-width 0.51) | 82.63 vs 81.98 | 28329
+5:4:0.75        half2  |  46.6 |  3.87 | 89.51 vs 87.96 (+1.55 pts, n=10487, unpaired 95% half-width 0.64) | 82.67 vs 81.94 | 28329
+3:3:0.75        all    |  40.2 |  2.68 | 91.52 vs 90.06 (+1.46 pts, n=18104, unpaired 95% half-width 0.49) | 82.56 vs 81.98 | 26896
+3:3:0.75        half2  |  48.7 |  3.28 | 91.10 vs 89.74 (+1.36 pts, n=10963, unpaired 95% half-width 0.63) | 82.60 vs 81.94 | 26896
+3:3:0.80        all    |  22.8 |  1.21 | 92.79 vs 91.46 (+1.34 pts, n=10254, unpaired 95% half-width 0.65) | 82.28 vs 81.98 | 34746
+3:3:0.80        half2  |  30.4 |  1.66 | 92.19 vs 91.17 (+1.02 pts, n=6852, unpaired 95% half-width 0.80) | 82.25 vs 81.94 | 34746
+7:7:0.70        all    |  34.4 |  0.79 | 96.43 vs 95.34 (+1.09 pts, n=15502, unpaired 95% half-width 0.53) | 82.35 vs 81.98 | 29498
+7:7:0.70        half2  |  40.7 |  1.00 | 96.00 vs 94.84 (+1.16 pts, n=9164, unpaired 95% half-width 0.69) | 82.41 vs 81.94 | 29498
+1:1:0.90        all    |  21.9 |  0.86 | 90.05 vs 90.87 (-0.82 pts, n=9845, unpaired 95% half-width 0.66) | 81.80 vs 81.98 | 35155
+1:1:0.90        half2  |  28.6 |  1.13 | 89.45 vs 90.46 (-1.01 pts, n=6438, unpaired 95% half-width 0.82) | 81.65 vs 81.94 | 35155
+1:1:0.95        all    |  17.6 |  0.29 | 91.61 vs 91.89 (-0.28 pts, n=7938, unpaired 95% half-width 0.74) | 81.93 vs 81.98 | 37062
+1:1:0.95        half2  |  23.7 |  0.43 | 91.19 vs 91.53 (-0.34 pts, n=5335, unpaired 95% half-width 0.90) | 81.86 vs 81.94 | 37062
+5:5:0.75:self   half2  |  46.6 |  2.09 | 94.44 vs 92.32 (+2.13 pts, n=10488, unpaired 95% half-width 0.64) | 82.93 vs 81.94 | 45000
+5:5:0.75:self   all    |  37.1 |  1.56 | 95.09 vs 93.04 (+2.05 pts, n=16677, unpaired 95% half-width 0.51) | 82.74 vs 81.98 | 45000
+5:5:0.0:self    all    |  61.1 |  3.00 | 94.23 vs 92.06 (+2.17 pts, n=27490, unpaired 95% half-width 0.40) | 83.30 vs 81.98 | 45000
+5:5:0.0:self    half2  |  63.8 |  3.38 | 93.61 vs 91.32 (+2.29 pts, n=14367, unpaired 95% half-width 0.55) | 83.40 vs 81.94 | 45000
+
+by dataset (policy 5:5:0.75):
+  amazon_instant_video   n=20000 hit  22.7% err  1.19% | served: cache==70b 93.02% vs model==70b 90.74% (n=4544)
+  ecommerce_dataset      n=20000 hit  38.7% err  0.63% | served: cache==70b 97.04% vs model==70b 96.33% (n=7747)
+  commonsense_qa         n= 5000 hit   6.5% err  0.94% | served: cache==70b 80.19% vs model==70b 76.47% (n=323)
+
+recorded baselines on Classification (whole stream, n=45000):
+  vcache  delta=0.01   hit  14.8% error  0.55%
+  vcache  delta=0.015  hit  21.7% error  0.76%
+  vcache  delta=0.02   hit  30.1% error  1.17%
+  vcache  delta=0.03   hit  32.7% error  1.59%
+  vcache  delta=0.05   hit  39.6% error  2.51%
+  vcache  delta=0.07   hit  41.2% error  2.92%
+  vcache  delta=0.1    hit  46.0% error  3.78%
+  static  threshold=0.86   hit  29.5% error  2.58%
+  static  threshold=0.88   hit  24.9% error  1.53%
+  static  threshold=0.9    hit  21.9% error  0.86%
+  static  threshold=0.92   hit  19.7% error  0.51%
+  static  threshold=0.94   hit  18.2% error  0.32%

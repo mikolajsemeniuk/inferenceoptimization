@@ -1,0 +1,61 @@
+
+A. slot sweep, Q8_0, --kv-unified, closed loop: is throughput monotone, where is the knee, where does a stream drop below 10 tokens/s
+   no-think GSM8K                               Q8_0    slots  1  n= 60    9.1 min   (predicted   27 tokens/s,   396 requests/h)
+   no-think GSM8K                               Q8_0    slots  4  n=120    4.9 min   (predicted   96 tokens/s,  1463 requests/h)
+   no-think GSM8K                               Q8_0    slots  8  n=120    2.8 min   (predicted  169 tokens/s,  2578 requests/h)
+   no-think GSM8K                               Q8_0    slots 16  n=128    1.8 min   (predicted  282 tokens/s,  4314 requests/h)
+   no-think GSM8K                               Q8_0    slots 32  n=256    2.6 min   (predicted  396 tokens/s,  5990 requests/h)
+   no-think GSM8K                               Q8_0    slots 48  n=384    3.2 min   (predicted  477 tokens/s,  7279 requests/h)
+   no-think GSM8K                               Q8_0    slots 64  n=512    3.6 min   (predicted  564 tokens/s,  8631 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots  1  n= 12   13.2 min   (predicted   26 tokens/s,    54 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots  4  n= 40   16.6 min   (predicted   80 tokens/s,   145 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots  8  n= 40   11.3 min   (predicted  117 tokens/s,   213 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots 16  n= 64   12.0 min   (predicted  173 tokens/s,   319 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots 32  n=128   18.0 min   (predicted  230 tokens/s,   427 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots 48  n=192   30.9 min   (predicted  212 tokens/s,   373 requests/h)
+   thinking GSM-Sym, cap 16384                  Q8_0    slots 64  n=256   36.1 min   (predicted  246 tokens/s,   426 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots  1  n=  8   25.1 min   (predicted   24 tokens/s,    19 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots  4  n= 32   30.0 min   (predicted   70 tokens/s,    64 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots  8  n= 32   21.6 min   (predicted   97 tokens/s,    89 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots 16  n= 48   32.0 min   (predicted  101 tokens/s,    90 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots 32  n= 96   45.7 min   (predicted  131 tokens/s,   126 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots 48  n=144   60.4 min   (predicted  153 tokens/s,   143 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q8_0    slots 64  n=192   92.3 min   (predicted  143 tokens/s,   125 requests/h)
+   block total 7.9 h
+
+C. early exit and cap, replayed as per-request token limits taken from the recorded stop depths (timing only; accuracy is already recorded)
+   GSM-Sym, exit when two probes agree          Q8_0    slots  4  n= 60   12.7 min   (predicted   92 tokens/s,   284 requests/h)
+   GSM-Sym, exit when two probes agree          Q8_0    slots 16  n= 80    7.4 min   (predicted  206 tokens/s,   645 requests/h)
+   GSM-Sym, exit when two probes agree          Q8_0    slots 48  n=240   16.4 min   (predicted  271 tokens/s,   876 requests/h)
+   MMLU-Pro, exit when two probes agree         Q8_0    slots  4  n= 48   15.1 min   (predicted   88 tokens/s,   191 requests/h)
+   MMLU-Pro, exit when two probes agree         Q8_0    slots 16  n= 64    9.1 min   (predicted  183 tokens/s,   420 requests/h)
+   MMLU-Pro, exit when two probes agree         Q8_0    slots 48  n=192   30.7 min   (predicted  172 tokens/s,   376 requests/h)
+   MMLU-Pro, cap 8192 + no-think fallback       Q8_0    slots  4  n= 32   27.2 min   (predicted   73 tokens/s,    70 requests/h)
+   MMLU-Pro, cap 8192 + no-think fallback       Q8_0    slots 16  n= 48   22.3 min   (predicted  131 tokens/s,   129 requests/h)
+   MMLU-Pro, cap 8192 + no-think fallback       Q8_0    slots 48  n=144   46.9 min   (predicted  185 tokens/s,   184 requests/h)
+   block total 3.1 h
+
+D. Q4_K_M weights: does the gain fall from about 1.5x at 1 slot to about 1.1x at 48 slots
+   no-think GSM8K                               Q4_K_M  slots  1  n= 60    6.1 min   (predicted   41 tokens/s,   593 requests/h)
+   no-think GSM8K                               Q4_K_M  slots 16  n=128    1.4 min   (predicted  369 tokens/s,  5650 requests/h)
+   no-think GSM8K                               Q4_K_M  slots 48  n=384    2.7 min   (predicted  569 tokens/s,  8693 requests/h)
+   thinking GSM-Sym, cap 16384                  Q4_K_M  slots  1  n= 12    8.9 min   (predicted   39 tokens/s,    81 requests/h)
+   thinking GSM-Sym, cap 16384                  Q4_K_M  slots 16  n= 64    9.6 min   (predicted  218 tokens/s,   401 requests/h)
+   thinking GSM-Sym, cap 16384                  Q4_K_M  slots 48  n=192   26.2 min   (predicted  250 tokens/s,   440 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q4_K_M  slots 16  n= 48   26.1 min   (predicted  124 tokens/s,   110 requests/h)
+   thinking MMLU-Pro, cap 16384                 Q4_K_M  slots 48  n=144   53.9 min   (predicted  172 tokens/s,   160 requests/h)
+   block total 2.2 h
+
+B. step-time surface T(k, L): k streams prefilled with L context tokens, 384 new tokens each (cmd/research/trajectory -step deep, extended to shallow contexts)
+   Q8_0    6 slot counts x 3 depths = 18 cells
+   Q4_K_M  6 slot counts x 3 depths = 18 cells
+   both precisions, --kv-unified: 1.2 h; Q8_0 again with the default KV layout (full load only): +0.6 h
+
+E. Poisson arrivals, 40 min per cell, Q8_0: does p95 latency ever get worse with more slots (model: never; default KV layout: expected yes, slot trap)
+   thinking GSM-Sym, cap 16384    load 0.3 =    96 requests/h; slots 8, 24, 48; --kv-unified and default  -> 6 cells
+   thinking GSM-Sym, cap 16384    load 0.9 =   289 requests/h; slots 8, 24, 48; --kv-unified and default  -> 6 cells
+   no-think GSM8K                 load 0.3 =  1335 requests/h; slots 8, 24, 48; --kv-unified and default  -> 6 cells
+   no-think GSM8K                 load 0.9 =  4005 requests/h; slots 8, 24, 48; --kv-unified and default  -> 6 cells
+   24 cells x 40 min = 16.0 h
+
+TOTAL about 31 h of GPU time (model restarts and prompt processing add about 10%)

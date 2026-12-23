@@ -1,0 +1,36 @@
+== 1. recorded long-context runs (LongBench, no thinking, 4 slots): seconds per generated token against context held by the batch
+  requests with >= 16 generated tokens: 237
+    batch ctx tokens     n   ms/token, no other slot in prefill     n   ms/token, some prefill overlap   law (decode only)
+         0-3000          5                          37 (median)    49                     114 (median)   39
+      3000-8000          3                                    -    80                     224 (median)   44
+      8000-16000         2                                    -    65                     410 (median)   51
+     16000-32000         1                                    -    30                     725 (median)   60
+     32000-80000         0                                    -     2                                -   79
+
+== 2. LongBench, recorded F1 and prompt size by compression arm (no thinking, n=50 per task), and GPU-seconds per request from the step law
+  arm                  F1 hot/2wiki/mus  mean F1 prompt tok | GPU-s per request, prefix cache ON:  T=50,k=4  T=1000,k=4  T=1000,k=12  T=3000,k=12 | prefix cache OFF: T=50,k=4  T=3000,k=12
+  full                0.591/0.344/0.358    0.431      12723 |                        1.22        24.9         18.9         60.2 |                       6.21         65.2
+  embedding-0.50      0.594/0.414/0.402    0.470       6425 |                        0.86        17.7         11.7         38.7 |                       3.38         41.2
+  embedding-0.25      0.548/0.424/0.420    0.464       3281 |                        0.68        14.1          8.2         27.9 |                       1.97         29.2
+  embedding-0.10      0.543/0.348/0.471    0.454       1370 |                        0.57        12.0          6.0         21.4 |                       1.11         21.9
+  bm25-0.50           0.572/0.325/0.372    0.423       6350 |                        0.85        17.6         11.7         38.4 |                       3.35         40.9
+  bm25-0.25           0.537/0.317/0.375    0.410       3246 |                        0.68        14.1          8.1         27.8 |                       1.95         29.1
+  bm25-0.10           0.501/0.321/0.339    0.387       1349 |                        0.57        11.9          6.0         21.3 |                       1.10         21.8
+  llm-0.10            0.527/0.479/0.480    0.496        651 |                        0.53        11.1          5.2         18.9 |                       0.79         19.2
+  llm-0.03            0.550/0.476/0.455    0.494        152 |                        0.50        10.6          4.6         17.2 |                       0.56         17.3
+  first-0.25          0.317/0.207/0.280    0.268       3211 |                        0.68        14.1          8.1         27.7 |                       1.94         28.9
+  random-0.25         0.377/0.306/0.241    0.308       3225 |                        0.68        14.1          8.1         27.7 |                       1.94         29.0
+
+  decode slowdown of the full prompt against a ratio-r prompt, per generated token, all k slots holding such prompts (law; k>16 extrapolated):
+     k    r=0.5   r=0.25    r=0.1    step ms full prompt
+     1     1.17     1.27     1.34    51
+     4     1.42     1.81     2.16    97
+     8     1.58     2.21     2.92    159
+    12     1.65     2.45     3.46    220
+    16     1.70     2.62     3.86    282
+  (mean full prompt 12723 tokens; thinking tokens add their own depth on top and are ignored in this table)
+  share of a thinking request's GPU time that is "re-reading the prompt" (prefix cache ON, k=12):
+    T=  300 generated tokens: 78% of 5.6 GPU-s
+    T= 1000 generated tokens: 77% of 18.9 GPU-s
+    T= 3000 generated tokens: 72% of 60.2 GPU-s
+    T= 8000 generated tokens: 63% of 183.3 GPU-s

@@ -1,0 +1,66 @@
+===== gsmsym terminal=16k probeL=recorded n=600 problems=100 policies=405
+ in-sample (all problems): full acc 93.0 tokens 2151 gpu12 13.1 | untuned acc 92.2 tokens 1128 gpu12 5.4
+   acc >= full        cheapest in tokens  : full                                     acc 93.0 tokens  2151 (x0.52 vs untuned) gpu1  83.7 (x0.51) gpu12  13.1 (x0.41)
+   acc >= full        cheapest in gpu k=1 : full                                     acc 93.0 tokens  2151 (x0.52 vs untuned) gpu1  83.7 (x0.51) gpu12  13.1 (x0.41)
+   acc >= full        cheapest in gpu k=12: full                                     acc 93.0 tokens  2151 (x0.52 vs untuned) gpu1  83.7 (x0.51) gpu12  13.1 (x0.41)
+   acc >= full-1pt    cheapest in tokens  : 250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 (x1.23 vs untuned) gpu1  34.3 (x1.24) gpu12   4.2 (x1.28)
+   acc >= full-1pt    cheapest in gpu k=1 : 250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 (x1.23 vs untuned) gpu1  34.3 (x1.24) gpu12   4.2 (x1.28)
+   acc >= full-1pt    cheapest in gpu k=12: 250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 (x1.23 vs untuned) gpu1  34.3 (x1.24) gpu12   4.2 (x1.28)
+   acc >= untuned     cheapest in tokens  : 250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 (x1.23 vs untuned) gpu1  34.3 (x1.24) gpu12   4.2 (x1.28)
+   acc >= untuned     cheapest in gpu k=1 : 250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 (x1.23 vs untuned) gpu1  34.3 (x1.24) gpu12   4.2 (x1.28)
+   acc >= untuned     cheapest in gpu k=12: 250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 (x1.23 vs untuned) gpu1  34.3 (x1.24) gpu12   4.2 (x1.28)
+   acc >= untuned-1pt cheapest in tokens  : 500-1000|conf.999                        acc 91.2 tokens   847 (x1.33 vs untuned) gpu1  31.9 (x1.33) gpu12   4.1 (x1.32)
+   acc >= untuned-1pt cheapest in gpu k=1 : 500-1000|conf.999                        acc 91.2 tokens   847 (x1.33 vs untuned) gpu1  31.9 (x1.33) gpu12   4.1 (x1.32)
+   acc >= untuned-1pt cheapest in gpu k=12: 500-1000|conf.999                        acc 91.2 tokens   847 (x1.33 vs untuned) gpu1  31.9 (x1.33) gpu12   4.1 (x1.32)
+   flatness: 8 cheapest (gpu k=12) with acc >= untuned-0.5pt:
+      250-500-1000-2000-4000|agree2+z          acc 92.2 tokens   916 gpu12 4.20
+      250-500-1000-2000|agree2+z               acc 92.2 tokens   923 gpu12 4.27
+      250-500-1000-2000-4000|agree2&conf.99+z  acc 92.3 tokens   960 gpu12 4.49
+      250-1000-2000-4000|agree2+z              acc 92.2 tokens   969 gpu12 4.53
+      250-500-1000-2000|agree2&conf.99+z       acc 92.3 tokens   965 gpu12 4.55
+      250-1000-2000|agree2+z                   acc 92.2 tokens   972 gpu12 4.57
+      250-500-1000-4000|agree2+z               acc 92.3 tokens   948 gpu12 4.63
+      250-1000-2000-4000|agree2&conf.99+z      acc 92.2 tokens   985 gpu12 4.65
+ held-out (pick on half of the problems, 300 random splits; test half reported: mean [5%, 95%] over splits)
+   train floor acc>=full      unit tokens   | test acc vs full  -0.9 [ -2.3, +0.0] vs untuned  -0.0 [ -0.7, +0.7] | cost: x0.89 [0.50,1.28] cheaper than untuned, x1.70 than full | picks: full (102), 250-500-1000-2000-4000|agree2+z (43)
+   train floor acc>=full      unit gpu k=1  | test acc vs full  -0.9 [ -2.3, +0.0] vs untuned  -0.0 [ -0.7, +0.7] | cost: x0.88 [0.48,1.28] cheaper than untuned, x1.75 than full | picks: full (102), 250-500-1000-2000-4000|agree2+z (43)
+   train floor acc>=full      unit gpu k=12 | test acc vs full  -0.9 [ -2.3, +0.0] vs untuned  -0.0 [ -0.7, +0.7] | cost: x0.84 [0.38,1.34] cheaper than untuned, x2.06 than full | picks: full (102), 250-500-1000-2000-4000|agree2+z (44)
+   train floor acc>=full-1pt  unit tokens   | test acc vs full  -1.4 [ -4.3, +0.3] vs untuned  -0.5 [ -3.0, +0.7] | cost: x1.51 [0.96,4.27] cheaper than untuned, x2.88 than full | picks: 250-500-1000-2000-4000|agree2+z (82), nothink (30)
+   train floor acc>=full-1pt  unit gpu k=1  | test acc vs full  -1.3 [ -4.3, +0.3] vs untuned  -0.5 [ -3.0, +0.7] | cost: x1.51 [0.95,4.33] cheaper than untuned, x2.99 than full | picks: 250-500-1000-2000-4000|agree2+z (83), nothink (30)
+   train floor acc>=full-1pt  unit gpu k=12 | test acc vs full  -1.3 [ -4.3, +0.3] vs untuned  -0.5 [ -3.0, +0.7] | cost: x1.56 [0.87,4.81] cheaper than untuned, x3.77 than full | picks: 250-500-1000-2000-4000|agree2+z (93), nothink (30)
+   train floor acc>=untuned   unit tokens   | test acc vs full  -1.0 [ -3.7, +0.3] vs untuned  -0.2 [ -3.3, +0.7] | cost: x1.36 [1.07,1.55] cheaper than untuned, x2.59 than full | picks: 250-500-1000-2000-4000|agree2+z (144), 250-500-1000-4000|agree2+z (29)
+   train floor acc>=untuned   unit gpu k=1  | test acc vs full  -1.0 [ -3.7, +0.3] vs untuned  -0.2 [ -3.3, +0.7] | cost: x1.36 [1.06,1.57] cheaper than untuned, x2.68 than full | picks: 250-500-1000-2000-4000|agree2+z (144), 250-500-1000-4000|agree2+z (28)
+   train floor acc>=untuned   unit gpu k=12 | test acc vs full  -1.0 [ -3.3, +0.3] vs untuned  -0.2 [ -3.3, +0.7] | cost: x1.40 [0.95,1.68] cheaper than untuned, x3.38 than full | picks: 250-500-1000-2000-4000|agree2+z (148), 250-500-1000-2000-4000|agree2&conf.99+z (33)
+===== mmlupro terminal=16k probeL=recorded n=480 problems=120 policies=405
+ in-sample (all problems): full acc 73.3 tokens 3618 gpu12 29.4 | untuned acc 70.8 tokens 1737 gpu12 10.8
+   acc >= full        cheapest in tokens  : 1000-4000|conf.9                         acc 73.3 tokens  2247 (x0.77 vs untuned) gpu1  90.0 (x0.75) gpu12  16.2 (x0.67)
+   acc >= full        cheapest in gpu k=1 : 1000-4000|conf.9                         acc 73.3 tokens  2247 (x0.77 vs untuned) gpu1  90.0 (x0.75) gpu12  16.2 (x0.67)
+   acc >= full        cheapest in gpu k=12: 1000-4000|conf.9                         acc 73.3 tokens  2247 (x0.77 vs untuned) gpu1  90.0 (x0.75) gpu12  16.2 (x0.67)
+   acc >= full-1pt    cheapest in tokens  : 1000-2000-4000|conf.9                    acc 72.9 tokens  2061 (x0.84 vs untuned) gpu1  81.6 (x0.83) gpu12  13.9 (x0.78)
+   acc >= full-1pt    cheapest in gpu k=1 : 1000-2000-4000|conf.9                    acc 72.9 tokens  2061 (x0.84 vs untuned) gpu1  81.6 (x0.83) gpu12  13.9 (x0.78)
+   acc >= full-1pt    cheapest in gpu k=12: 500-1000-2000-4000|agree2                acc 72.7 tokens  2171 (x0.80 vs untuned) gpu1  85.0 (x0.80) gpu12  13.8 (x0.79)
+   acc >= untuned     cheapest in tokens  : 500-2000-4000|conf.9                     acc 71.0 tokens  1691 (x1.03 vs untuned) gpu1  67.4 (x1.01) gpu12  11.9 (x0.91)
+   acc >= untuned     cheapest in gpu k=1 : 500-2000-4000|conf.9                     acc 71.0 tokens  1691 (x1.03 vs untuned) gpu1  67.4 (x1.01) gpu12  11.9 (x0.91)
+   acc >= untuned     cheapest in gpu k=12: 2000-4000|first                          acc 71.7 tokens  1931 (x0.90 vs untuned) gpu1  74.0 (x0.92) gpu12  10.6 (x1.02)
+   acc >= untuned-1pt cheapest in tokens  : 500-1000-2000-4000|conf.9                acc 70.2 tokens  1560 (x1.11 vs untuned) gpu1  61.7 (x1.10) gpu12  10.5 (x1.03)
+   acc >= untuned-1pt cheapest in gpu k=1 : 500-1000-2000-4000|conf.9                acc 70.2 tokens  1560 (x1.11 vs untuned) gpu1  61.7 (x1.10) gpu12  10.5 (x1.03)
+   acc >= untuned-1pt cheapest in gpu k=12: 500-1000-2000-4000|conf.9                acc 70.2 tokens  1560 (x1.11 vs untuned) gpu1  61.7 (x1.10) gpu12  10.5 (x1.03)
+   flatness: 8 cheapest (gpu k=12) with acc >= untuned-0.5pt:
+      2000-4000|first                          acc 71.7 tokens  1931 gpu12 10.62
+      250-500-1000-2000-4000|agree2            acc 70.8 tokens  1737 gpu12 10.81
+      2000|first                               acc 71.2 tokens  1981 gpu12 11.41
+      250-500-1000-2000|agree2                 acc 70.8 tokens  1801 gpu12 11.71
+      500-2000-4000|conf.9                     acc 71.0 tokens  1691 gpu12 11.92
+      500-1000-2000-4000|conf.99               acc 72.1 tokens  1907 gpu12 13.30
+      250-500-1000-4000|agree2                 acc 71.0 tokens  1933 gpu12 13.48
+      500-4000|conf.9                          acc 71.2 tokens  1837 gpu12 13.67
+ held-out (pick on half of the problems, 300 random splits; test half reported: mean [5%, 95%] over splits)
+   train floor acc>=full      unit tokens   | test acc vs full  -2.6 [ -8.8, +1.7] vs untuned  -0.1 [ -4.2, +2.9] | cost: x0.93 [0.59,2.21] cheaper than untuned, x1.95 than full | picks: 1000-2000-4000|conf.9 (44), 500-1000-2000-4000|conf.99 (21)
+   train floor acc>=full      unit gpu k=1  | test acc vs full  -2.6 [ -8.8, +1.7] vs untuned  -0.1 [ -4.2, +2.9] | cost: x0.93 [0.57,2.27] cheaper than untuned, x2.03 than full | picks: 1000-2000-4000|conf.9 (43), 1000-2000-4000|conf.99 (21)
+   train floor acc>=full      unit gpu k=12 | test acc vs full  -2.5 [ -8.8, +1.7] vs untuned  +0.0 [ -4.2, +2.9] | cost: x0.93 [0.48,2.65] cheaper than untuned, x2.56 than full | picks: 1000-2000-4000|conf.9 (35), 500-1000-2000-4000|agree2+z (28)
+   train floor acc>=full-1pt  unit tokens   | test acc vs full  -3.2 [ -8.8, +0.8] vs untuned  -0.7 [ -4.2, +2.5] | cost: x1.07 [0.68,2.34] cheaper than untuned, x2.24 than full | picks: 500-1000-2000-4000|conf.99 (29), 1000-2000-4000|conf.9 (28)
+   train floor acc>=full-1pt  unit gpu k=1  | test acc vs full  -3.3 [ -8.8, +0.8] vs untuned  -0.8 [ -4.6, +2.5] | cost: x1.07 [0.65,2.43] cheaper than untuned, x2.35 than full | picks: 1000-2000-4000|conf.9 (27), 500-1000-2000-4000|conf.99 (24)
+   train floor acc>=full-1pt  unit gpu k=12 | test acc vs full  -3.2 [ -8.8, +1.3] vs untuned  -0.7 [ -4.6, +2.9] | cost: x1.13 [0.55,3.07] cheaper than untuned, x3.10 than full | picks: 2000-4000|first (36), 500-1000-2000-4000|agree2+z (23)
+   train floor acc>=untuned   unit tokens   | test acc vs full  -4.4 [ -8.8, -0.4] vs untuned  -1.9 [ -5.4, +0.4] | cost: x1.32 [0.82,2.40] cheaper than untuned, x2.74 than full | picks: 250-500-1000-2000-4000|agree2 (104), 1000-2000-4000|first (44)
+   train floor acc>=untuned   unit gpu k=1  | test acc vs full  -4.3 [ -8.8, -0.4] vs untuned  -1.8 [ -5.0, +0.4] | cost: x1.33 [0.76,2.50] cheaper than untuned, x2.89 than full | picks: 250-500-1000-2000-4000|agree2 (110), 1000-2000-4000|first (44)
+   train floor acc>=untuned   unit gpu k=12 | test acc vs full  -4.0 [ -8.8, +0.4] vs untuned  -1.5 [ -4.6, +1.3] | cost: x1.46 [0.70,3.17] cheaper than untuned, x3.94 than full | picks: 250-500-1000-2000-4000|agree2 (94), 2000-4000|first (59)

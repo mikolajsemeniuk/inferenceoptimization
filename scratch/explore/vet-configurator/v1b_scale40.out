@@ -1,0 +1,61 @@
+== 1. observed step time at 16 and 40 slots vs the published law (a 35.8 ms, b 0.87 ms, c 1.14 ms/1000)
+   window-full/gsmsym                 slots 16 busy 12.1  L  2138  batch context    26k  step   80.9 ms  law   75.9 ms ( -6.2%)
+   window-full/mmlupro                slots 16 busy 12.1  L  3869  batch context    47k  step  106.8 ms  law   99.9 ms ( -6.4%)
+   votedata/gsmsym/think/seed3        slots 40 busy 39.9  L  1705  batch context    68k  step  131.2 ms  law  148.2 ms (+12.9%)
+   votedata/gsmsym/think/seed4        slots 40 busy 38.9  L  1791  batch context    70k  step  136.7 ms  law  149.4 ms ( +9.3%)
+   votedata/gsmsym/think/seed5        slots 40 busy 38.9  L  1797  batch context    70k  step  134.6 ms  law  149.4 ms (+11.0%)
+   votedata/gsmsym/nothink/seed1      slots 40 busy 29.6  L   254  batch context     8k  step   93.5 ms  law   70.2 ms (-24.9%)
+   votedata/gsmsym/nothink/seed2      slots 40 busy 39.4  L   259  batch context    10k  step   94.9 ms  law   81.9 ms (-13.7%)
+   votedata/gsmsym/nothink/seed3      slots 40 busy 39.4  L   244  batch context    10k  step   97.0 ms  law   81.2 ms (-16.3%)
+   votedata/mmlupro/think/seed3       slots 40 busy 39.4  L  2736  batch context   108k  step  163.0 ms  law  193.3 ms (+18.6%)
+   votedata/mmlupro/think/seed4       slots 40 busy 39.4  L  2714  batch context   107k  step  165.8 ms  law  192.0 ms (+15.8%)
+   votedata/mmlupro/think/seed5       slots 40 busy 39.4  L  2711  batch context   107k  step  159.5 ms  law  192.3 ms (+20.5%)
+   votedata/mmlupro/nothink/seed1     slots 40 busy 39.7  L   811  batch context    32k  step  112.6 ms  law  107.2 ms ( -4.8%)
+   votedata/mmlupro/nothink/seed2     slots 40 busy 39.6  L   873  batch context    35k  step  114.2 ms  law  109.9 ms ( -3.8%)
+   votedata/mmlupro/nothink/seed3     slots 40 busy 39.4  L   812  batch context    32k  step  114.8 ms  law  106.8 ms ( -7.0%)
+   line through the 12 runs at 40 slots: step = 89.7 ms + 0.67 ms per 1000 context tokens;  law at 40 slots: 70.8 ms + 1.14
+   => at 40 slots the per-stream part is 1.35 ms per stream (law 0.87, +54%) and the context slope 0.67 (law 1.14, -41%)
+
+== 2. run-level fits (each slot-count group weighted equally)
+   fit on the 62 runs (1-16 slots)  a + b*k + c*D          coef: a 33.5 ms, b 1.54 ms, c 1.18 ms/1000
+        fit    n=62  step-time error: mean abs  5.9%, signed  +1.9%, worst -21.9%
+        new16  n= 2  step-time error: mean abs  1.3%, signed  +1.3%, worst  +2.0%
+        new40  n=12  step-time error: mean abs 22.9%, signed +21.9%, worst +37.9%
+   fit on the 62 runs (1-16 slots)  a + b*k + c*D + d*k*D  coef: a 31.8 ms, b 1.83 ms, c 2.05 ms/1000, d -0.0993 ms/1000 per slot
+        fit    n=62  step-time error: mean abs  5.8%, signed  +2.3%, worst -18.7%
+        new16  n= 2  step-time error: mean abs  9.1%, signed  -9.1%, worst -12.1%
+        new40  n=12  step-time error: mean abs 87.9%, signed -87.9%, worst -159.8%
+   fit on all 76 runs (1-40 slots)  a + b*k + c*D          coef: a 39.1 ms, b 1.13 ms, c 0.84 ms/1000
+        fit    n=62  step-time error: mean abs  8.0%, signed  -1.1%, worst -25.1%
+        new16  n= 2  step-time error: mean abs 10.7%, signed -10.7%, worst -13.5%
+        new40  n=12  step-time error: mean abs  5.7%, signed  +0.5%, worst -15.8%
+   fit on all 76 runs (1-40 slots)  a + b*k + c*D + d*k*D  coef: a 33.4 ms, b 1.50 ms, c 1.37 ms/1000, d -0.0186 ms/1000 per slot
+        fit    n=62  step-time error: mean abs  5.7%, signed  +1.8%, worst -21.3%
+        new16  n= 2  step-time error: mean abs  0.8%, signed  -0.4%, worst  -1.3%
+        new40  n=12  step-time error: mean abs  2.4%, signed  -0.2%, worst -10.3%
+
+== 3. what this does to the rules (inside the measured range only): tokens/s at 16 and 40 slots and the largest slot count with >= 10 tokens/s per stream
+   L= 241 (no-think GSM8K)
+      published law (fit on 1-16 slots)  tokens/s at 16 / 40 slots  295 /  489 (gain 1.66x) | 10 tok/s per stream up to 55 slots
+      linear law refit on 1-40 slots     tokens/s at 16 / 40 slots  265 /  433 (gain 1.64x) | 10 tok/s per stream up to 45 slots
+      refit with k*D term, 1-40 slots    tokens/s at 16 / 40 slots  260 /  403 (gain 1.55x) | 10 tok/s per stream up to 40 slots
+   L= 802 (GSM-Sym early exit)
+      published law (fit on 1-16 slots)  tokens/s at 16 / 40 slots  248 /  373 (gain 1.50x) | 10 tok/s per stream up to 35 slots
+      linear law refit on 1-40 slots     tokens/s at 16 / 40 slots  235 /  360 (gain 1.53x) | 10 tok/s per stream up to 33 slots
+      refit with k*D term, 1-40 slots    tokens/s at 16 / 40 slots  225 /  353 (gain 1.57x) | 10 tok/s per stream up to 31 slots
+   L=1952 (GSM-Sym thinking 16k)
+      published law (fit on 1-16 slots)  tokens/s at 16 / 40 slots  187 /  250 (gain 1.34x) | 10 tok/s per stream up to 20 slots
+      linear law refit on 1-40 slots     tokens/s at 16 / 40 slots  192 /  267 (gain 1.39x) | 10 tok/s per stream up to 21 slots
+      refit with k*D term, 1-40 slots    tokens/s at 16 / 40 slots  176 /  281 (gain 1.60x) | 10 tok/s per stream up to 19 slots
+   L=2079 (MMLU-Pro early exit)
+      published law (fit on 1-16 slots)  tokens/s at 16 / 40 slots  182 /  242 (gain 1.32x) | 10 tok/s per stream up to 19 slots
+      linear law refit on 1-40 slots     tokens/s at 16 / 40 slots  188 /  259 (gain 1.38x) | 10 tok/s per stream up to 21 slots
+      refit with k*D term, 1-40 slots    tokens/s at 16 / 40 slots  172 /  275 (gain 1.60x) | 10 tok/s per stream up to 18 slots
+   L=3708 (MMLU-Pro thinking 16k)
+      published law (fit on 1-16 slots)  tokens/s at 16 / 40 slots  136 /  167 (gain 1.22x) | 10 tok/s per stream up to 12 slots
+      linear law refit on 1-40 slots     tokens/s at 16 / 40 slots  149 /  191 (gain 1.28x) | 10 tok/s per stream up to 14 slots
+      refit with k*D term, 1-40 slots    tokens/s at 16 / 40 slots  132 /  214 (gain 1.62x) | 10 tok/s per stream up to 11 slots
+   L=3973 (MATH-500 thinking 16k)
+      published law (fit on 1-16 slots)  tokens/s at 16 / 40 slots  131 /  159 (gain 1.21x) | 10 tok/s per stream up to 11 slots
+      linear law refit on 1-40 slots     tokens/s at 16 / 40 slots  145 /  183 (gain 1.27x) | 10 tok/s per stream up to 13 slots
+      refit with k*D term, 1-40 slots    tokens/s at 16 / 40 slots  127 /  207 (gain 1.63x) | 10 tok/s per stream up to 10 slots

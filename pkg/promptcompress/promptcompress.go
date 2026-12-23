@@ -41,12 +41,18 @@ func Keep(chunks []string, scores []float64, ratio float64) string {
 	for _, c := range chunks {
 		total += len(c)
 	}
+	return KeepChars(chunks, scores, int(ratio*float64(total)))
+}
+
+// KeepChars returns the highest-scoring chunks whose total length stays within budget characters,
+// in their original order. A document shorter than the budget is kept whole.
+func KeepChars(chunks []string, scores []float64, budget int) string {
 	order := make([]int, len(chunks))
 	for i := range order {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool { return scores[order[a]] > scores[order[b]] })
-	budget, keep := int(ratio*float64(total)), map[int]bool{}
+	keep := map[int]bool{}
 	for _, i := range order {
 		if len(chunks[i]) <= budget {
 			keep[i], budget = true, budget-len(chunks[i])

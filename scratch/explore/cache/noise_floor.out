@@ -1,0 +1,19 @@
+--- 1. exact-repeat floor
+  lmarena: requests repeating an earlier normalised prompt exactly: 9781 of 63796 (15.3%); of these labelled with a DIFFERENT class than the first occurrence: 872 (8.9%)
+  search: requests repeating an earlier normalised prompt exactly: 680 of 150000 (0.5%); of these labelled with a DIFFERENT class than the first occurrence: 102 (15.0%)
+
+--- 2. similarity of wrong hits (LmArena, recorded runs)
+  vCache delta 0.05  hits 31842 (49.9%): below 0.80: 2.4%, below 0.90: 20.3% | recorded wrong 302: below 0.80 24%, 0.80-0.95 29%, >=0.95 47% | wrong after identical-prompt merge 143: below 0.80 50%, 0.80-0.95 39%, >=0.95 11%
+      vCache hits by similarity band (share of hits / corrected precision): [0.00-0.70) 0.2% / 42.31%  [0.70-0.80) 2.2% / 96.23%  [0.80-0.90) 17.9% / 99.70%  [0.90-0.95) 32.4% / 99.62%  [0.95-1.01) 47.3% / 99.89%  
+  vCache delta 0.10  hits 36469 (57.2%): below 0.80: 2.8%, below 0.90: 20.9% | recorded wrong 520: below 0.80 27%, 0.80-0.95 26%, >=0.95 48% | wrong after identical-prompt merge 264: below 0.80 52%, 0.80-0.95 34%, >=0.95 14%
+      vCache hits by similarity band (share of hits / corrected precision): [0.00-0.70) 0.5% / 39.29%  [0.70-0.80) 2.4% / 95.81%  [0.80-0.90) 18.1% / 99.52%  [0.90-0.95) 32.5% / 99.52%  [0.95-1.01) 46.6% / 99.78%  
+  static 0.95        hits 43412 (68.0%): below 0.80: 0.0%, below 0.90: 0.0% | recorded wrong 3163: below 0.80 0%, 0.80-0.95 0%, >=0.95 100% | wrong after identical-prompt merge 518: below 0.80 0%, 0.80-0.95 0%, >=0.95 100%
+  static 0.90        hits 54826 (85.9%): below 0.80: 0.0%, below 0.90: 0.0% | recorded wrong 4378: below 0.80 0%, 0.80-0.95 57%, >=0.95 43% | wrong after identical-prompt merge 1353: below 0.80 0%, 0.80-0.95 76%, >=0.95 24%
+
+--- 3. Search: wrong hits of static thresholds that have the same stemmed bag of content words (lower bound on label noise)
+  static 0.90: hit 54.1%, recorded error 18.32% (n=27487); wrong hits with identical normalised string 32 (0.1%), identical stemmed bag of words 2238 (8.1%), same cluster_id 69.4%; error after removing same-bag pairs 16.83%
+  static 0.95: hit 36.2%, recorded error 7.83% (n=11740); wrong hits with identical normalised string 52 (0.4%), identical stemmed bag of words 3048 (26.0%), same cluster_id 86.3%; error after removing same-bag pairs 5.79%
+  static 0.97: hit 26.3%, recorded error 4.55% (n=6822); wrong hits with identical normalised string 57 (0.8%), identical stemmed bag of words 3036 (44.5%), same cluster_id 94.2%; error after removing same-bag pairs 2.52%
+  static 0.99: hit 10.3%, recorded error 1.33% (n=1996); wrong hits with identical normalised string 27 (1.4%), identical stemmed bag of words 1526 (76.5%), same cluster_id 99.0%; error after removing same-bag pairs 0.31%
+  vCache 0.050: hit 13.1%, recorded error 1.83% (n=2747); same stemmed bag 101 (3.7%); wrong hits below sim 0.90: 59%; error after removing same-bag pairs 1.76%
+  vCache 0.100: hit 17.9%, recorded error 2.94% (n=4411); same stemmed bag 208 (4.7%); wrong hits below sim 0.90: 61%; error after removing same-bag pairs 2.80%

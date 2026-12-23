@@ -1,0 +1,134 @@
+===================================================================================================================
+gsmsym n variants 600 problems 100
+
+(a) no-think greedy minus no-think T=0.7: accuracy +0.5 pts CI [-0.6, 1.7]; tokens +16 CI [-0, 37]
+    runs hitting the 4096-token cap: greedy 3 of 600 (0.5%), T=0.7 0 of 1800 (0.0%)
+
+(c) Race of 3 no-think samples (T=0.7), n variants = 600
+    one sample                   acc 90.0 CI [85.5, 94.3]
+    first to finish (shortest)   acc 90.2 CI [85.5, 94.7]
+    last to finish (longest)     acc 89.5 CI [84.8, 93.8]
+    majority of 3                acc 90.8 CI [86.3, 95.0]
+    shortest minus one sample: +0.2 pts CI [-0.9, 1.4]; shortest minus longest: +0.7 pts CI [-1.7, 3.3]; shortest minus majority: -0.7 pts CI [-2.0, 0.5]
+    tokens: one sample 248; race wall 220, race total (others cancelled) 659; majority total 745
+
+(d) Thinking runs binned by output tokens (cap 8192): accuracy vs the no-think accuracy of the same variants
+think tokens | n runs | share % | think acc | no-think T=0.7 acc | no-think greedy acc | share of think tokens %
+-------------|--------|---------|-----------|--------------------|---------------------|------------------------
+0-500        | 20     | 0.7     | 100.0     | 100.0              | 100.0               | 0.1                    
+500-1000     | 531    | 17.7    | 98.7      | 98.3               | 98.7                | 6.7                    
+1000-2000    | 1456   | 48.5    | 99.1      | 97.9               | 98.6                | 33.1                   
+2000-3000    | 455    | 15.2    | 94.5      | 90.9               | 91.0                | 17.5                   
+3000-4000    | 209    | 7.0     | 80.4      | 73.7               | 73.7                | 11.5                   
+4000-6000    | 190    | 6.3     | 67.4      | 55.4               | 54.2                | 14.6                   
+6000-8190    | 75     | 2.5     | 65.3      | 56.9               | 58.7                | 8.2                    
+8190-cap     | 64     | 2.1     | 0.0       | 27.1               | 31.2                | 8.4                    
+
+(e) Transfer between the two number-instances of a template (the answer cannot be reused, the effort decision can)
+    log think tokens, instance vs other instance: pearson 0.83 (n classes = 200)
+policy (history = recorded runs of the other number-instance, no gold used) | acc  | tokens | d acc vs always think | token ratio      
+----------------------------------------------------------------------------|------|--------|-----------------------|------------------
+always think (+fallback)                                                    | 92.7 | 2092   | +0.0 [0.0, 0.0]       | 1.00 [1.00, 1.00]
+no-think greedy                                                             | 90.5 | 264    | -2.2 [-4.1, -0.5]     | 0.13 [0.11, 0.14]
+greedy + 1 sample agree, else think (no history)                            | 92.6 | 917    | -0.2 [-0.9, 0.5]      | 0.44 [0.37, 0.50]
+history: modes agreed on the other instance -> no-think, else think         | 92.2 | 725    | -0.5 [-1.2, 0.2]      | 0.35 [0.24, 0.44]
+history: modes agreed + no-think unanimous there -> no-think, else think    | 92.8 | 932    | +0.1 [-0.4, 0.5]      | 0.45 [0.33, 0.54]
+history safe -> 1 greedy run; else greedy + 1 sample agree, else think      | 92.4 | 677    | -0.4 [-1.2, 0.4]      | 0.32 [0.25, 0.39]
+history safe -> 1 greedy run; else majority of 3 think seeds                | 93.1 | 2423   | +0.3 [-0.2, 0.8]      | 1.16 [0.79, 1.47]
+    templates judged safe from the other instance: 79.5% of classes; no-think greedy accuracy there 98.1% vs 61.0% on the rest; think accuracy 97.5% vs 71.1%
+
+(f) Runs still thinking at t tokens: which signal says the run will hit the 8192 cap? AUC (runs as units)
+t    | runs alive | will truncate % | #wait | #alternatively | #maybe | #hedges | #let me check | #question marks | repetition (zlib) | probe length | probe distinct answers
+-----|------------|-----------------|-------|----------------|--------|---------|---------------|-----------------|-------------------|--------------|-----------------------
+1000 | 1954       | 3.3             | 0.71  | 0.35           | 0.71   | 0.52    | 0.36          | 0.63            | 0.55              | 0.70         | 0.75                  
+2000 | 781        | 8.2             | 0.64  | 0.37           | 0.59   | 0.43    | 0.36          | 0.54            | 0.45              | 0.60         | 0.68                  
+4000 | 280        | 22.9            | 0.60  | 0.43           | 0.57   | 0.35    | 0.48          | 0.49            | 0.44              | 0.55         | 0.59                  
+
+(g) Truncated thinking runs: n=64; no-think sample accuracy on them 27.1%, greedy 31.2%
+
+(h) Finished thinking runs (n=2936): tokens written AFTER thinking ends: mean 288, median 275 = 14.7% of all their output tokens
+
+(i) 600 thinking requests queued at once on 8 slots (time in tokens of one stream; probe cost not charged)
+order                                                 | mean completion | median | p95   
+------------------------------------------------------|-----------------|--------|-------
+first come first served                               | 79588           | 79737  | 150208
+shortest first by no-think greedy length              | 64868           | 58906  | 143215
+shortest first by prompt tokens                       | 73584           | 69761  | 148604
+shortest first by another seed's length (cost memory) | 54295           | 45432  | 135292
+shortest first, oracle                                | 51480           | 42045  | 133161
+===================================================================================================================
+mmlupro n variants 480 problems 120
+
+(a) no-think greedy minus no-think T=0.7: accuracy -2.8 pts CI [-5.6, -0.2]; tokens +113 CI [43, 199]
+    runs hitting the 4096-token cap: greedy 43 of 954 (4.5%), T=0.7 7 of 1440 (0.5%)
+
+(b) Two identical greedy (T=0, same seed) no-think requests, n variants = 474
+    text differs: 72.6%; ANSWER differs: 14.8% CI [11.0, 18.8]; first divergence at median 28% of the text (p25 9%, p75 50%)
+    for comparison, two T=0.7 samples give different answers in 23.9% of variants; a greedy run vs a T=0.7 sample: 22.3%
+    greedy pair agrees (n=404): greedy acc 71.0%, think acc 74.9%; pair disagrees (n=70): greedy acc 26.4% (mean of the two), think acc 43.7%
+    same split with two T=0.7 samples: agree (n=358) sample acc 77.7%; disagree (n=116) sample acc 31.0%
+
+(c) Race of 3 no-think samples (T=0.7), n variants = 480
+    one sample                   acc 67.2 CI [60.6, 74.1]
+    first to finish (shortest)   acc 70.4 CI [63.5, 77.3]
+    last to finish (longest)     acc 64.6 CI [56.9, 72.1]
+    majority of 3                acc 67.9 CI [60.8, 75.2]
+    shortest minus one sample: +3.2 pts CI [1.4, 5.1]; shortest minus longest: +5.8 pts CI [1.9, 10.0]; shortest minus majority: +2.5 pts CI [0.2, 4.8]
+    tokens: one sample 536; race wall 414, race total (others cancelled) 1243; majority total 1609
+
+(d) Thinking runs binned by output tokens (cap 8192): accuracy vs the no-think accuracy of the same variants
+think tokens | n runs | share % | think acc | no-think T=0.7 acc | no-think greedy acc | share of think tokens %
+-------------|--------|---------|-----------|--------------------|---------------------|------------------------
+0-500        | 52     | 2.2     | 59.6      | 59.6               | 59.6                | 0.3                    
+500-1000     | 323    | 13.5    | 77.4      | 74.7               | 74.3                | 3.1                    
+1000-2000    | 612    | 25.5    | 79.7      | 75.9               | 72.5                | 11.7                   
+2000-3000    | 396    | 16.5    | 84.8      | 79.6               | 76.0                | 12.5                   
+3000-4000    | 285    | 11.9    | 78.9      | 69.5               | 67.7                | 12.8                   
+4000-6000    | 360    | 15.0    | 68.3      | 61.4               | 58.6                | 22.7                   
+6000-8190    | 145    | 6.0     | 78.6      | 56.8               | 57.2                | 12.9                   
+8190-cap     | 227    | 9.5     | 0.0       | 26.3               | 18.5                | 24.0                   
+
+(f) Runs still thinking at t tokens: which signal says the run will hit the 8192 cap? AUC (runs as units)
+t    | runs alive | will truncate % | #wait | #alternatively | #maybe | #hedges | #let me check | #question marks | repetition (zlib) | probe length | probe distinct answers
+-----|------------|-----------------|-------|----------------|--------|---------|---------------|-----------------|-------------------|--------------|-----------------------
+1000 | 1922       | 11.8            | 0.64  | 0.54           | 0.51   | 0.40    | 0.49          | 0.64            | 0.52              | 0.90         | 0.80                  
+2000 | 1267       | 17.9            | 0.63  | 0.51           | 0.51   | 0.41    | 0.47          | 0.62            | 0.50              | 0.88         | 0.76                  
+4000 | 642        | 35.4            | 0.59  | 0.50           | 0.54   | 0.35    | 0.42          | 0.58            | 0.44              | 0.83         | 0.69                  
+
+(g) Truncated thinking runs: n=227; trace contains at least one "the answer is X": 110 (48%)
+    last committed letter correct: 41.8% of those with a commit; most frequent committed letter: 43.6%
+    serve last commit if any, else no-think sample: 32.0%; no-think sample for all: 26.3%; greedy for all: 18.5%
+
+(h) Finished thinking runs (n=2173): tokens written AFTER thinking ends: mean 280, median 285 = 10.3% of all their output tokens
+
+(i) 480 thinking requests queued at once on 8 slots (time in tokens of one stream; probe cost not charged)
+order                                                 | mean completion | median | p95   
+------------------------------------------------------|-----------------|--------|-------
+first come first served                               | 95909           | 95479  | 182710
+shortest first by no-think greedy length              | 71446           | 59820  | 177256
+shortest first by prompt tokens                       | 89249           | 84286  | 181512
+shortest first by another seed's length (cost memory) | 62814           | 46547  | 171890
+shortest first, oracle                                | 59243           | 42194  | 170958
+===================================================================================================================
+Baseline runs (cap 16384, one run per question and mode, n=200 per task)
+task    | think tokens | n   | think acc | no-think acc (same questions) | share of think tokens %
+--------|--------------|-----|-----------|-------------------------------|------------------------
+gsm8k   | 0-2000       | 151 | 99        | 99                            | 48                     
+gsm8k   | 2000-4000    | 34  | 100       | 97                            | 26                     
+gsm8k   | 4000-8192    | 14  | 79        | 64                            | 24                     
+gsm8k   | 8192-16380   | 1   | 100       | 100                           | 3                      
+math500 | 0-2000       | 35  | 91        | 91                            | 6                      
+math500 | 2000-4000    | 74  | 85        | 82                            | 21                     
+math500 | 4000-8192    | 60  | 93        | 77                            | 34                     
+math500 | 8192-16380   | 22  | 82        | 36                            | 24                     
+math500 | 16380-cap    | 9   | 0         | 33                            | 15                     
+mmlu    | 0-2000       | 159 | 83        | 81                            | 40                     
+mmlu    | 2000-4000    | 21  | 62        | 52                            | 19                     
+mmlu    | 4000-8192    | 15  | 60        | 47                            | 25                     
+mmlu    | 8192-16380   | 4   | 100       | 50                            | 12                     
+mmlu    | 16380-cap    | 1   | 0         | 100                           | 5                      
+mmlupro | 0-2000       | 88  | 75        | 69                            | 13                     
+mmlupro | 2000-4000    | 50  | 76        | 72                            | 22                     
+mmlupro | 4000-8192    | 47  | 79        | 47                            | 39                     
+mmlupro | 8192-16380   | 13  | 62        | 46                            | 21                     
+mmlupro | 16380-cap    | 2   | 0         | 0                             | 5                      

@@ -1,0 +1,24 @@
+== 1. greedy flip vs sampled disagreement as evidence
+   positive likelihood ratio (TPR/FPR): greedy 5.05 [3.48, 7.85], sampled 4.38 [3.35, 6.15], difference +0.66 [-0.74, +2.84]
+   greedy TPR minus the TPR of the sampled detector thinned at random to the same FPR: +4.0 [-5.0, +12.6] points
+   negative likelihood ratio ((1-TPR)/(1-FPR), lower is better): greedy 0.74 [0.65, 0.83], sampled 0.57 [0.47, 0.66]
+
+== 2. three runs, served = first: (g1,g2,s) vs (s,s,s) vs (g,s,s); signal = not all three answers equal
+   greedy, greedy, sample   all agree 71.5 [66.0, 77.2] | acc when all agree 78.0 [70.4, 85.2] | AUC 0.711 [0.662, 0.761]
+   three samples            all agree 67.3 [60.9, 73.6] | acc when all agree 83.1 [75.7, 89.5] | AUC 0.747 [0.690, 0.803]
+   greedy, two samples      all agree 67.6 [61.8, 73.6] | acc when all agree 80.4 [73.2, 87.2] | AUC 0.736 [0.685, 0.790]
+   AUC (greedy, greedy, sample) minus (three samples): -0.036 [-0.066, -0.007]
+
+== 3. greedy flip rate by phrasing (0 = original wording)
+   phrasing 0: n=118, text differs 72.9%, answer differs 14.4%
+   phrasing 1: n=118, text differs 72.0%, answer differs 13.6%
+   phrasing 2: n=119, text differs 72.3%, answer differs 16.0%
+   phrasing 3: n=119, text differs 73.1%, answer differs 15.1%
+
+== 4. greedy outputs: length and truncation by flip
+   pair agrees: n=404, mean tokens of a greedy run 495, median 346, share of runs at the 4096 cap 2.5%, empty answer 0.5%
+   pair differs: n=70, mean tokens of a greedy run 1568, median 896, share of runs at the 4096 cap 16.4%, empty answer 4.3%
+
+== 5. single-run baselines (no repeat): output length of greedy run 1
+   length of run 1 -> the pair flips: AUC 0.808 [0.732, 0.875]
+   length of run 1 -> run 1 wrong: AUC 0.575 [0.470, 0.684] (the flip itself: 0.631 [0.586, 0.679]); length of one sampled run -> that run wrong: 0.578 [0.474, 0.679]

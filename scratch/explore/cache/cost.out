@@ -1,0 +1,18 @@
+response_gpt-4o-mini_lat: p10 0.65 p50 2.47 p90 7.43 p99 17.88 max 529.8; p90/p10 = 11.4x; the costliest 10% of requests hold 37% of the total
+response_gpt-4.1-nano_lat: p10 1.31 p50 6.18 p90 15.09 p99 26.68 max 950.1; p90/p10 = 11.6x; the costliest 10% of requests hold 33% of the total
+response_gpt-4o-mini_len: p10 201.00 p50 1499.00 p90 3863.00 p99 7942.00 max 3251143.0; p90/p10 = 19.2x; the costliest 10% of requests hold 36% of the total
+share of variance explained by the class (eta^2): log latency 4o-mini 0.72, log response length 0.85, log latency 4.1-nano 0.84
+  (eta^2 with shuffled classes: 0.05)
+Spearman(latency of previous request of the class, latency of this one) = 0.708 (n=60296)
+AUC previous same-class latency -> this request is in the costliest 10%: 0.829
+
+hit rate vs share of model time saved (recorded runs; time = recorded gpt-4o-mini latency of the request that was not sent)
+  static 0.90: hit rate 85.9% | model time saved 87.3% | hit rate by latency third (cheap/mid/costly): 84.0 / 86.2 / 87.6 | corrected error by third: 1.96 / 2.50 / 1.90
+  static 0.95: hit rate 68.0% | model time saved 69.8% | hit rate by latency third (cheap/mid/costly): 65.7 / 68.6 / 69.9 | corrected error by third: 0.77 / 0.93 / 0.73
+  static 0.98: hit rate 40.0% | model time saved 40.9% | hit rate by latency third (cheap/mid/costly): 39.4 / 40.3 / 40.4 | corrected error by third: 0.18 / 0.18 / 0.24
+  vCache 0.02: hit rate 38.1% | model time saved 37.6% | hit rate by latency third (cheap/mid/costly): 37.2 / 39.2 / 37.7 | corrected error by third: 0.15 / 0.08 / 0.10
+  vCache 0.05: hit rate 49.9% | model time saved 50.0% | hit rate by latency third (cheap/mid/costly): 48.3 / 51.2 / 50.2 | corrected error by third: 0.23 / 0.23 / 0.22
+  vCache 0.10: hit rate 57.2% | model time saved 57.2% | hit rate by latency third (cheap/mid/costly): 55.2 / 58.5 / 57.8 | corrected error by third: 0.34 / 0.42 / 0.48
+  cheap third: n=10658 neighbour reusable 98.3% | median similarity of reusable neighbour 0.943, p10 0.848 | non-reusable p90 0.980 | AUC(sim -> reusable) 0.6922 | median prompt chars 129.0
+  middle third: n=10610 neighbour reusable 98.6% | median similarity of reusable neighbour 0.947, p10 0.864 | non-reusable p90 0.981 | AUC(sim -> reusable) 0.5311 | median prompt chars 148.0
+  costly third: n=10630 neighbour reusable 98.8% | median similarity of reusable neighbour 0.951, p10 0.873 | non-reusable p90 0.986 | AUC(sim -> reusable) 0.5408 | median prompt chars 183.0
