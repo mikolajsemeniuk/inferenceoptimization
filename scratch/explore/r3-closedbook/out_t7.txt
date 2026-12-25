@@ -1,0 +1,11 @@
+strict anchors per trace: 9.8 (loose: 15.0)
+last new strict anchor at token p25/p50/p75/p90 = 149/224/436/897; share of the trace p50 0.71
+thinking tokens after the last new strict anchor: 36%
+  correct: last new strict anchor p50/p75/p90 = 194/297/596; tokens after it 31%
+  wrong: last new strict anchor p50/p75/p90 = 359/782/1567; tokens after it 40%
+cut 150: traces longer 295; with a new strict anchor later 224 (76%); among correct longer traces 143/197 (73%); new strict anchors later per trace 5.3
+cut 200: traces longer 265; with a new strict anchor later 169 (64%); among correct longer traces 97/170 (57%); new strict anchors later per trace 4.4
+cut 300: traces longer 156; with a new strict anchor later 105 (67%); among correct longer traces 49/81 (60%); new strict anchors later per trace 4.5
+cut 500: traces longer 104; with a new strict anchor later 63 (61%); among correct longer traces 28/43 (65%); new strict anchors later per trace 3.5
+traces with 3+ new strict anchors after token 300: 77; thinking tokens 57%; F1 0.444; F1 mass 18%
+strict anchors by decile of the trace: 12% 15% 15% 14% 12% 10% 9% 6% 4% 2%

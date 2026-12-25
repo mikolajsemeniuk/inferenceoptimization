@@ -559,3 +559,358 @@ pełnego dokumentu, wszystkie skrócenia razem, według liczby tokenów promptu:
 Test (tmux `budget`, `logs/budget-grid.sh`, log `logs/budget-grid.log`): `cmd/bench/promptcompress` dostał warianty
 `embedding-bN` (najlepsze fragmenty do ok. N tokenów; `promptcompress.KeepChars`) i flagę `-part held` (pytania spoza siatki).
 A: budżety 1000 / 2000 / 3000 / 4500 na pytaniach siatki. B: 300 nowych pytań: pełny, b3000, b2000, 25%, 50%, 10%.
+
+## Budżet tokenów zamiast procentów: część A (2026-12-23)
+
+Budżety na 300 pytaniach siatki, myślenie, 12 workerów (`output/explore/reread/embedding-b*/think/`):
+
+| wariant | tokeny promptu | F1 | zmiana vs pełny [95% CI] | myślenie | czas ściany |
+|---|---|---|---|---|---|
+| pełny | 12 598 | 0,642 | — | 639 | 5556 s |
+| b4500 | 4772 | 0,650 | +0,9 [−2,3; +4,0] | 622 | 2256 s |
+| b3000 | 3271 | 0,659 | +1,7 [−1,9; +5,4] | 709 | 2122 s |
+| b2000 | 2227 | 0,593 | −4,9 [−9,2; −0,7] | 792 | 1890 s |
+| b1000 | 1158 | 0,530 | −11,2 [−16,0; −6,4] | 885 | 1775 s |
+
+- b3000 kontra 25% przy tej samej wielkości promptu (3271 vs 3237 tokenów): +4,7 pkt [+1,1; +8,4].
+- Najlepsze F1 na sekundę serwera (prompt ciepły): b4500 przy k=1–4 (wygrywa 88% / 87% / 77% losowań), przy k=8 remis
+  (54% vs 45%), przy k=12 b3000 (59%). Kierunek zależności od obłożenia się utrzymuje, granica jest rozmyta.
+- Próg 2000–3000 został wypatrzony na tych samych pytaniach; rozstrzyga część B (`output/explore/held/`, w toku).
+
+## Stan tez i plan szukania metody (2026-12-23)
+
+Stan: pomiar podatku (szybkość) broni się; odwrócenie z obłożeniem broni się; gateway per pytanie upadł; budżet tokenów
+czeka na część B. Mamy pomiar i regułę, nie mamy metody. `ideas/reread-tax.md` (pomiar + reguła), `ideas/read-once.md`
+(kandydat na metodę).
+
+Plan:
+1. Kandydat główny, „przeczytaj raz, myśl na notatkach" (`ideas/read-once.md`): model czyta cały dokument, pisze krótkie
+   notatki, dokument zostaje zwolniony, myślenie idzie na samych notatkach. Łączy prefix cache (którego kompresja pod
+   pytanie nie może użyć) z brakiem podatku przy myśleniu. Test na GPU po części B.
+2. Agent „literatura": czy 1. jest zajęte; czy zajęte jest planowanie kolejki z uwzględnieniem długości kontekstu.
+3. Agent „kolejka": symulacja z prawa kroku. Długi kontekst spowalnia wszystkich sąsiadów w partii; czy gateway, który
+   układa żądania według znanej z góry długości kontekstu, skraca średnie i ogonowe opóźnienie względem FCFS.
+4. Agent „dane": szukanie metody w istniejących wynikach (zgodność odpowiedzi między budżetami jako sygnał, głosowanie
+   między budżetami, co odróżnia pytania, którym wystarcza 5%).
+
+## Sprawdzenie literatury dla trzech pomysłów (2026-12-23, agent, `scratch/explore/lit3/findings.md`)
+
+Istnienie czterech kluczowych prac sprawdziłem sam w API arXiv (tytuły i streszczenia się zgadzają).
+
+- A, „przeczytaj raz, myśl na notatkach": RDZEŃ ZAJĘTY. „Closed-Book Thinking: Cutting the Decoding Cost of Long-Context
+  Reasoning with Notes" (2612.28085, 17.12.2026, sześć dni temu): wywołanie narzędzia zapisuje notatki, silnik ukrywa dokument
+  i pomija jego bloki KV, myślenie idzie na notatkach; ta sama obserwacja wyjściowa, modele myślące, prefix cache bez zmian.
+  Ich słabości: koszt modelowany, nie mierzony zegarem; wtyczka do vLLM; najlepsza trafność wymaga dotrenowania (83,5% bez
+  treningu vs 87,3% zwykły model). Blisko też: CoMem (2605.30842, zysk rośnie ze współbieżnością), METIS (2412.10543, wybór
+  „wszystko w prompt" vs „streść i odpowiedz" według wolnej pamięci GPU), Chain-of-Note, RECOMP, CompAct.
+  Wolne zostaje: pomiar zegarem na żywym serwerze z batchingiem, wersja z dwóch zwykłych żądań bez wtyczki i treningu,
+  reguła zależna od zajętych slotów. To praca następcza, nie nowa metoda.
+- B, kolejka według długości kontekstu: ZAJĘTE. Aladdin (2405.06856) ma nasz wzór na krok (liniowy w wielkość partii x średni
+  kontekst) i używa go jako ograniczenia przy rozmieszczaniu; CascadeInfer (2512.19179) grupuje żądania według długości z
+  powodu kosztu attention; Andes, Medha, PEACE. Wolny tylko wąski wariant na jednym serwerze.
+- C, wynik benchmarkowy: W WIĘKSZOŚCI ZAJĘTE. Mechanizm i jego zależność od wielkości partii są opublikowane (Aladdin, CoMem,
+  SLIM, Tokenomics, Hydragen). Wolne: kompresja promptu mierzona pod współbieżnością (jedyne systematyczne badanie opóźnień,
+  2604.02985, jest przy partii 1), budżet kontekstu jako funkcja zajętych slotów z trafnością na drugiej osi, długi prompt
+  kasujący zysk z kwantyzacji wag jako pomiar.
+- Ograniczenia przeglądu: Semantic Scholar zwracał 429 na większość zapytań; część prac oceniona po streszczeniu.
+
+Decyzja: test notatek na GPU zostaje w kolejce (mierzy dokładnie to, czego Closed-Book nie zmierzył: zegar, zwykły serwer,
+bez treningu), ale nie jest już kandydatem na „naszą metodę". Poprawka do wcześniejszego wpisu: „efekt rośnie z liczbą
+zajętych slotów" nie jest nasz; nasze pozostają trzy punkty z C.
+
+## Kolejka według długości kontekstu: symulacja (2026-12-23, agent, `scratch/explore/sched/findings.md`)
+
+MARTWE jako metoda. Symulator z prawa kroku (odtwarza 15 nagranych przebiegów z błędem −12%…0%), realne kształty żądań
+(długi dokument: 12,6k promptu, 653 wyjścia; krótkie z myśleniem: 131 promptu, 2405 wyjścia), 40 ziaren, ok. 225 tys. przebiegów.
+
+- „Najkrótszy kontekst najpierw" kontra FCFS, średnie opóźnienie: 0% przy obciążeniu ≤0,5; −2% przy 0,8; −7…−10% przy 0,9;
+  −12…−20% przy 0,95. Zysk ≥20% dopiero, gdy czekanie w kolejce to ponad połowa opóźnienia; p95 bywa wtedy gorsze.
+- To zwykłe „najkrótsze zadanie najpierw": po wyzerowaniu kosztu kontekstu zostaje 73% zysku, po usunięciu prefillu 3–15%.
+  Segregacja slotów: 0…+1,9% (gorzej). Klasa długich dokumentów płaci do 2,4x średniego opóźnienia przy 0,9.
+- Sama kompresja do ok. 3000 tokenów daje −25% / −33% / −50% / −66% średniego opóźnienia przy obciążeniu 0,7 / 0,8 / 0,9 / 0,95
+  i bije nawet wyrocznię na pełnych dokumentach; kolejka na wierzchu dodaje 0,0–0,3 pkt.
+- Produkt uboczny: symulator (`scratch/explore/sched/sim.py`) nadaje się do liczenia opóźnień pod ruchem Poissona.
+
+## Szukanie metody w istniejących danych (2026-12-23, agent, `scratch/explore/mine/findings.md`)
+
+Żaden wybór wielkości kontekstu per pytanie nie przechodzi walidacji. Zyski w pkt F1 ponad otoczkę stałych wariantów
+(z budżetami), w nawiasie wynik przy wyborze konfiguracji na połowie pytań i ocenie na drugiej:
+
+- Kaskada zgodności odpowiedzi (b1000 + b2000, inaczej większy): −1,3 (−2,6). MARTWE. Zgodność odróżnia dobre od złych
+  (b3000 i b4500 zgodne w 87%: F1 0,700 vs 0,310), ale nie ma do czego eskalować: na niezgodnych pełny dokument ma 0,393.
+  Niezgodność oznacza pytania, których model nie umie, a nie pytania, którym brakuje kontekstu.
+- Głosowanie po 2–4 budżetach: 0,626–0,657, poniżej najlepszego pojedynczego (0,659). MARTWE.
+- Router przed odpowiedzią (forma pytania, długość dokumentu, retrieval): +6,2 przy k=12 to tożsamość zadania; (−1,4…+3,9),
+  na trzecim zadaniu po treningu na dwóch −3,5…−0,6. MARTWE.
+- Kaskada po cechach myślenia: +1,7 (+0,2…−0,7). MARTWE.
+- „Kompresja poprawia odpowiedź": szum (liczba „poprawionych" pytań to 19–24 na każdym poziomie skrócenia).
+- Wyścig b3000 + b4500 na wolnych slotach, pierwsza skończona wygrywa: +3,0 / +2,5 / +2,0 przy 1 / 2 / 4 pytaniach naraz
+  (+2,3 / +1,6 / +1,4); koszt 0,84x b3000 przy 1 pytaniu, 1,19x przy 4, 1,44–1,66x na pełnym serwerze. MARGINALNE.
+  Moja uwaga: „zwróć pierwszą skończoną próbę" to znana technika (First Finish Search, 2025; do potwierdzenia), więc
+  nowością byłyby co najwyżej różne budżety kontekstu w wyścigu.
+
+Poprawki do moich wcześniejszych wniosków:
+- „Zapas wyroczni 0,703 / 0,759" to głównie maksimum z zaszumionych przebiegów: cztery równie dobre warianty dają 0,706 dla
+  najlepszego z 2, 0,735 z 3 i 0,753 z 4. Zapasu „do wzięcia" przez router w praktyce nie ma.
+- Małe konteksty nie są tanie: b1000 kosztuje 35,9 s vs 30,9 s (b3000) przy k=1 i jest tańsze dopiero przy k=12.
+- Czas serwera siedzi w ogonie, którego żaden kontekst nie naprawia: na b3000 94 pytania z myśleniem ponad 700 tokenów
+  zabierają 67% / 61% / 53% czasu (k = 1 / 4 / 12) i mają F1 0,43 (b4500: 0,44, pełny: 0,48).
+- Opis: pytania „A czy B" i tak/nie (52 z 300) nic nie tracą przy b1000; daty i liczby tracą 28,6 pkt, łańcuchy dwóch
+  relacji 23,9 pkt.
+
+Stan po trzech agentach: wolnej metody nie znaleziono. Zostaje praca pomiarowa (trzy wolne pomiary + reguła budżetu) albo
+zmiana obszaru poszukiwań.
+
+## Mapa: co sprawdzone, co nie (stan na 2026-12-23 wieczór)
+
+Sprawdzone i odrzucone (M = martwe w danych, Z = zajęte w literaturze, S = słabe / na granicy szumu):
+
+| obszar | pomysł | wynik |
+|---|---|---|
+| mały model + duży | zwiad małym modelem, ogon myślenia dużemu (tail handoff) | M |
+| cache | cache szablonów / analogii strukturalnej | M |
+| cache | pin-and-focus | S |
+| cache | progresywny cache, cache jako dowód do przerwania myślenia | M / S (ok. 25% szans na nowość) |
+| cache | szum etykiet w benchmarku vCache | Z częściowo |
+| myślenie | strażnik pętli (n-gram, gzip) | M |
+| myślenie | sonda bez myślenia jako router | M |
+| myślenie | arbitraż między tanimi kandydatami | M |
+| myślenie | okno kontekstu (context shift) w trakcie myślenia | M |
+| myślenie | wczesne wyjście „dwie sondy zgodne" | Z (Dynasor) |
+| myślenie | przerwanie według kosztu, harmonogram z prawa kosztu | M / Z |
+| myślenie | przewidywanie odwróceń z szumu batcha | M |
+| serwer | kwantyzacja KV dla szybkości | M (brak przyspieszenia w llama.cpp) |
+| serwer | sąsiedztwo slotów | Z (znany problem silnika, `--kv-unified`) |
+| serwer | konfigurator (precyzja x obciążenie x wyjście) | nie na artykuł |
+| serwer | kolejka według długości kontekstu | Z + M |
+| kontekst | podatek od czytania promptu jako zjawisko | Z w większości |
+| kontekst | dobór skrócenia do pytania: werdykt modelu, pewność, retrieval, frazy w myśleniu, drabinki | M |
+| kontekst | kaskada zgodności, głosowanie między budżetami, router po cechach pytania | M |
+| kontekst | notatki zamiast dokumentu | Z (Closed-Book Thinking, 17.12.2026) |
+| kontekst | wyścig dwóch budżetów na wolnych slotach | S, a sam wyścig znany |
+
+Potwierdzone i wolne (pomiary, nie metoda): kompresja promptu pod współbieżnością (odwrócenie 0,88x → 1,92x), budżet tokenów
+zamiast procentów i jego zależność od obłożenia (czeka na część B), długi prompt kasujący zysk z kwantyzacji wag.
+
+Nie sprawdzone:
+- termin myślenia zależny od długości kolejki (ogon: 1/3 pytań zjada 53–67% czasu serwera przy F1 0,43); dotąd liczyliśmy
+  tylko koszt jednego żądania przy pełnym serwerze, nie opóźnienia w kolejce;
+- zamknięcie luki „Closed-Book" bez treningu (u nich 83,5% vs 87,3%) na zwykłym serwerze; test notatek stoi w kolejce GPU;
+- wolne sloty jako budżet na spekulację (koszt krańcowy strumienia 0,32 ms przy 36 ms kroku): szkice n-gramowe z dokumentu,
+  równoległe hipotezy; ruch wieloturowy i agentowy (wspólny prompt systemowy, narzędzia); dekodowanie spekulacyjne pod
+  obciążeniem; energia; inne modele i sprzęt;
+- szerokie przeszukanie literatury z 2026 r. pod kątem luk, które autorzy sami przyznają.
+
+Wnioski o sposobie szukania: (1) pomysły „z pierwszych zasad" trafiają na prace sprzed tygodni, więc literatura idzie przed
+GPU; (2) różnice poniżej ok. 3 pkt F1 przy 300 pytaniach to szum; każdą konfigurację wybieramy na połowie pytań i oceniamy
+na drugiej; (3) „wyrocznia" z kilku przebiegów zawyża zapas (maksimum z szumu); (4) nowe pytania trzymamy do potwierdzeń.
+
+## Runda 3: plan (2026-12-23)
+
+Każdy agent sam próbuje zabić swój pomysł literaturą, zanim go odda; bez GPU; wynik w `scratch/explore/<nazwa>/findings.md`.
+1. `r3-closedbook`: pełna lektura „Closed-Book Thinking", CoMem, METIS; co przyznają jako słabość; mechanizm bez treningu
+   i bez wtyczki, który zamyka lukę trafności; projekt testu na naszym serwerze.
+2. `r3-deadline`: termin myślenia zależny od kolejki. Literatura (Dynasor, RAPS, 2606.30852, budżety myślenia pod SLO) +
+   symulacja: opóźnienia z `scratch/explore/sched/sim.py`, trafność z sond wymuszonej odpowiedzi
+   (`output/explore/trajectory/*/probe.jsonl`) i z siatki LongBench.
+3. `r3-idle`: wolne sloty na sprzęcie ograniczonym przepustowością pamięci jako budżet na spekulację; literatura
+   (SmartSpec, First Finish Search, prompt lookup decoding, sleep-time compute) + szacunek z prawa kroku.
+4. `r3-gaps`: szerokie sito po pracach z ostatnich 6 miesięcy o serwowaniu LLM i wydajnym rozumowaniu: luki przyznane przez
+   autorów, do zamknięcia bez treningu, na llama.cpp, z naszymi danymi; 5 kandydatów ze sprawdzoną nowością.
+Potem: wspólna lista, test offline na danych, dopiero wtedy GPU. Twardy limit: ta runda i jeszcze jedna.
+
+## Runda 3, agent `r3-closedbook` (2026-12-23, `scratch/explore/r3-closedbook/findings.md`)
+
+Czystej nowej metody w tym zakresie nie ma; trzy kandydaty, najlepszy ok. 15% szans na „nowe i potwierdzone".
+
+- Wersja z dwóch zwykłych żądań (nasze `self-*` w kolejce GPU) była już mierzona przez tę samą grupę (LookAway, 2611.24259,
+  dodatek G) i przegrywa o 3,5–4,8 pkt z ukrywaniem w silniku: KV pytania i notatek policzone „z dokumentem w polu widzenia"
+  niesie informację. Spodziewać się straty F1 w `self-*`; trzymać je jako baseline.
+- Nasze ślady tłumaczą lukę zero-shot: myślenie nie „zbiera, potem rozumuje". Ostatni nowy fakt z dokumentu wchodzi w 76%
+  śladu (mediana), tylko 27% [24; 31] tokenów myślenia jest po nim; 90 z 300 śladów ciągnie 3+ nowe fakty po tokenie 300
+  i trzyma 65% wszystkich tokenów myślenia przy F1 0,45.
+- Ślad dowodowy jest mały: myślenie cytuje 4 zdania dokumentu (mediana; 14 w p90) z ok. 550; z sąsiadami to 254 tokeny
+  (mediana), 986 (p90). Złota odpowiedź pada w myśleniu w tokenie 149 (mediana).
+- Małe konteksty tracą dowody, nie rozumowanie: gdy odpowiedź pada w myśleniu, F1 to 0,74–0,80 przy każdej wielkości kontekstu.
+- Zwykły llama-server ma opcję `n_cache_reuse` (`--cache-reuse`): wycina środek kontekstu i zachowuje KV ogona bez
+  przeliczania, czyli operację, do której Closed-Book potrzebuje wtyczki. Przeczytane w źródle upstream, NIE sprawdzone na
+  b12444 ani z `--kv-unified` (uwaga: odmawia, gdy slot dzieli komórki KV z innym).
+- Closed-Book, przeczytane w całości: notatki zero-shot mają medianę 18 słów i pokrywają 35% dowodów w pytaniach wieloźródłowych;
+  cztery piąte ich pozostałego kosztu to pisanie notatek przy pełnym dokumencie; opłaca się dopiero, gdy odczyty KV to ponad
+  32% czasu dekodowania (u nas 18% / 45% / 70% przy 1 / 4 / 12 slotach).
+
+Kandydaty:
+1. „Zawężona książka": model bez myślenia pisze ok. 20 tokenów wskaźników do potrzebnych zdań, gateway kopiuje te zdania
+   dosłownie z sąsiadami, myślenie idzie tylko na nich; druga runda wskaźników na drugi skok. Szacunek: 0,43x pełnego przy
+   12 slotach, 0,64x przy 4, 0,89x przy 1 (dokument w cache). Ryzyko: wskazywanie bez myślenia na 2WikiMQA / MuSiQue
+   (odpowiednik w LookAway tracił 4–7 pkt). Nowość ok. 40%, potwierdzenie ok. 35%.
+2. Closed-Book na zwykłym serwerze przez `n_cache_reuse`, z zegarem i regułą obciążenia: metoda cudza, pomiar nasz (ok. 10%).
+3. Dopytania do dokumentu w cache na drugi skok: tylko argument kosztowy (ok. 5%).
+Zabite: powrót do otwartej książki, ucięcie dokumentu w stałym punkcie, notatki z myśleniem, zamknięcie książki na budżecie 3000,
+decyzja per pytanie. Koszt zimny: wszystko, co czyta cały dokument, przegrywa z budżetem 3000, dopóki dokument nie jest
+pytany 2–3 razy.
+Uwaga do oceniania: F1 karze rozwlekłe odpowiedzi (złoto „no", odpowiedź „No. Duke Energy is…" = 0,08).
+
+## Runda 3, agent `r3-idle` (2026-12-23, `scratch/explore/r3-idle/findings.md`)
+
+Żaden kierunek nie ma jednocześnie wolnej niszy i zysku ponad szum. Wszystko opublikowane, zwykle już z regulatorem obciążenia.
+
+- llama-server b12444 (przeczytane w źródłach wydania, nie uruchamiane): szkice n-gramowe są wbudowane (`--spec-type ngram-*`);
+  pola spekulacji per żądanie są wykompilowane (`#if 0`), więc gateway nie zmieni długości szkicu; `n_cmpl` daje n odpowiedzi
+  na jeden prompt po jednym wczytaniu, ale każde dziecko i tak czyta wspólne komórki co krok (brak efektu Hydragen);
+  `--cache-idle-slots` domyślnie czyści bezczynne sloty; `--spec-synth-len` pozwala zmierzyć koszt tokenu szkicu bez draftera.
+- Interpretacja prawa kroku: człon kontekstu to jeden odczyt KV każdej sekwencji na krok (147 KB/token przy ok. 240 GB/s =
+  0,61 ms na 1000 tokenów; dopasowane 0,619). „Głębokość" (więcej tokenów tej samej sekwencji w kroku) jest tania, „szerokość"
+  (kolejna sekwencja z długim kontekstem) nie. Wniosek z kodu i prędkości prefillu, nie z pomiaru.
+- Spekulacja pod obciążeniem i kontekstem: jako metoda zajęte (TurboSpec/SmartSpec 2406.14066, Nightjar 2512.22420, MagicDec
+  2408.11049, Hybrid Spark 2611.05611, STAND 2506.04708). Model z 8 nagranych przebiegów (błąd ≤9%) przewiduje dla draftera
+  0.6B, 4 tokeny szkicu, przy 1 / 4 / 12 slotach: krótki kontekst 2,41 / 2,11 / 1,67x; budżet 3000: 2,25 / 1,77 / 1,33x; pełny
+  dokument 1,88 / 1,34 / 1,07x. Reguła długości szkicu od obciążenia dodaje najwyżej 0,08x. Idealny lookup n-gramowy na
+  śladach LongBench: 1,59 tokena na krok, 37% myślenia to kopia (górna granica; realny `ngram-simple` na GSM8K dał 1,01x).
+  Możliwy trzeci wiersz „długi prompt kasuje zysk X": spekulacja z drafterem (ok. 55% szans na czysty pomiar, 2 h GPU).
+- Wyścig ziaren przez `n_cmpl`: zajęte (First Finish Search 2505.18149, short-m@k 2505.17813, SART 2505.13326). Na naszych
+  danych: pierwszy z 2 daje +0,6 pkt (GSM-Sym) i +2,3 pkt (MMLU-Pro), głównie dzięki uniknięciu limitu 8192; długości myślenia
+  dwóch ziaren korelują 0,88–0,90, więc oszczędność to 11% kroków; czas serwera 0,91–0,94x przy 1 pytaniu, strata od ok. 4.
+- Zabite: lookup jako metoda, głosowanie (+0,5…+1,0 pkt za 1,24–1,49x czasu), map-reduce na wolnych slotach (METIS), praca
+  z wyprzedzeniem (sleep-time compute), szkic z tego samego modelu na skróconym kontekście (RAPID 2502.20330).
+
+## Runda 3, agent `r3-gaps` (2026-12-23, `scratch/explore/r3-gaps/findings.md`)
+
+Szerokie sito: 74 zapytania do arXiv, 1724 unikalne prace od 2026-03-01, 50 PDF-ów z przeczytanymi ograniczeniami, tabela 46 luk.
+Wniosek: wolnej metody typu gateway bez treningu nie ma; każdy mechanizm ma właściciela na poziomie silnika, zwykle z ostatnich
+3–6 miesięcy. Otwarte zostają pomiary na niezmienionym silniku, pod współbieżnością, z modelem myślącym.
+
+Dwa kandydaty na tani test:
+1. „Ciepły budżet": KV dokumentu zapisane raz do pliku slotu; per pytanie przywrócenie (0,16 s) i wysłanie tylko wybranych
+   3000–4500 tokenów dokumentu + pytania; z `--cache-reuse` serwer zachowuje KV tych fragmentów i wyrzuca resztę, więc nic nie
+   jest czytane ponownie, a myślenie idzie na krótkim kontekście. Koszt z prawa kroku (s serwera na pytanie, k = 1 / 4 / 12):
+   pełny + prefix cache 29,6 / 11,9 / 7,93; budżet 3000 tekstem 29,3 / 10,1 / 6,40; podzbiór KV 3000: 28,3 / 8,79 / 4,47.
+   Najbliżej: Portal (2612.19499, bity widoczności, prymityw w SGLang), Closed-Book, PIC (2611.41720, fragmenty kodowane osobno
+   tracą trafność i wydłużają rozumowanie; u nas fragmenty są kodowane w prawdziwym dokumencie). F1 nieznane offline.
+   Szanse: mechanizm działa na naszym buildzie 75%, F1 w szumie 60%, uznane za nowe 25–30%.
+2. „Hamulec znaczników": po ok. 300 tokenach myślenia ujemny `logit_bias` na słowa nawrotu („wait", „but", „alternatively"…),
+   siła rośnie z obłożeniem. Dane: 94 długie przebiegi trzymają 90% takich słów (39,2 vs 10,8 na 1000 tokenów), AUC 0,72 dla
+   błędnej odpowiedzi. Zajęte w dużej części (NoWait 2506.08343, AlphaOne, CALM, 2606.00206). Szanse ok. 7%.
+
+Wolne pomiary (potwierdzone drugi raz): kompresja pod współbieżnością; budżet w tokenach i jego zależność od obłożenia; długi
+prompt kasujący zysk z kwantyzacji; gdzie idzie czas serwera modelu myślącego na długich dokumentach; brak „Reasoning Shift"
+przy równej trafności (myślenie 622 / 663 / 639 tokenów dla 4,8k / 6,4k / 12,6k promptu); pierwszy zegar dla rodziny
+„ukryj dokument" na niezmienionym silniku.
+
+Dla innych wątków: ślady pełnego dokumentu nazywają średnio 3,0 pasaże (44% dokumentu); do tokenu 150 / 300 / 500 nazwane
+jest 81% / 94% / 98% końcowego zbioru; złota odpowiedź leży w nazwanych pasażach w 94,8% pytań (BM25 przy tych samych tokenach
+84,3%). Niesprawdzone: czy dzieci `n_cmpl` dzielą odczyt wspólnych komórek (r3-idle twierdzi z kodu, że nie).
+
+## Część B i notatki: wyniki (policzone 2026-12-24, opisane 2026-12-25)
+
+Część B, 300 NOWYCH pytań (`output/explore/held/`, myślenie, 12 workerów):
+
+| wariant | tokeny promptu | F1 | zmiana vs pełny [95% CI] | myślenie | czas ściany |
+|---|---|---|---|---|---|
+| pełny | 12 252 | 0,596 | — | 627 | 5269 s |
+| 50% | 6201 | 0,616 | +2,0 [−1,0; +4,9] | 740 | 3189 s |
+| 25% | 3170 | 0,587 | −0,9 [−5,0; +3,2] | 907 | 2466 s |
+| 10% | 1313 | 0,464 | −13,2 [−18,2; −8,0] | 1007 | 2021 s |
+| b3000 | 3282 | 0,596 | −0,0 [−3,7; +3,6] | 764 | 2154 s |
+| b2000 | 2241 | 0,583 | −1,3 [−5,0; +2,2] | 859 | 2037 s |
+
+- POTWIERDZONE: budżet 3000 tokenów trzyma F1 pełnego dokumentu na nowych pytaniach przy 2,45x krótszym czasie ściany.
+- NIE potwierdzone w tej sile: przewaga budżetu nad procentem. b3000 vs 25%: +0,9 pkt (na pytaniach siatki +4,7); próg
+  „2000 już traci" też słabszy (−1,3 zamiast −4,9). Mocne skrócenie (10%) traci wyraźnie na obu zbiorach.
+- Skracanie znów wydłuża myślenie (627 → 764 → 907 → 1007).
+
+Notatki na zwykłym serwerze, dwa zwykłe żądania, 300 pytań siatki (`output/explore/reread/self*-w*/think/`):
+
+| wariant | F1 | zmiana vs pełny [95% CI] | tokeny notatek | kontekst fazy 2 | myślenie fazy 2 | czas ściany (zimny) | s serwera / pytanie, dokument w cache, k = 1 / 4 / 12 |
+|---|---|---|---|---|---|---|---|
+| pełny | 0,642 | — | — | 12 598 | 639 | 5556 s | 29,6 / 11,9 / 7,9 |
+| b3000 | 0,659 | +1,7 [−1,9; +5,4] | — | 3271 | 709 | 2122 s | 29,3 / 10,1 / 6,4 |
+| notatki 150 słów, bez myślenia | 0,634 | −0,8 [−4,1; +2,6] | 142 | 194 | 320 | 3203 s | 18,6 / 5,8 / 3,0 |
+| notatki 150 słów, z myśleniem | 0,659 | +1,7 [−1,2; +4,7] | 627 (492 myślenia) | 437 | 304 | 5928 s | 40,4 / 14,8 / 9,2 |
+| notatki 300 słów, bez myślenia | 0,629 | −1,3 [−5,2; +2,6] | 202 | 254 | 362 | 3633 s | 22,9 / 7,3 / 3,9 |
+
+- Notatki bez myślenia nie tracą istotnie F1 (przedział obejmuje jednak także −4 pkt, czyli stratę raportowaną przez
+  Closed-Book / LookAway), a myślenie na notatkach jest o połowę krótsze (320 vs 639). Dzięki temu wariant jest tańszy od
+  pełnego dokumentu nawet przy 1 slocie (18,6 vs 29,6 s), nie tylko pod obciążeniem.
+- Notatki z myśleniem: najlepsze F1 (MuSiQue 0,576 vs 0,481), ale faza 1 płaci pełny podatek: drożej niż pełny dokument.
+- Na zimno (każdy dokument nowy) przy 12 workerach wygrywa b3000 (2122 s vs 3203 s).
+
+## Prymityw „podzbiór KV" na niezmienionym serwerze: DZIAŁA (2026-12-25)
+
+`scratch/explore/kvsubset/check.py` na osobnym serwerze testowym (Qwen3-0.6B, b12444, `--kv-unified`, `--cache-ram 0`):
+- żądanie z `n_cache_reuse: 16` i promptem złożonym z dokładnych ciągów tokenów wybranych fragmentów: 1 token do
+  przeliczenia zamiast 754 (bez `n_cache_reuse`: 754); działa też po `save` / `restore` slotu (0,05–0,36 s) i gdy drugi
+  slot trzyma ten sam dokument; flaga serwera `--cache-reuse` nie jest potrzebna.
+- pułapka: dopasowanie idzie tylko do przodu i tylko dla ciągów ≥ `n_cache_reuse`; jeden krótszy zachowany fragment blokuje
+  wszystko po nim (w pierwszej próbie część żądań przeliczała cały podzbiór). Naprawa: krótkie ciągi są pomijane.
+- domyślny `--cache-ram` (pamięć promptów w RAM hosta) potrafi sam przywrócić stary stan slotu; w teście wyłączony.
+- anegdota (1 pytanie, model 0.6B): podzbiór KV odpowiedział poprawnie tam, gdzie ten sam podzbiór jako tekst i pełny
+  dokument się myliły; KV pytania i fragmentów było liczone „z całym dokumentem w polu widzenia".
+
+Test na 8B (tmux `kv`, `logs/kvsubset.sh`, narzędzie `cmd/research/kvsubset`): jedno czytanie dokumentu, zapis slotu, dla
+budżetów 3000 / 2000 / 1000 / 0 przywrócenie i myślenie na podzbiorze KV. Te same fragmenty co `embedding-bN`, więc różnica
+względem wariantów tekstowych to czysty efekt KV policzonego w pełnym dokumencie. Wyniki: `output/explore/reread/kv-bN/`.
+
+## Runda 3, agent `r3-deadline` (2026-12-25, `scratch/explore/r3-deadline/findings.md`)
+
+MARTWE jako nowa metoda (ok. 5%). Termin myślenia zależny od obciążenia jest opublikowany: LASER (2606.31580, próg wyjścia
+i budżet jako funkcja liczby aktywnych żądań), CALM-MAS (APSys 2026, prawdziwy vLLM, tnie budżet nowo przyjętych żądań),
+Weir (2612.28028), teoria: Hopp i in. 2007. Niepublikowane: cięcie żądań już biegnących i test przy równej trafności
+względem najlepszego stałego budżetu. Ten test zrobiony offline (ok. 0,8 mln przebiegów symulacji, wybór na połowie
+problemów, ocena na drugiej) i jest NEGATYWNY:
+
+- Stała polityka sama usuwa kolejkę: wczesne wyjście trzyma 57 s przy obciążeniu 0,95 (bez terminu 360 s) przy trafności
+  0,828 vs 0,835; czekanie to 0% opóźnienia do obciążenia 1,1. Nie ma czego skracać regułą kolejkową.
+- Ruch równomierny (Poisson): mediana stosunku opóźnień 0,99–1,22 względem najlepszej stałej polityki, czyli brak zysku.
+- Ruch z falami: zysk głównie w p95 (mediana −13% do −24%), tylko tam, gdzie stała polityka ma jeszcze kolejkę.
+- Cięcie biegnących żądań przegrywa z przełączaniem przy przyjęciu (0 wygranych, 19 przegranych na 31 przy Poissonie).
+- Próg nie wynika z prawa kroku: dostrojone progi rozrzucone od 4 do 48.
+- Wynik uboczny (pomiar, nie metoda): LASER raportuje 17–38% przy Poissonie względem stałych progów; z najlepszym stałym
+  budżetem jako punktem odniesienia wychodzi 0% przy Poissonie i 4–27% przy falach.
+- Warte 30 min GPU niezależnie od pomysłu: wymuszona odpowiedź na LongBench (kontekst 3000) po 350 / 500 / 700 tokenach
+  myślenia; dolna granica mówi −2,1…−2,8 pkt za 4–8x mniejsze opóźnienie blisko nasycenia.
+
+Podsumowanie rundy 3: cztery obszary, zero wolnych metod z samych pomysłów; jedyny trop z potwierdzonym mechanizmem na
+naszym silniku to „ciepły budżet" (podzbiór KV), w teście na 8B.
+
+## „Ciepły budżet" (podzbiór KV) na 8B: ODRZUCONY jako metoda (2026-12-25)
+
+Test: te same 300 pytań, 12 workerów, myślenie; dokument czytany raz, potem dla każdego budżetu przywrócenie slotu i
+myślenie na podzbiorze KV (`n_cache_reuse`). Fragmenty te same co w wariantach tekstowych `embedding-bN`.
+Analiza: `scratch/explore/kvsubset/result.py`. Czas całości 2 h 56 min.
+
+| budżet | KV | ten sam tekst | KV − tekst (95% CI) | KV − pełny dokument | myślenie KV / tekst |
+|---|---|---|---|---|---|
+| 3000 | 0,618 | 0,659 | −4,1 [−7,9; −0,4] | −2,4 [−6,4; +1,7] | 811 / 709 |
+| 2000 | 0,576 | 0,593 | −1,7 [−5,3; +1,8] | −6,6 [−10,5; −2,6] | 863 / 792 |
+| 1000 | 0,523 | 0,530 | −0,7 [−4,4; +3,0] | −11,9 [−16,2; −7,4] | 935 / 885 |
+| 0 (samo pytanie) | 0,252 | – | – | −39,0 | 1196 / – |
+
+Reguła ustalona przed testem: sukces, jeśli przy 1000 lub 2000 tokenów KV jest w granicy 3 pkt od pełnego dokumentu
+(0,642) i ponad 3 pkt nad tekstem. Wynik: ani jedno, ani drugie.
+
+- KV policzone „z całym dokumentem w polu widzenia" NIE niesie dodatkowej wiedzy: przy 1000 i 2000 wynik jak dla tekstu,
+  przy 3000 nawet trochę gorzej (granica szumu) i model myśli o ok. 100 tokenów dłużej. Anegdota z modelu 0.6B
+  (1 pytanie) się nie powtórzyła.
+- Budżet 0: z samego KV pytania zostaje 0,252, czyli komórki pytania nie „pamiętają" dokumentu.
+- Mechanizm działa technicznie: mediana 1 token przeliczony zamiast 1100–3300; ale 17–23 żądań na 300 przeliczyło ponad
+  100 tokenów. Po odrzuceniu tych żądań wynik ten sam (−3,7 / −1,4 / −0,2).
+- Co zostaje: oszczędność samego czytania podzbioru, 1,69 s → 0,46 s na pytanie przy budżecie 3000, przy ok. 70 s
+  generowania. Koszt: zapis slotu 2,4 s, przywrócenie 0,9 s. Czyli zysk znika, chyba że do jednego dokumentu pada wiele
+  pytań, a i wtedy to ok. 1 s na pytanie.
+- Czasu całkowitego nie porównuję z wariantami tekstowymi: w tym teście inne sloty czytały w tle pełne dokumenty.
+
+Wniosek: to nie jest metoda. Jedyny trop rundy 3 z działającym mechanizmem nie daje zysku w trafności, a zysk w czasie
+jest pomijalny. Zgodnie z limitem z planu rundy 3 kończę szukanie metody w obszarze „długi dokument + myślenie".
+
+## Stan po trzech rundach (2026-12-25)
+
+Potwierdzone i wolne (materiał na pracę pomiarową, nie metodę):
+1. Prawo kroku: `krok_ms = 36,2 + 0,32·k + 0,619·k·C`, błąd 1,1%; pamięć podręczna prefiksu usuwa tylko czytanie.
+2. Reguła ok. 3000 tokenów dla modelu myślącego, potwierdzona na 300 nowych pytaniach (0,596 vs 0,596), z zyskiem
+   zależnym od liczby zajętych slotów (1,05x / 1,39x / 1,88x przy 1 / 4 / 12).
+3. Negatywne wyniki z wyborem na połowie i oceną na drugiej: dobór skrótu do pytania, kolejka według kontekstu, termin
+   myślenia zależny od obciążenia, notatki (jak budżet, drożej na zimno), podzbiór KV (jak tekst).
+
+Sprawdzone pomysły na metodę: 22, żaden nie przeszedł. Nieruszone obszary: pamięć podręczna odpowiedzi dla modeli
+myślących, spekulacja pod obciążeniem, „długi prompt kasuje zysk z kwantyzacji wag" (oba ostatnie to pomiary).

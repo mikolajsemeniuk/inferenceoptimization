@@ -1,0 +1,69 @@
+== can the no-thinking answer's confidence tell when thinking is unnecessary? ==
+   target A: no-thinking answer is right (F1 >= 0.5); target B: thinking on the same context would not beat it by more than 0.1
+  ratio 0.1  no-think F1 0.486, think F1 0.552, thinking unnecessary on 84% | AUC mean logprob: A 0.72 B 0.58  min logprob: A 0.74 B 0.59  first logprob: A 0.70 B 0.60  P(sufficient): A 0.65 B 0.61
+  ratio 0.25 no-think F1 0.496, think F1 0.612, thinking unnecessary on 77% | AUC mean logprob: A 0.71 B 0.63  min logprob: A 0.72 B 0.64  first logprob: A 0.71 B 0.64  P(sufficient): A 0.65 B 0.57
+  ratio 0.5  no-think F1 0.502, think F1 0.648, thinking unnecessary on 73% | AUC mean logprob: A 0.70 B 0.57  min logprob: A 0.70 B 0.58  first logprob: A 0.66 B 0.61  P(sufficient): A 0.68 B 0.65
+  ratio 1    no-think F1 0.502, think F1 0.642, thinking unnecessary on 74% | AUC mean logprob: A 0.68 B 0.54  min logprob: A 0.68 B 0.54  first logprob: A 0.63 B 0.56  P(sufficient): A 0.67 B 0.63
+
+### think only in the middle, same context for both modes (clean simulation)  (352 configurations)
+  k=1:
+    gate r=0.5 first logprob accept top 30% cap 450            cost  14.15s F1 0.599  gain  +3.1 [ -1.2, +5.3]
+    gate r=0.5 first logprob accept top 10% cap 450            cost  15.91s F1 0.604  gain  +2.6 [ -1.3, +5.0]
+    gate r=0.5 first logprob accept top 20% cap 450            cost  15.37s F1 0.599  gain  +2.4 [ -1.7, +4.5]
+    gate r=0.5 first logprob accept top 40% cap 450            cost  12.89s F1 0.585  gain  +2.4 [ -1.4, +4.7]
+    gate r=0.5 mean logprob accept top 10% cap 450             cost  16.83s F1 0.607  gain  +2.4 [ -1.6, +4.7]
+    split-half (choose on half, score on other, 20 evaluations):  +0.1 pts (min  -3.9, max  +3.2); most chosen: gate r=0.5 first logprob accept top 30% cap 450 x5
+  k=4:
+    gate r=0.25 min logprob accept top 60% cap 450             cost   4.81s F1 0.550  gain  +1.9 [ -2.2, +3.9]
+    gate r=0.25 mean logprob accept top 60% cap 450            cost   4.83s F1 0.548  gain  +1.6 [ -2.2, +3.6]
+    gate r=0.25 first logprob accept top 70% cap 450           cost   4.43s F1 0.540  gain  +1.6 [ -2.2, +3.7]
+    gate r=0.25 first logprob accept top 50% cap 450           cost   5.24s F1 0.555  gain  +1.6 [ -2.3, +3.6]
+    gate r=0.25 min logprob accept top 60% cap 800             cost   5.54s F1 0.561  gain  +1.5 [ -2.7, +3.7]
+    split-half (choose on half, score on other, 20 evaluations):  -1.1 pts (min  -4.5, max  +3.6); most chosen: gate r=0.25 first logprob accept top 20% cap 450 x4
+  k=12:
+    gate r=0.1 first logprob accept top 60% cap 450            cost   3.16s F1 0.508  gain  +0.3 [ -1.8, +2.3]
+    gate r=0.25 first logprob accept top 20% cap 450           cost   5.27s F1 0.573  gain  +0.1 [ -3.4, +3.3]
+    gate r=0.25 min logprob accept top 60% cap 450             cost   4.56s F1 0.550  gain  +0.0 [ -3.7, +3.1]
+    gate r=0.1 first logprob accept top 60% cap 800            cost   3.54s F1 0.517  gain  +0.0 [ -2.5, +2.3]
+    gate r=0.25 first logprob accept top 30% cap 450           cost   5.10s F1 0.567  gain  -0.1 [ -3.3, +3.1]
+    split-half (choose on half, score on other, 20 evaluations):  -2.5 pts (min  -4.6, max  +0.6); most chosen: gate r=0.25 first logprob accept top 20% cap 450 x4
+
+###   ... gate only, no cap  (84 configurations)
+  k=1:
+    gate r=0.5 first logprob accept top 50% cap None           cost  19.76s F1 0.596  gain  -0.4 [ -5.0, +2.1]
+    gate r=0.5 first logprob accept top 40% cap None           cost  22.51s F1 0.609  gain  -0.7 [ -5.2, +1.7]
+    gate r=0.5 first logprob accept top 60% cap None           cost  16.99s F1 0.576  gain  -0.8 [ -5.4, +1.4]
+    split-half (choose on half, score on other, 20 evaluations):  -3.8 pts (min  -6.6, max  -0.1); most chosen: gate r=0.5 first logprob accept top 40% cap None x4
+  k=4:
+    gate r=0.25 first logprob accept top 70% cap None          cost   6.82s F1 0.553  gain  -1.6 [ -6.1, +1.4]
+    gate r=0.5 min logprob accept top 10% cap None             cost  13.48s F1 0.641  gain  -1.8 [ -5.4, -0.1]
+    gate r=0.25 min logprob accept top 60% cap None            cost   7.66s F1 0.566  gain  -1.9 [ -6.5, +1.3]
+    split-half (choose on half, score on other, 20 evaluations):  -4.4 pts (min  -8.8, max  -0.3); most chosen: gate r=0.25 first logprob accept top 70% cap None x4
+  k=12:
+    gate r=0.5 min logprob accept top 10% cap None             cost  10.88s F1 0.641  gain  -1.8 [ -5.4, -0.2]
+    gate r=0.5 mean logprob accept top 10% cap None            cost  10.86s F1 0.641  gain  -1.9 [ -5.5, -0.3]
+    gate r=0.1 first logprob accept top 60% cap None           cost   4.56s F1 0.530  gain  -2.0 [ -5.4, +0.9]
+    split-half (choose on half, score on other, 20 evaluations):  -4.9 pts (min  -8.9, max  -0.6); most chosen: gate r=0.1 first logprob accept top 60% cap None x5
+
+### gate on a ratio context, thinking on a budget arm, prefill paid twice (PROXY, conservative on cost)  (126 configurations)
+  k=1:
+    gate r=0.25 min logprob top 40% -> think b3000 cap 600     cost  13.80s F1 0.606  gain  +4.0 [ +0.1, +6.0]
+    gate r=0.25 mean logprob top 40% -> think b3000 cap 600    cost  13.85s F1 0.606  gain  +4.0 [ +0.0, +5.9]
+    gate r=0.25 mean logprob top 50% -> think b3000 cap 600    cost  12.02s F1 0.595  gain  +3.9 [ +0.3, +6.0]
+    gate r=0.1 min logprob top 30% -> think b3000 cap 600      cost  14.81s F1 0.611  gain  +3.9 [ -0.1, +6.1]
+    gate r=0.1 mean logprob top 30% -> think b3000 cap 600     cost  14.81s F1 0.611  gain  +3.9 [ -0.1, +6.1]
+    split-half (choose on half, score on other, 20 evaluations):  +1.8 pts (min  -1.0, max  +4.5); most chosen: gate r=0.5 min logprob top 20% -> think b4500 cap 600 x2
+  k=4:
+    gate r=0.1 min logprob top 30% -> think b3000 cap 600      cost   6.76s F1 0.611  gain  +4.3 [ +1.0, +6.3]
+    gate r=0.1 mean logprob top 30% -> think b3000 cap 600     cost   6.76s F1 0.611  gain  +4.3 [ +1.0, +6.3]
+    gate r=0.1 min logprob top 20% -> think b3000 cap 600      cost   7.34s F1 0.617  gain  +3.8 [ +0.4, +5.8]
+    gate r=0.1 min logprob top 40% -> think b3000 cap 600      cost   6.14s F1 0.594  gain  +3.8 [ +0.4, +5.8]
+    gate r=0.1 mean logprob top 40% -> think b3000 cap 600     cost   6.16s F1 0.594  gain  +3.7 [ +0.4, +5.8]
+    split-half (choose on half, score on other, 20 evaluations):  +1.9 pts (min  -1.5, max  +3.8); most chosen: gate r=0.25 mean logprob top 60% -> think b3000 cap 600 x3
+  k=12:
+    gate r=0.1 min logprob top 30% -> think b3000 cap 600      cost   5.66s F1 0.611  gain  +2.6 [ -0.5, +5.2]
+    gate r=0.1 mean logprob top 30% -> think b3000 cap 600     cost   5.66s F1 0.611  gain  +2.6 [ -0.5, +5.2]
+    gate r=0.1 min logprob top 50% -> think b3000 cap 600      cost   4.75s F1 0.581  gain  +2.5 [ -0.1, +4.9]
+    gate r=0.1 mean logprob top 50% -> think b3000 cap 600     cost   4.76s F1 0.580  gain  +2.4 [ -0.3, +4.9]
+    gate r=0.1 min logprob top 60% -> think b3000 cap 600      cost   4.31s F1 0.565  gain  +2.3 [ -0.2, +4.6]
+    split-half (choose on half, score on other, 20 evaluations):  +0.5 pts (min  -4.4, max  +3.5); most chosen: gate r=0.1 min logprob top 70% -> think b3000 cap None x7

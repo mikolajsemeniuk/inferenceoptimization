@@ -1,0 +1,54 @@
+measured means: full prompt 12598, thinking 639, answer 14; b3000 prompt 3271, thinking 709
+
+== document CACHED (prefix already in the slot / restored): server seconds per question; assumptions: notes 150 tokens, pointers 20 tokens, spans 800 tokens, thinking on notes/spans 650
+full document                                  k= 1:  29.1 (1.00x full, 0.94x b3000)  k= 4:  11.3 (1.00x full, 0.99x b3000)  k=12:   7.4 (1.00x full, 0.95x b3000)
+budget 3000 (never cached)                     k= 1:  30.8 (1.06x full, 1.00x b3000)  k= 4:  11.4 (1.01x full, 1.00x b3000)  k=12:   7.8 (1.05x full, 1.00x b3000)
+text notes, two requests (read-once)           k= 1:  31.3 (1.08x full, 1.02x b3000)  k= 4:   9.2 (0.81x full, 0.80x b3000)  k=12:   4.3 (0.59x full, 0.56x b3000)
+text notes, KV shift (stock Closed-Book)       k= 1:  31.4 (1.08x full, 1.02x b3000)  k= 4:   9.3 (0.82x full, 0.81x b3000)  k=12:   4.4 (0.59x full, 0.56x b3000)
+pointer notes, spans re-read                   k= 1:  26.0 (0.89x full, 0.84x b3000)  k= 4:   7.5 (0.66x full, 0.65x b3000)  k=12:   3.5 (0.48x full, 0.46x b3000)
+pointer notes, KV shift (narrowed book)        k= 1:  25.8 (0.89x full, 0.84x b3000)  k= 4:   7.3 (0.64x full, 0.64x b3000)  k=12:   3.2 (0.43x full, 0.41x b3000)
+  + 1.5 look-ups of 40 tokens                  k= 1:  29.2 (1.01x full, 0.95x b3000)  k= 4:   9.3 (0.82x full, 0.81x b3000)  k=12:   5.3 (0.72x full, 0.68x b3000)
+  text notes + open-book fallback on 30%       k= 1:  40.0 (1.38x full, 1.30x b3000)  k= 4:  12.6 (1.11x full, 1.10x b3000)  k=12:   6.6 (0.89x full, 0.84x b3000)
+
+== document COLD (read once per question): server seconds per question; assumptions: notes 150 tokens, pointers 20 tokens, spans 800 tokens, thinking on notes/spans 650
+full document                                  k= 1:  33.7 (1.00x full, 1.10x b3000)  k= 4:  17.1 (1.00x full, 1.49x b3000)  k=12:  15.8 (1.00x full, 2.03x b3000)
+budget 3000 (never cached)                     k= 1:  30.8 (0.91x full, 1.00x b3000)  k= 4:  11.4 (0.67x full, 1.00x b3000)  k=12:   7.8 (0.49x full, 1.00x b3000)
+text notes, two requests (read-once)           k= 1:  35.9 (1.07x full, 1.17x b3000)  k= 4:  14.9 (0.87x full, 1.30x b3000)  k=12:  12.7 (0.81x full, 1.64x b3000)
+text notes, KV shift (stock Closed-Book)       k= 1:  35.8 (1.06x full, 1.16x b3000)  k= 4:  14.8 (0.87x full, 1.29x b3000)  k=12:  12.6 (0.80x full, 1.62x b3000)
+pointer notes, spans re-read                   k= 1:  30.6 (0.91x full, 0.99x b3000)  k= 4:  13.2 (0.77x full, 1.15x b3000)  k=12:  11.9 (0.76x full, 1.54x b3000)
+pointer notes, KV shift (narrowed book)        k= 1:  30.3 (0.90x full, 0.98x b3000)  k= 4:  12.8 (0.75x full, 1.12x b3000)  k=12:  11.4 (0.72x full, 1.46x b3000)
+  + 1.5 look-ups of 40 tokens                  k= 1:  33.9 (1.01x full, 1.10x b3000)  k= 4:  15.0 (0.88x full, 1.31x b3000)  k=12:  13.7 (0.87x full, 1.76x b3000)
+  text notes + open-book fallback on 30%       k= 1:  44.6 (1.32x full, 1.45x b3000)  k= 4:  18.3 (1.07x full, 1.60x b3000)  k=12:  15.0 (0.95x full, 1.92x b3000)
+
+== sensitivity: thinking length on notes/spans (cached, pointer KV shift vs full; text notes two requests vs full)
+thinking  450: k= 1: pointer  18.4, text  23.9, full  29.1  k= 4: pointer   5.2, text   7.2, full  11.3  k=12: pointer   2.3, text   3.6, full   7.4
+thinking  650: k= 1: pointer  25.8, text  31.3, full  29.1  k= 4: pointer   7.3, text   9.2, full  11.3  k=12: pointer   3.2, text   4.3, full   7.4
+thinking  885: k= 1: pointer  34.7, text  40.0, full  29.1  k= 4: pointer   9.7, text  11.5, full  11.3  k=12: pointer   4.2, text   5.3, full   7.4
+thinking 1100: k= 1: pointer  42.8, text  48.0, full  29.1  k= 4: pointer  12.0, text  13.7, full  11.3  k=12: pointer   5.2, text   6.2, full   7.4
+
+== load rule for text notes (cached): smallest k at which closing the book is cheaper than the full document
+notes 100, thinking on notes 450: cheaper from k = 1
+notes 100, thinking on notes 650: cheaper from k = 1
+notes 100, thinking on notes 885: cheaper from k = 4
+notes 150, thinking on notes 450: cheaper from k = 1
+notes 150, thinking on notes 650: cheaper from k = 2
+notes 150, thinking on notes 885: cheaper from k = 8
+notes 300, thinking on notes 450: cheaper from k = 2
+notes 300, thinking on notes 650: cheaper from k = 8
+notes 300, thinking on notes 885: cheaper from k = 12
+
+== questions per document needed for a full-read protocol to beat budget 3000 (cold first read amortised over m questions)
+k= 1 text notes, two requests (read-once)       m > inf
+k= 1 pointer notes, KV shift (narrowed book)    m > 0.9
+k= 1 full document                              m > 2.7
+k= 4 text notes, two requests (read-once)       m > 2.5
+k= 4 pointer notes, KV shift (narrowed book)    m > 1.4
+k= 4 full document                              m > 54.2
+k=12 text notes, two requests (read-once)       m > 2.4
+k=12 pointer notes, KV shift (narrowed book)    m > 1.8
+k=12 full document                              m > 22.3
+
+== open-book fallback, real token distribution: 90 of 300 traces pull 3+ new document facts after token 300; they hold 65% of the thinking tokens
+k= 1: notes 31.3 + fallback 19.1 = 50.4 vs full 29.1 vs b3000 30.8
+k= 4: notes 9.2 + fallback 7.8 = 17.0 vs full 11.3 vs b3000 11.4
+k=12: notes 4.3 + fallback 5.3 = 9.6 vs full 7.4 vs b3000 7.8

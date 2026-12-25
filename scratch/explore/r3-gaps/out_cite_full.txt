@@ -1,0 +1,89 @@
+arm=full n=300
+
+== all n=300
+passages per doc 10.1, doc tokens 11921, thinking tokens 639
+questions whose thinking names >=1 passage: 1.000
+passages named (all thinking): mean 3.00, tokens in them 5554 (median 4059), share of doc 0.443
+  by thinking token 100: named 1.81 passages, 3345 tokens, share of final named set 0.70, >=1 named 0.98
+  by thinking token 150: named 2.14 passages, 4004 tokens, share of final named set 0.81, >=1 named 1.00
+  by thinking token 200: named 2.37 passages, 4439 tokens, share of final named set 0.87, >=1 named 1.00
+  by thinking token 300: named 2.69 passages, 4984 tokens, share of final named set 0.94, >=1 named 1.00
+  by thinking token 500: named 2.90 passages, 5407 tokens, share of final named set 0.98, >=1 named 1.00
+span questions with the gold answer string somewhere in the document: n=268
+  answer string inside named passages (all thinking)     : 0.948 [0.922, 0.974]
+  answer string inside BM25 chunks, same tokens          : 0.843 [0.802, 0.884]
+  answer string inside BM25 whole passages, same tokens  : 0.776 [0.728, 0.828]
+  answer string inside BM25 chunks 1000 tok              : 0.664 [0.608, 0.724]
+  answer string inside BM25 chunks 2000 tok              : 0.780 [0.731, 0.828]
+  answer string inside BM25 chunks 3000 tok              : 0.836 [0.791, 0.881]
+  answer string inside named by token 150                : 0.776 [0.728, 0.825]
+  answer string inside named by token 300                : 0.892 [0.851, 0.925]
+  answer string inside named by token 500                : 0.933 [0.899, 0.959]
+  named minus BM25 chunks at the same tokens: +0.104 [+0.063, +0.146]
+  when the answer was right (n=188): answer in named passages 0.984; when wrong (n=80): 0.863
+
+== longbench-hotpotqa n=100
+passages per doc 8.7, doc tokens 12709, thinking tokens 590
+questions whose thinking names >=1 passage: 1.000
+passages named (all thinking): mean 3.01, tokens in them 6644 (median 6318), share of doc 0.512
+  by thinking token 100: named 1.87 passages, 4435 tokens, share of final named set 0.70, >=1 named 0.97
+  by thinking token 150: named 2.34 passages, 5548 tokens, share of final named set 0.85, >=1 named 0.99
+  by thinking token 200: named 2.51 passages, 5836 tokens, share of final named set 0.90, >=1 named 0.99
+  by thinking token 300: named 2.89 passages, 6465 tokens, share of final named set 0.97, >=1 named 0.99
+  by thinking token 500: named 2.97 passages, 6616 tokens, share of final named set 0.99, >=1 named 1.00
+span questions with the gold answer string somewhere in the document: n=87
+  answer string inside named passages (all thinking)     : 0.966 [0.920, 1.000]
+  answer string inside BM25 chunks, same tokens          : 0.954 [0.908, 0.989]
+  answer string inside BM25 whole passages, same tokens  : 0.885 [0.816, 0.943]
+  answer string inside BM25 chunks 1000 tok              : 0.828 [0.747, 0.897]
+  answer string inside BM25 chunks 2000 tok              : 0.885 [0.816, 0.943]
+  answer string inside BM25 chunks 3000 tok              : 0.908 [0.839, 0.966]
+  answer string inside named by token 150                : 0.885 [0.816, 0.943]
+  answer string inside named by token 300                : 0.943 [0.885, 0.989]
+  answer string inside named by token 500                : 0.966 [0.920, 1.000]
+  named minus BM25 chunks at the same tokens: +0.011 [-0.023, +0.057]
+  when the answer was right (n=66): answer in named passages 0.970; when wrong (n=21): 0.952
+
+== longbench-2wikimqa n=100
+passages per doc 9.9, doc tokens 7141, thinking tokens 475
+questions whose thinking names >=1 passage: 1.000
+passages named (all thinking): mean 2.84, tokens in them 3131 (median 1842), share of doc 0.393
+  by thinking token 100: named 2.17 passages, 2373 tokens, share of final named set 0.83, >=1 named 1.00
+  by thinking token 150: named 2.38 passages, 2658 tokens, share of final named set 0.89, >=1 named 1.00
+  by thinking token 200: named 2.51 passages, 2931 tokens, share of final named set 0.93, >=1 named 1.00
+  by thinking token 300: named 2.67 passages, 3007 tokens, share of final named set 0.97, >=1 named 1.00
+  by thinking token 500: named 2.81 passages, 3123 tokens, share of final named set 0.99, >=1 named 1.00
+span questions with the gold answer string somewhere in the document: n=89
+  answer string inside named passages (all thinking)     : 1.000 [1.000, 1.000]
+  answer string inside BM25 chunks, same tokens          : 0.809 [0.719, 0.888]
+  answer string inside BM25 whole passages, same tokens  : 0.787 [0.697, 0.865]
+  answer string inside BM25 chunks 1000 tok              : 0.730 [0.640, 0.820]
+  answer string inside BM25 chunks 2000 tok              : 0.820 [0.742, 0.899]
+  answer string inside BM25 chunks 3000 tok              : 0.865 [0.787, 0.933]
+  answer string inside named by token 150                : 0.955 [0.910, 0.989]
+  answer string inside named by token 300                : 0.989 [0.966, 1.000]
+  answer string inside named by token 500                : 1.000 [1.000, 1.000]
+  named minus BM25 chunks at the same tokens: +0.191 [+0.112, +0.281]
+  when the answer was right (n=70): answer in named passages 1.000; when wrong (n=19): 1.000
+
+== longbench-musique n=100
+passages per doc 11.6, doc tokens 15913, thinking tokens 850
+questions whose thinking names >=1 passage: 1.000
+passages named (all thinking): mean 3.14, tokens in them 6887 (median 5458), share of doc 0.424
+  by thinking token 100: named 1.40 passages, 3227 tokens, share of final named set 0.58, >=1 named 0.98
+  by thinking token 150: named 1.70 passages, 3807 tokens, share of final named set 0.68, >=1 named 1.00
+  by thinking token 200: named 2.08 passages, 4551 tokens, share of final named set 0.78, >=1 named 1.00
+  by thinking token 300: named 2.51 passages, 5480 tokens, share of final named set 0.87, >=1 named 1.00
+  by thinking token 500: named 2.93 passages, 6483 tokens, share of final named set 0.96, >=1 named 1.00
+span questions with the gold answer string somewhere in the document: n=92
+  answer string inside named passages (all thinking)     : 0.880 [0.815, 0.935]
+  answer string inside BM25 chunks, same tokens          : 0.772 [0.685, 0.848]
+  answer string inside BM25 whole passages, same tokens  : 0.663 [0.565, 0.761]
+  answer string inside BM25 chunks 1000 tok              : 0.446 [0.348, 0.543]
+  answer string inside BM25 chunks 2000 tok              : 0.641 [0.543, 0.739]
+  answer string inside BM25 chunks 3000 tok              : 0.739 [0.652, 0.826]
+  answer string inside named by token 150                : 0.500 [0.391, 0.598]
+  answer string inside named by token 300                : 0.750 [0.663, 0.837]
+  answer string inside named by token 500                : 0.837 [0.761, 0.902]
+  named minus BM25 chunks at the same tokens: +0.109 [+0.033, +0.196]
+  when the answer was right (n=52): answer in named passages 0.981; when wrong (n=40): 0.750

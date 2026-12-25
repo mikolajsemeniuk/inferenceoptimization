@@ -1,0 +1,44 @@
+questions: 300 {'hotpotqa': 100, 'musique': 100, '2wikimqa': 100}
+rows where recomputed F1 differs from stored score: 0 of 3000
+finish reasons: {'full': {'stop': 299, 'length': 1}, '0.50': {'stop': 298, 'length': 2}, '0.25': {'stop': 298, 'length': 2}, '0.10': {'stop': 297, 'length': 3}, '0.05': {'stop': 299, 'length': 1}, 'bm25-0.25': {'stop': 298, 'length': 2}, 'b4500': {'stop': 299, 'length': 1}, 'b3000': {'stop': 298, 'length': 2}, 'b2000': {'stop': 295, 'length': 5}, 'b1000': {'stop': 296, 'length': 4}}
+
+== fixed thinking arms, cold documents ==
+arm            F1  prompt  think    cost k=1    cost k=4   cost k=12   on hull at k=
+0.05        0.450     701    873       35.00       11.00        5.80   4,12
+b1000       0.530    1158    885       35.90       11.63        6.46   
+0.10        0.552    1342    871       35.55       11.65        6.60   12
+b2000       0.593    2227    792       33.27       11.65        7.27   
+bm25-0.25   0.584    3193    873       37.28       13.51        8.84   
+0.25        0.612    3238    744       32.30       12.06        8.19   
+b3000       0.659    3271    709       30.90       11.62        7.96   1,4,12
+b4500       0.650    4772    622       28.61       11.82        9.00   1
+0.50        0.648    6352    663       31.62       13.84       11.10   
+full        0.642   12598    639       34.26       17.65       16.36   
+
+no-thinking arms (not in the hull by the route.py standard; shown for reference):
+  full       F1 0.502 cost k=1:  5.03 cost k=4:  5.92 cost k=12:  8.52
+  0.50       F1 0.511 cost k=1:  4.21 cost k=4:  4.57 cost k=12:  5.87
+  0.25       F1 0.494 cost k=1:  3.02 cost k=4:  3.12 cost k=12:  3.77
+  0.10       F1 0.483 cost k=1:  2.33 cost k=4:  2.25 cost k=12:  2.49
+  0.05       F1 0.420 cost k=1:  2.10 cost k=4:  1.96 cost k=12:  2.06
+  bm25-0.25  F1 0.474 cost k=1:  3.04 cost k=4:  3.11 cost k=12:  3.74
+
+== noise floor: per-question flips between arms (|dF1| >= 0.3) ==
+  b3000  vs 0.25  : first better  35, second better  18, net +17; answers agree on 256 of 300
+  b4500  vs 0.50  : first better  24, second better  23, net  +1; answers agree on 254 of 300
+  b4500  vs b3000 : first better  21, second better  23, net  -2; answers agree on 262 of 300
+  full   vs 0.50  : first better  18, second better  19, net  -1; answers agree on 264 of 300
+  full   vs b4500 : first better  19, second better  22, net  -3; answers agree on 261 of 300
+  full   vs b3000 : first better  22, second better  24, net  -2; answers agree on 249 of 300
+  b3000  vs b2000 : first better  38, second better  15, net +23; answers agree on 245 of 300
+  b2000  vs b1000 : first better  37, second better  20, net +17; answers agree on 226 of 300
+  full   vs b1000 : first better  61, second better  21, net +40; answers agree on 213 of 300
+
+== oracles (in-sample, inflated by picking the maximum of noisy scores) ==
+  best of budget arms + full  : F1 0.768
+  best of b1000,b2000,b3000   : F1 0.718
+  best of b1000,b2000         : F1 0.639
+  best of b2000,b3000         : F1 0.697
+  best of all arms            : F1 0.793
+  best of b3000, 0.25 (same size, different chunks): 0.706
+  best of b4500, 0.50: 0.709

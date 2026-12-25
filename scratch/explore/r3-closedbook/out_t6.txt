@@ -1,0 +1,21 @@
+thinking tokens written after the last new document fact                                 27.3% [23.9%, 30.7%]
+thinking tokens written after the gold answer first appears (traces where it appears)    62.2% [56.6%, 67.2%]
+traces longer than 200 tokens that add a new document fact after token 200               68.7% [63.0%, 74.0%]
+thinking tokens that come after token 200                                                69.1% [65.0%, 72.5%]
+correct traces whose gold answer is first written after token 200                        26.8% [20.1%, 34.2%]
+traces longer than 300 tokens that add a new document fact after token 300               72.4% [65.4%, 79.5%]
+thinking tokens that come after token 300                                                58.3% [53.0%, 62.6%]
+correct traces whose gold answer is first written after token 300                        15.4% [9.4%, 21.5%]
+traces longer than 500 tokens that add a new document fact after token 500               68.3% [59.6%, 76.9%]
+thinking tokens that come after token 500                                                45.6% [39.5%, 50.6%]
+correct traces whose gold answer is first written after token 500                         4.0% [1.3%, 7.4%]
+thinking tokens held by traces with 3+ new document facts after token 300                64.6% [57.2%, 70.7%]
+share of the arm's F1 mass held by those traces                                          21.1% [15.9%, 26.7%]
+
+spot check, late anchors of 6 random long traces:
+  04c0fc21 musique   T=1069 F1=0.00 late: 326:2; 361:2017; 380:efl championship; 389:st andrews; 405:villa park; 409:birmingham; 465:25; 466:november; 469:2019; 479:10; 480:march; 517:2011; 573:2021; 575:22; 610:2022; 798:efl championship era; 823:andrews; 860:fa womens championship; 1024:according
+  d359ff0f hotpotqa  T= 591 F1=1.00 late: 366:salten; 389:fülöp salzmann; 405:maria singer; 415:orthodox; 504:2; 506:publication; 520:austrohungarian
+  3ef0778c musique   T=1151 F1=0.00 late: 301:elazığ; 562:2; 569:europe; 607:cairo; 942:given
+  025e2d52 2wikimqa  T=1451 F1=0.00 late: 304:almohad caliphs; 430:1; 432:husain bey; 437:3; 439:umar of; 441:borno; 445:5; 447:clare nasir; 453:6; 455:muhammad nasir; 463:7; 465:mohammad jibran nasir; 473:8; 475:shoaib nasir; 481:9; 483:uthman; 486:said; 488:asadi; 493:10; 996:succeeding; 1352:abu ya
+  593185a0 hotpotqa  T= 936 F1=1.00 late: 333:since; 345:norman; 794:after; 800:spartans; 802:9; 803:14; 807:john; 808:smith; 830:university of
+  89e48e54 hotpotqa  T=1021 F1=0.00 late: 369:writing; 401:aldingtons; 576:works; 588:kalliope; 782:piercys

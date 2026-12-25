@@ -6,6 +6,9 @@
 //	llm-R                      a small model extracts the relevant sentences
 //	embedding-bN               keep the best chunks up to about N tokens, whatever the document length
 //	                           (only with -only, e.g. -only embedding-b3000)
+//	self-wN | selft-wN         read once: the reference model itself writes notes of at most N words from the
+//	                           full document (self = without thinking, selft = with thinking), then answers
+//	                           from the notes alone (only with -only)
 //
 //	make bench-promptcompress
 package main
@@ -21,6 +24,7 @@ import (
 
 	"github.com/mikolajsemeniuk/inferenceoptimization/pkg/bench"
 	"github.com/mikolajsemeniuk/inferenceoptimization/pkg/dataset"
+	"github.com/mikolajsemeniuk/inferenceoptimization/pkg/llm"
 	"github.com/mikolajsemeniuk/inferenceoptimization/pkg/promptcompress"
 )
 
@@ -96,6 +100,13 @@ func main() {
 		if n, _ := fmt.Sscanf(tag, "embedding-b%d", &tokens); n == 1 {
 			variants = append(variants, variant{"embedding", float64(tokens)})
 		}
+		var words int
+		if n, _ := fmt.Sscanf(tag, "self-w%d", &words); n == 1 {
+			variants = append(variants, variant{"self", float64(words)})
+		}
+		if n, _ := fmt.Sscanf(tag, "selft-w%d", &words); n == 1 {
+			variants = append(variants, variant{"selft", float64(words)})
+		}
 	}
 
 	for _, v := range variants {
@@ -106,13 +117,31 @@ func main() {
 		if v.ratio > 1 {
 			c.Tag = fmt.Sprintf("%s-b%.0f", v.name, v.ratio)
 		}
+		notes := v.name == "self" || v.name == "selft"
+		if notes {
+			c.Tag = fmt.Sprintf("%s-w%.0f", v.name, v.ratio)
+		}
 		if *only != "" && !slices.Contains(strings.Split(*only, ","), c.Tag) {
 			continue
 		}
 		c.Ask = func(ctx context.Context, c bench.Config, e dataset.Example) bench.Row {
 			original := len(e.Context)
 			start, tokens := time.Now(), 0
-			if v.ratio > 1 { // token budget
+			extra := ""
+			if notes { // read once: notes from the full document by the reference model, then the document is dropped
+				words, limit := int(v.ratio), 2*int(v.ratio)
+				if v.name == "selft" {
+					limit += 2048
+				}
+				prompt := fmt.Sprintf("%s\n\nDo not answer the question below. Copy from the text above the facts needed to answer it, including the facts that link one passage to another, as short notes of at most %d words.\n\nQuestion: %s", e.Context, words, question(e))
+				res, _ := llm.Chat(ctx, c.URL, llm.Request{Messages: llm.User(prompt), MaxTokens: limit, Extra: llm.Think(v.name == "selft")})
+				thought, _ := llm.Tokens(ctx, c.URL, res.Reasoning)
+				extra = fmt.Sprintf(" notes_prompt_tokens=%d notes_tokens=%d notes_thinking_tokens=%d notes_s=%.2f", res.PromptTokens, res.CompletionTokens, thought, res.Latency)
+				tokens = res.PromptTokens + res.CompletionTokens
+				if res.Content != "" {
+					e.Context = res.Content
+				}
+			} else if v.ratio > 1 { // token budget
 				chunks := promptcompress.Chunks(e.Context, 100)
 				scores, _ := promptcompress.ScoreEmbedding(ctx, *embed, question(e), chunks)
 				e.Context = promptcompress.KeepChars(chunks, scores, int(v.ratio*charsPerToken))
@@ -122,7 +151,7 @@ func main() {
 			overhead := time.Since(start).Seconds()
 			row := bench.Ask(ctx, c, e)
 			row.OverheadSeconds, row.OverheadTokens = overhead, tokens
-			row.Note = fmt.Sprintf("chars=%d original_chars=%d", len(e.Context), original)
+			row.Note = fmt.Sprintf("chars=%d original_chars=%d", len(e.Context), original) + extra
 			return row
 		}
 		bench.Run(c)

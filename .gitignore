@@ -7,3 +7,11 @@ bin/
 output/**/*.jsonl
 output/baseline/plumbing/
 output/*/smoke/
+__pycache__/
+# research agents: downloaded papers and regenerable simulation results
+scratch/explore/*/results/
+scratch/explore/*/papers/
+scratch/explore/r3-gaps/pdf/
+scratch/explore/r3-gaps/raw/
+scratch/explore/r3-gaps/txt/
+scratch/explore/r3-gaps/api/

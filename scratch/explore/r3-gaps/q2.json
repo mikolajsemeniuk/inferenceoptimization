@@ -1,0 +1,19 @@
+{"adv-kvsubset": [
+ "all:\"llama.cpp\" AND all:\"KV\" AND (all:reuse OR all:shift OR all:RAG)",
+ "all:\"KV shifting\" OR all:\"KV shift\" OR all:AgentKVShift",
+ "all:\"non-prefix\" AND all:\"KV cache\" AND all:reuse",
+ "all:\"KV cache\" AND all:\"multi-query\" AND (all:eviction OR all:compression)",
+ "all:\"query-aware\" AND all:\"KV cache\" AND all:retrieval AND all:chunk",
+ "all:\"visibility\" AND all:\"prefix cach\" AND all:agent",
+ "all:\"unmodified\" AND all:\"inference engine\" AND all:\"KV cache\" AND all:context",
+ "all:\"context pruning\" AND all:\"KV cache\" AND all:reuse",
+ "all:\"prompt compression\" AND all:\"prefix cach\"",
+ "all:\"prompt compression\" AND (all:concurrency OR all:\"batch size\" OR all:\"continuous batching\") AND all:latency"
+],
+"adv-brake": [
+ "all:\"logit\" AND all:overthinking AND all:\"training-free\"",
+ "all:\"wait\" AND all:\"reasoning models\" AND all:suppress AND all:tokens",
+ "all:\"long-context\" AND all:\"reasoning models\" AND all:overthinking",
+ "all:\"reasoning\" AND all:\"load-aware\" AND all:LLM AND all:serving",
+ "all:\"multi-hop\" AND all:\"reasoning model\" AND all:\"thinking tokens\""
+]}

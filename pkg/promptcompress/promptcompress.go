@@ -47,24 +47,29 @@ func Keep(chunks []string, scores []float64, ratio float64) string {
 // KeepChars returns the highest-scoring chunks whose total length stays within budget characters,
 // in their original order. A document shorter than the budget is kept whole.
 func KeepChars(chunks []string, scores []float64, budget int) string {
+	var out []string
+	for i, keep := range Kept(chunks, scores, budget) {
+		if keep {
+			out = append(out, chunks[i])
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+// Kept marks the chunks KeepChars keeps.
+func Kept(chunks []string, scores []float64, budget int) []bool {
 	order := make([]int, len(chunks))
 	for i := range order {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool { return scores[order[a]] > scores[order[b]] })
-	keep := map[int]bool{}
+	keep := make([]bool, len(chunks))
 	for _, i := range order {
 		if len(chunks[i]) <= budget {
 			keep[i], budget = true, budget-len(chunks[i])
 		}
 	}
-	var out []string
-	for i, c := range chunks {
-		if keep[i] {
-			out = append(out, c)
-		}
-	}
-	return strings.Join(out, "\n")
+	return keep
 }
 
 // ScoreBM25 scores chunks by lexical overlap with the question.

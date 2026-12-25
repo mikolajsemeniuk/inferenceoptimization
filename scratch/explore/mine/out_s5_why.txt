@@ -1,0 +1,53 @@
+== 1. flips against the full document are symmetric ==
+  0.50  : improved over full  19, harmed  18   improved by task {'2wikimqa': 5, 'hotpotqa': 6, 'musique': 8}
+  b4500 : improved over full  22, harmed  19   improved by task {'2wikimqa': 4, 'hotpotqa': 7, 'musique': 11}
+  b3000 : improved over full  24, harmed  22   improved by task {'2wikimqa': 5, 'hotpotqa': 6, 'musique': 13}
+  0.25  : improved over full  21, harmed  37   improved by task {'2wikimqa': 4, 'hotpotqa': 7, 'musique': 10}
+  b2000 : improved over full  22, harmed  40   improved by task {'2wikimqa': 2, 'hotpotqa': 9, 'musique': 11}
+  0.10  : improved over full  23, harmed  56   improved by task {'2wikimqa': 4, 'hotpotqa': 6, 'musique': 13}
+  b1000 : improved over full  21, harmed  61   improved by task {'2wikimqa': 5, 'hotpotqa': 5, 'musique': 11}
+
+== 2. is 'prefers the smaller context' a property of the question? ==
+   correlation of (small - large) score differences measured on DISJOINT pairs of arms; 0 = pure noise
+  (b3000 - full) vs (0.25 - 0.50): r = +0.154 [-0.018,+0.327]   small wins in both 5 (chance 1.5);  small loses in both 11 (chance 2.5)
+  (b3000 - full) vs (b4500 - 0.50): r = +0.109 [-0.080,+0.306]   small wins in both 5 (chance 1.9);  small loses in both 8 (chance 1.7)
+  (b4500 - full) vs (b3000 - 0.50): r = +0.223 [+0.043,+0.387]   small wins in both 5 (chance 1.6);  small loses in both 8 (chance 1.3)
+  (b4500 - full) vs (0.25 - 0.50): r = +0.139 [-0.029,+0.311]   small wins in both 4 (chance 1.4);  small loses in both 9 (chance 2.2)
+  (0.25 - full) vs (b4500 - 0.50): r = -0.060 [-0.246,+0.141]   small wins in both 4 (chance 1.7);  small loses in both 9 (chance 2.8)
+  (0.25 - full) vs (b3000 - 0.50): r = +0.055 [-0.140,+0.232]   small wins in both 4 (chance 1.5);  small loses in both 11 (chance 2.6)
+  (b1000 - b3000) vs (0.10 - 0.25): r = +0.161 [+0.022,+0.293]   small wins in both 5 (chance 1.4);  small loses in both 17 (chance 8.1)
+  (b1000 - b4500) vs (0.10 - b3000): r = +0.378 [+0.257,+0.492]   small wins in both 6 (chance 1.2);  small loses in both 26 (chance 10.8)
+  (b2000 - b4500) vs (0.10 - b3000): r = +0.267 [+0.115,+0.400]   small wins in both 2 (chance 1.1);  small loses in both 15 (chance 7.1)
+  (0.05 - b3000) vs (b1000 - b4500): r = +0.429 [+0.294,+0.552]   small wins in both 5 (chance 1.0);  small loses in both 39 (chance 17.3)
+
+== 3. how much of the oracle headroom is the maximum of noisy runs? ==
+   four arms with statistically equal F1 (0.642-0.659), i.e. interchangeable 'full information' runs:
+   right in all four 173, wrong in all four 64, mixed 63 of 300
+   mean F1 of one arm 0.650; best of 2 (mean over pairs) 0.706; best of 3 0.735; best of 4 0.753
+   the 'smallest context no worse than full' oracle (0.703) and 'best arm' oracle (0.759-0.793) sit inside this range: picking the maximum over 2-4 runs of EQUAL quality already gives +5..+10 pts
+   accuracy (F1>=0.5) one arm 0.685; best-of-4 observed 0.787
+   pairwise agreement of right/wrong between two of the four arms: 0.883
+
+== 4. systematic effect of document length (the only place where 'distraction' could show) ==
+  shortest third doc   6421 tok  full F1 0.728 | 0.50  -2.9 [ -7.7, +1.7] | b4500  +2.4 [ -1.4, +6.5] | b3000  -0.4 [ -5.4, +4.4] | b2000  -8.4 [-14.2, -2.6] |
+  middle third   doc  14426 tok  full F1 0.629 | 0.50  +3.8 [ -2.8,+11.2] | b4500  +0.7 [ -5.2, +7.1] | b3000  +2.8 [ -4.5, +9.4] | b2000  -1.8 [ -9.5, +5.5] |
+  longest third  doc  16947 tok  full F1 0.568 | 0.50  +0.9 [ -3.7, +5.7] | b4500  -0.6 [ -6.5, +5.2] | b3000  +2.9 [ -4.0, +9.8] | b2000  -4.5 [-12.7, +3.4] |
+  2wikimqa       doc   7950 tok  full F1 0.740 | 0.50  -4.8 [-11.0, +1.3] | b4500  +0.3 [ -3.7, +4.4] | b3000  -2.1 [ -7.0, +2.7] | b2000  -9.9 [-16.0, -4.3] |
+  hotpotqa       doc  13402 tok  full F1 0.682 | 0.50  +2.3 [ -2.0, +7.1] | b4500  -1.7 [ -7.7, +4.4] | b3000  -0.9 [ -6.8, +5.1] | b2000  -1.7 [ -8.7, +5.5] |
+  musique        doc  16442 tok  full F1 0.503 | 0.50  +4.3 [ -1.5,+11.0] | b4500  +4.0 [ -2.0,+10.3] | b3000  +8.2 [ +1.1,+15.8] | b2000  -3.1 [-11.3, +5.0] |
+
+== 5. full wrong while b3000 AND b4500 are right (by >= 0.3), and the mirror case. Both comparisons share the one full run, so this is not a replication of 'compression helps' ==
+  full is the odd one out and wrong: 11; full is the odd one out and right: 13 (of 300)
+  improved: by task {'2wikimqa': 2, 'hotpotqa': 4, 'musique': 5}; doc tokens 12829; thinking full 982 vs b3000 570; full abstains 1, b3000 abstains 0; 0.50 F1 there 0.520, 0.25 F1 0.663, nothink full 0.359
+  harmed: by task {'2wikimqa': 3, 'hotpotqa': 5, 'musique': 5}; doc tokens 14716; thinking full 696 vs b3000 985; full abstains 0, b3000 abstains 3; 0.50 F1 there 0.651, 0.25 F1 0.333, nothink full 0.603
+    + 2wiki Q: What is the cause of death of Heonjong Of Goryeo's father? | gold illness | full: "The cause of death of Heonjong of Goryeo's father, King Seon" (R 503) | b3000: 'Illness' (R 501)
+    + 2wiki Q: Were Jake Eisenhart and Michael T. Ullman of the same nationality? | gold yes | full: 'Answer: Yes. Both Jake Eisenhart and Michael T. Ullman were ' (R 275) | b3000: 'Answer: Yes.' (R 252)
+    + hotpo Q: Robbie Tucker plays in what series that follows a group of friends who run an Ir | gold It's Always Sunny in Phil | full: 'The Young and the Restless' (R 1667) | b3000: "It's Always Sunny in Philadelphia" (R 382)
+    + hotpo Q: Who is a winner of the 2013 6 Hours of Silverstone a co-commentator for? | gold BBC Formula One | full: 'BBC Sport' (R 756) | b3000: 'BBC Formula One' (R 299)
+    + hotpo Q: On May 25, 2017 Greg Gianforte won the special election following the resignatio | gold United States Secretary o | full: "U.S. Representative for Montana's at-large congressional dis" (R 1879) | b3000: 'U.S. Secretary of the Interior' (R 274)
+    + hotpo Q: Are both Duke Energy and Affiliated Managers Group based in Massachusetts? | gold no | full: 'No. Duke Energy is headquartered in Charlotte, North Carolin' (R 288) | b3000: 'No.' (R 394)
+    + musiq Q: What character in A League of their Own was played by the actress who played The | gold Dottie Hinson | full: 'Thelma Dickinson' (R 566) | b3000: 'Dottie Hinson' (R 343)
+    + musiq Q: At what local time does the country where Fuser and Alberto meet the indigenous  | gold 24:00 | full: 'midnight' (R 1469) | b3000: '24:00' (R 569)
+    + musiq Q: When was the last time the team that Arthur James was a member of beat the 1894- | gold 1 December 2010 | full: 'May 8, 2022' (R 1069) | b3000: '1 December 2010' (R 1265)
+    + musiq Q: Who gives out the prize named after the author of Lectures on Jurisprudence? | gold University of Cambridge | full: 'The prize named after the author of *Lectures on Jurispruden' (R 273) | b3000: 'University of Cambridge' (R 276)
+    + musiq Q: What is the seat of the county sharing a border with the county in which Miller  | gold Green Bay | full: 'Oconto' (R 2057) | b3000: 'Green Bay' (R 1710)

@@ -1,0 +1,4 @@
+long3k: 976 picks, 835 distinct runs on the other half
+  -> /home/mikolajsemeniuk/Projects/inferenceoptimizationbench/scratch/explore/r3-deadline/results/select-long3k.jsonl, /home/mikolajsemeniuk/Projects/inferenceoptimizationbench/scratch/explore/r3-deadline/results/profile-long3k.jsonl
+longfull: 946 picks, 835 distinct runs on the other half
+  -> /home/mikolajsemeniuk/Projects/inferenceoptimizationbench/scratch/explore/r3-deadline/results/select-longfull.jsonl, /home/mikolajsemeniuk/Projects/inferenceoptimizationbench/scratch/explore/r3-deadline/results/profile-longfull.jsonl

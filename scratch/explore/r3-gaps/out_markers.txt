@@ -1,0 +1,28 @@
+n=300 questions, same in every arm
+
+(b) thinking length and self-verification by context size
+arm                 prompt  think  verify/q  verify per 1k  q with verify  over per 1k     F1
+full                 12598    639      1.82           2.84           0.77         28.4  0.642
+embedding-0.50        6352    663      1.91           2.89           0.73         30.2  0.648
+embedding-b4500       4772    622      1.87           3.01           0.74         30.1  0.650
+embedding-b3000       3271    709      2.05           2.89           0.81         31.0  0.659
+embedding-0.25        3238    744      2.05           2.76           0.77         32.9  0.612
+embedding-b2000       2227    792      2.16           2.73           0.77         35.9  0.593
+embedding-0.10        1342    871      2.35           2.69           0.79         38.1  0.552
+embedding-b1000       1158    885      2.37           2.67           0.79         38.2  0.530
+embedding-0.05         701    873      2.04           2.34           0.81         40.1  0.450
+  embedding-b3000 minus full: verification phrases per question +0.23 [-0.01, +0.47]; thinking tokens +70 [-4, +146]
+  embedding-0.10 minus full: verification phrases per question +0.53 [+0.25, +0.81]; thinking tokens +233 [+133, +333]
+  embedding-b1000 minus full: verification phrases per question +0.55 [+0.26, +0.86]; thinking tokens +246 [+148, +341]
+
+(a) overthinking markers and the long tail (arm embedding-b3000 and full)
+ embedding-b3000: thinking>700 n=94 F1 0.431 markers per 1k tokens 39.2 | <=700 n=206 F1 0.764 markers per 1k 10.8
+   share of all markers that sit in the long runs: 0.90; share of thinking tokens there: 0.71
+   markers in the first 200 thinking tokens predict a run past 700 tokens: AUC 0.702
+   marker density predicts a wrong answer: AUC 0.718
+   share of thinking characters in sentences that open with a marker: 0.360
+ full: thinking>700 n=73 F1 0.355 markers per 1k tokens 38.0 | <=700 n=227 F1 0.734 markers per 1k 12.0
+   share of all markers that sit in the long runs: 0.84; share of thinking tokens there: 0.63
+   markers in the first 200 thinking tokens predict a run past 700 tokens: AUC 0.711
+   marker density predicts a wrong answer: AUC 0.744
+   share of thinking characters in sentences that open with a marker: 0.344

@@ -1,0 +1,39 @@
+arm=full traces with thinking: 300 of 300; mean thinking tokens 639; mean F1 0.642
+
+== 1. When is the gold answer first written in the thinking (span answers, gold found in thinking)
+gold answer is not yes/no and appears in the thinking: 230 traces; of them gold already in the question: 39
+all                      n=230 first mention at token p25/p50/p75/p90 = 81/138/199/380; as share of the trace p50 = 0.43, mean = 0.41; thinking after first mention: mean 380 tokens (66% of their thinking)
+gold not in question     n=191 first mention at token p25/p50/p75/p90 = 112/151/231/409; as share of the trace p50 = 0.51, mean = 0.48; thinking after first mention: mean 384 tokens (62% of their thinking)
+  correct (F1>=0.5)      n=149 first mention at token p25/p50/p75/p90 = 110/149/211/345; as share of the trace p50 = 0.52, mean = 0.51; thinking after first mention: mean 287 tokens (58% of their thinking)
+  wrong                  n= 42 first mention at token p25/p50/p75/p90 = 124/170/333/491; as share of the trace p50 = 0.40, mean = 0.38; thinking after first mention: mean 727 tokens (69% of their thinking)
+
+== 2. When does the last new document fact enter (anchor = name or number present in the document, absent from the question)
+all            n=300 anchors/trace 15.0; last new anchor at token p25/p50/p75/p90 = 160/235/452/1204; share of trace p50 0.76; thinking tokens after it: 27%; F1 0.642
+correct        n=201 anchors/trace 13.4; last new anchor at token p25/p50/p75/p90 = 152/209/312/623; share of trace p50 0.77; thinking tokens after it: 27%; F1 0.932
+wrong          n= 99 anchors/trace 18.2; last new anchor at token p25/p50/p75/p90 = 210/367/1073/1929; share of trace p50 0.74; thinking tokens after it: 28%; F1 0.052
+thinking<=700  n=227 anchors/trace 11.9; last new anchor at token p25/p50/p75/p90 = 149/195/269/379; share of trace p50 0.75; thinking tokens after it: 27%; F1 0.734
+thinking>700   n= 73 anchors/trace 24.5; last new anchor at token p25/p50/p75/p90 = 669/987/1725/2074; share of trace p50 0.80; thinking tokens after it: 27%; F1 0.355
+hotpotqa       n=100 anchors/trace 13.1; last new anchor at token p25/p50/p75/p90 = 149/227/358/1085; share of trace p50 0.76; thinking tokens after it: 28%; F1 0.682
+2wikimqa       n=100 anchors/trace 14.1; last new anchor at token p25/p50/p75/p90 = 151/191/297/884; share of trace p50 0.74; thinking tokens after it: 31%; F1 0.740
+musique        n=100 anchors/trace 17.8; last new anchor at token p25/p50/p75/p90 = 212/374/914/1567; share of trace p50 0.80; thinking tokens after it: 25%; F1 0.503
+
+== 3. Fixed cut at n thinking tokens: what is still to come after the cut
+n     traces_longer  share_of_thinking_after_n  traces_with_new_anchor_after_n(of longer)  new_anchors_after_n/trace  gold_first_after_n(of gold-found, longer)  copy6_after_n_share
+ 100  300              84%                      293 (98%)                             10.5                      160/191 (84%)                        87%
+ 150  295              77%                      241 (82%)                              7.3                       98/189 (52%)                        72%
+ 200  265              69%                      182 (69%)                              6.0                       57/170 (34%)                        64%
+ 300  156              58%                      113 (72%)                              6.3                       35/101 (35%)                        53%
+ 400  119              51%                       85 (71%)                              5.7                       20/ 78 (26%)                        47%
+ 500  104              46%                       71 (68%)                              4.8                       10/ 64 (16%)                        42%
+ 700   73              36%                       54 (74%)                              5.1                        8/ 44 (18%)                        32%
+
+== 4. Density of new document facts along the trace (deciles of each trace), and of verbatim copying
+decile            1     2     3     4     5     6     7     8     9    10
+new anchors     14%   16%   17%   14%   11%    9%    8%    6%    4%    2%
+6-word copies    9%   12%   13%   13%   13%   11%   11%    9%    6%    4%
+
+== 5. Late look-ups and accuracy: traces split by whether a new document fact enters after token 300
+T<=300                         n=144 F1 0.793  mean thinking 230  share of all thinking tokens 17%
+T>300, nothing new after 300   n= 43 F1 0.609  mean thinking 456  share of all thinking tokens 10%
+T>300, 1-2 new after 300       n= 23 F1 0.501  mean thinking 661  share of all thinking tokens 8%
+T>300, 3+ new after 300        n= 90 F1 0.452  mean thinking 1375  share of all thinking tokens 65%
