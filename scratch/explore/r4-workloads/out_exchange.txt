@@ -1,0 +1,13 @@
+exchange rate on this machine in wall-clock time: one input position read again costs as much as carrying this many
+context tokens for one generated token (prefill ms per token / 0.619e-3): {1: 598, 4: 734, 12: 1077} tokens;  count model for Qwen3-8B: 24000
+one generated token against one input token (decoding premium w), wall-clock: {1: 98.6, 4: 20.6, 12: 5.0} ;  count model sweeps w = 1..5
+
+transcript                count model Drop/Keep         wall-clock law Drop/Keep
+                    w=1        w=5    w=1,P*=7K        k=1      k=4     k=12    abs. saving of Drop at k=12 (s per run)
+chat              1.172      1.041        1.008      0.967    0.895    0.798                                        8.9
+agent-short       0.959      0.983        0.845      0.941    0.849    0.776                                       27.9
+agent-long        0.976      0.982        0.950      0.969    0.942    0.931                                       11.9
+
+end of a tool loop when the client returned reasoning_content (template keeps it until the next user message):
+  agent-short: 10800 tokens are read again at the next user message -> [4.0, 4.9, 7.2] s at k = 1 / 4 / 12
+  agent-long: 31200 tokens are read again at the next user message -> [11.6, 14.2, 20.8] s at k = 1 / 4 / 12

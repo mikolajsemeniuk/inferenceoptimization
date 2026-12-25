@@ -1,0 +1,60 @@
+thinking lengths narrativeqa: n 255 mean 702 median 399 p90 1634 share at the 4096 limit 0.020
+thinking lengths qmsum: n 364 mean 458 median 415 p90 575 share at the 4096 limit 0.005
+
+== step-level: cells read for the document part, select m*B against share r(m)*D (B = 3.2k real tokens)
+   m    select | share-dense, share-rows at D/B = 2, 3, 4, 6   (thousands of cells; * = share cheaper)
+   1      3.2 |   6.4     6.4      9.6     9.6     12.8    12.8     19.2    19.2 
+   2      6.4 |   6.4     5.8*     9.6     8.7     12.8    11.6     19.2    17.3 
+   3      9.6 |   6.4*    6.3*     9.6     9.5*    12.8    12.7     19.2    19.0 
+   4     12.8 |   6.4*    6.6*     9.6*    9.9*    12.8    13.2     19.2    19.8 
+   5     16.0 |   6.4*    8.3*     9.6*   12.4*    12.8*   16.5     19.2    24.8 
+   6     19.2 |   6.4*    8.7*     9.6*   13.0*    12.8*   17.4*    19.2    26.1 
+   7     22.4 |   6.4*   33.2      9.6*   49.8     12.8*   66.4     19.2*   99.6 
+   8     25.6 |   6.4*    8.3*     9.6*   12.4*    12.8*   16.5*    19.2*   24.8*
+   9     28.8 |   6.4*   16.2*     9.6*   24.3*    12.8*   32.4     19.2*   48.5 
+  10     32.0 |   6.4*   16.1*     9.6*   24.2*    12.8*   32.3     19.2*   48.4 
+  11     35.2 |   6.4*   15.8*     9.6*   23.6*    12.8*   31.5*    19.2*   47.3 
+  12     38.4 |   6.4*   16.4*     9.6*   24.6*    12.8*   32.8*    19.2*   49.2 
+
+== lone burst on an idle server: mean wall per document and mean latency per question, ratio share / select
+   (document embedded once = 1.56 s; 1500 draws per cell; thinking lengths drawn from the task's recorded runs)
+   narrativeqa D/B=2 (wall dense/rows | latency dense/rows): m=1: 1.05/1.05 | 1.05/1.05   m=2: 1.02/1.02 | 1.00/1.00   m=3: 1.00/0.99 | 0.95/0.94   m=4: 0.98/0.97 | 0.90/0.89   m=5: 0.97/0.96 | 0.86/0.86   m=6: 0.95/0.94 | 0.82/0.82   m=8: 0.93/0.91 | 0.74/0.76   m=10: 0.91/0.89 | 0.68/0.71   m=12: 0.89/0.86 | 0.62/0.65
+   narrativeqa D/B=4 (wall dense/rows | latency dense/rows): m=1: 1.23/1.25 | 1.23/1.25   m=2: 1.17/1.18 | 1.17/1.17   m=3: 1.13/1.14 | 1.10/1.11   m=4: 1.10/1.11 | 1.04/1.05   m=5: 1.09/1.09 | 0.99/1.02   m=6: 1.07/1.07 | 0.94/0.97   m=8: 1.03/1.04 | 0.85/0.91   m=10: 1.00/1.03 | 0.78/0.88   m=12: 0.98/1.00 | 0.71/0.80
+   narrativeqa D/B=6 (wall dense/rows | latency dense/rows): m=1: 1.39/1.44 | 1.39/1.44   m=2: 1.32/1.34 | 1.33/1.35   m=3: 1.26/1.29 | 1.26/1.28   m=4: 1.23/1.25 | 1.19/1.21   m=5: 1.20/1.23 | 1.13/1.18   m=6: 1.18/1.21 | 1.07/1.12   m=8: 1.14/1.18 | 0.97/1.07   m=10: 1.10/1.17 | 0.88/1.04   m=12: 1.07/1.13 | 0.80/0.96
+   qmsum       D/B=2 (wall dense/rows | latency dense/rows): m=1: 1.05/1.05 | 1.05/1.05   m=2: 0.99/0.98 | 0.97/0.97   m=3: 0.93/0.93 | 0.90/0.90   m=4: 0.89/0.89 | 0.84/0.84   m=5: 0.85/0.85 | 0.78/0.79   m=6: 0.82/0.83 | 0.73/0.75   m=8: 0.77/0.78 | 0.64/0.67   m=10: 0.72/0.75 | 0.57/0.63   m=12: 0.67/0.70 | 0.51/0.57
+   qmsum       D/B=4 (wall dense/rows | latency dense/rows): m=1: 1.25/1.27 | 1.25/1.27   m=2: 1.17/1.17 | 1.16/1.17   m=3: 1.09/1.11 | 1.07/1.09   m=4: 1.03/1.05 | 0.99/1.01   m=5: 0.99/1.02 | 0.93/0.97   m=6: 0.95/0.98 | 0.86/0.91   m=8: 0.88/0.93 | 0.76/0.84   m=10: 0.81/0.91 | 0.67/0.81   m=12: 0.77/0.86 | 0.60/0.73
+   qmsum       D/B=6 (wall dense/rows | latency dense/rows): m=1: 1.46/1.50 | 1.46/1.50   m=2: 1.35/1.36 | 1.36/1.37   m=3: 1.25/1.28 | 1.25/1.28   m=4: 1.18/1.21 | 1.16/1.19   m=5: 1.12/1.18 | 1.07/1.15   m=6: 1.07/1.13 | 1.00/1.08   m=8: 0.98/1.08 | 0.88/1.00   m=10: 0.92/1.08 | 0.77/1.00   m=12: 0.87/1.01 | 0.69/0.89
+
+== same with a thinking cap of 1500 generated tokens (runaways cut)
+   narrativeqa D/B=4 wall dense/rows: m=2: 1.17/1.18   m=4: 1.08/1.08   m=6: 1.01/1.03   m=8: 0.95/0.99   m=12: 0.85/0.91
+   qmsum       D/B=4 wall dense/rows: m=2: 1.17/1.17   m=4: 1.02/1.04   m=6: 0.92/0.96   m=8: 0.84/0.90   m=12: 0.73/0.83
+
+== steady state (slots refilled, m askers of the document always active): step ms and latency of one question, G = mean of the task
+   narrativeqa, 0 other busy slots with 3.3k context, D = 12.8k, B = 3.2k
+     m= 1: step select  38.7 rows  44.5 dense  45.3 ms; latency select  28.4 s (first token 1.2), share-rows  31.4, share-dense  31.9
+     m= 2: step select  41.2 rows  44.4 dense  45.9 ms; latency select  30.3 s (first token 1.3), share-rows  31.3, share-dense  32.4
+     m= 3: step select  43.8 rows  45.7 dense  46.6 ms; latency select  32.2 s (first token 1.5), share-rows  32.2, share-dense  32.8
+     m= 4: step select  46.4 rows  46.6 dense  47.2 ms; latency select  34.1 s (first token 1.6), share-rows  32.8, share-dense  33.2
+     m= 6: step select  51.5 rows  50.4 dense  48.4 ms; latency select  38.0 s (first token 1.8), share-rows  35.5, share-dense  34.1
+     m= 8: step select  56.6 rows  51.1 dense  49.6 ms; latency select  41.8 s (first token 2.1), share-rows  36.0, share-dense  34.9
+     m=12: step select  66.9 rows  63.5 dense  52.1 ms; latency select  49.5 s (first token 2.6), share-rows  44.7, share-dense  36.6
+   narrativeqa, 6 other busy slots with 3.3k context, D = 12.8k, B = 3.2k
+     m= 1: step select  53.0 rows  58.9 dense  59.7 ms; latency select  39.1 s (first token 2.0), share-rows  41.4, share-dense  42.0
+     m= 2: step select  55.6 rows  58.7 dense  60.3 ms; latency select  41.1 s (first token 2.1), share-rows  41.3, share-dense  42.4
+     m= 3: step select  58.1 rows  60.0 dense  60.9 ms; latency select  43.0 s (first token 2.2), share-rows  42.2, share-dense  42.8
+     m= 4: step select  60.7 rows  60.9 dense  61.5 ms; latency select  44.9 s (first token 2.3), share-rows  42.9, share-dense  43.3
+     m= 6: step select  65.8 rows  64.7 dense  62.7 ms; latency select  48.8 s (first token 2.6), share-rows  45.5, share-dense  44.1
+   qmsum, 0 other busy slots with 3.3k context, D = 12.8k, B = 3.2k
+     m= 1: step select  38.6 rows  44.5 dense  45.3 ms; latency select  18.9 s (first token 1.2), share-rows  20.5, share-dense  20.8
+     m= 2: step select  41.1 rows  44.2 dense  45.8 ms; latency select  20.1 s (first token 1.3), share-rows  20.3, share-dense  21.1
+     m= 3: step select  43.6 rows  45.5 dense  46.3 ms; latency select  21.4 s (first token 1.5), share-rows  20.9, share-dense  21.3
+     m= 4: step select  46.1 rows  46.3 dense  46.9 ms; latency select  22.7 s (first token 1.6), share-rows  21.3, share-dense  21.6
+     m= 6: step select  51.1 rows  49.9 dense  47.9 ms; latency select  25.2 s (first token 1.8), share-rows  23.0, share-dense  22.0
+     m= 8: step select  56.0 rows  50.5 dense  49.0 ms; latency select  27.7 s (first token 2.1), share-rows  23.2, share-dense  22.5
+     m=12: step select  66.0 rows  62.6 dense  51.2 ms; latency select  32.8 s (first token 2.6), share-rows  28.7, share-dense  23.5
+   qmsum, 6 other busy slots with 3.3k context, D = 12.8k, B = 3.2k
+     m= 1: step select  52.9 rows  58.8 dense  59.6 ms; latency select  26.2 s (first token 2.0), share-rows  27.0, share-dense  27.4
+     m= 2: step select  55.4 rows  58.6 dense  60.1 ms; latency select  27.4 s (first token 2.1), share-rows  26.9, share-dense  27.6
+     m= 3: step select  57.9 rows  59.8 dense  60.7 ms; latency select  28.7 s (first token 2.2), share-rows  27.5, share-dense  27.9
+     m= 4: step select  60.4 rows  60.6 dense  61.2 ms; latency select  30.0 s (first token 2.3), share-rows  27.9, share-dense  28.1
+     m= 6: step select  65.4 rows  64.3 dense  62.3 ms; latency select  32.5 s (first token 2.6), share-rows  29.5, share-dense  28.6

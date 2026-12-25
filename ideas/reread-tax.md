@@ -41,11 +41,11 @@ Accuracy with thinking, same 300 questions (F1, difference to the full document 
 
 Findings:
 
-1. The loss follows the absolute number of kept tokens, not the ratio. At the same prompt size a 3000-token budget beats the 25% ratio by 4.7 points [+1.1, +8.4]. The task that "does not survive compression" (2WikiMQA) simply has shorter documents.
-2. The threshold is between 2000 and 3000 tokens. Above it nothing is lost.
+1. On these questions the loss followed the absolute number of kept tokens more than the ratio (3000-token budget against the 25% ratio: +4.7 points [+1.1, +8.4]). This did NOT replicate on fresh questions (+0.9), see below; do not claim "budget beats ratio".
+2. About 3000 tokens are enough: nothing is lost above it (confirmed on fresh questions). Where the loss starts below it is not settled (2000 tokens: -4.9 here, -1.3 on fresh questions).
 3. Less context makes the model think longer (639 -> 885 tokens), which eats part of the speed gain.
 4. Reversal: cutting to 10% is slower than the full document with one busy slot (0.88x) and 1.92x faster with twelve.
-5. A thinking model is hurt more by compression than the same model without thinking (-9.0 vs -1.8 points at 10%).
+5. A thinking model is hurt more by compression than the same model without thinking (-9.0 vs -1.8 points at 10%). Seen on these questions at 10% or less only.
 6. A long prompt cancels the gain of weight quantization: Q4_K_M over Q8_0 is +9% with the full prompt at 12 slots and +39% with a short one.
 
 ## Fresh questions (300 questions never used for tuning, `output/explore/held/`)
@@ -82,6 +82,6 @@ A gateway that picks the compression per question. An oracle shows large headroo
 
 ## Open
 
-* Fresh questions (`output/explore/held/`, running): does budget 3000 keep the F1 of the full document there.
+* Fresh questions: done, see "Fresh questions" above. Still modelled, not clocked: every server-seconds figure below 12 workers (runs at 1 and 4 workers are queued, `logs/stage4.sh`).
 * Cost for fewer than 12 busy slots is modelled from the step law, not measured end to end.
 * One model, one machine, one task family.

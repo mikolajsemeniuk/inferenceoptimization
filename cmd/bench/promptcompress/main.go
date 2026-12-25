@@ -34,8 +34,12 @@ func main() {
 	only := flag.String("only", "", "comma-separated tags to run, e.g. full,embedding-0.25 (empty = all)")
 	name := flag.String("name", "promptcompress", "output folder under output/")
 	part := flag.String("part", "", "held = only the questions after the first 100 of each task (use with -n 0)")
+	cap := flag.Int("think-budget", 0, "cap of thinking tokens, the answer is forced after it (0 = no cap)")
 	c := bench.Flags("promptcompress", "longbench-hotpotqa,longbench-2wikimqa,longbench-musique", false)
 	c.Name = *name
+	if *cap > 0 {
+		c.Extra = llm.Budget(*cap)
+	}
 	if *part == "held" {
 		held := map[string]bool{}
 		for _, task := range c.Tasks {

@@ -914,3 +914,329 @@ Potwierdzone i wolne (materiał na pracę pomiarową, nie metodę):
 
 Sprawdzone pomysły na metodę: 22, żaden nie przeszedł. Nieruszone obszary: pamięć podręczna odpowiedzi dla modeli
 myślących, spekulacja pod obciążeniem, „długi prompt kasuje zysk z kwantyzacji wag" (oba ostatnie to pomiary).
+
+## Runda 4: nowy plan (2026-12-25 wieczór)
+
+Powód: promotorka oczekuje nowości dowolnego rodzaju. Trzy rundy sprytnych sztuczek przed serwerem dały 0 z 22, więc
+runda 4 nie powtarza tego sposobu szukania. Dwie nogi:
+
+Noga 1, pewna (nowość, która nie jest algorytmem, ale da się jej bronić): spakować to, co już zmierzone.
+- prawo kroku na nowej klasie sprzętu i silniku ze slotami oraz poprawka do opublikowanych modeli „ruchu bajtów":
+  kwantyzacja KV powinna dawać ok. 2x, zmierzyliśmy +8%. Test czysty w toku (tmux `kvprec`, `logs/kvprec.sh`,
+  wynik `output/explore/kvprec.jsonl`, przy okazji pobór mocy GPU co sekundę w `logs/kvprec-power.csv`);
+- reguła 3000 tokenów z zyskiem zależnym od obłożenia, potwierdzona na nowych pytaniach;
+- „sprawdzian uczciwości": żadna z ok. 20 polityk dobieranych do pytania nie bije najlepszej stałej konfiguracji przy
+  równym koszcie serwera, gdy wybór robi się na połowie pytań. Do sprawdzenia, czy to samo wychodzi dla metod już
+  zaimplementowanych w benchmarku (kaskada, vCache, router myślenia, cache semantyczny) i czy taki protokół jest wolny.
+
+Noga 2, loteria (metoda): nowe rodzaje ruchu, których nie ruszaliśmy (rozmowy wieloturowe i agenci z narzędziami,
+wiele pytań do jednego dokumentu, długie odpowiedzi), bo wszystko dotąd było „jedno pytanie, jedna odpowiedź".
+
+Agenci (brief: `scratch/explore/BRIEF4.md`):
+
+| agent | zakres |
+|---|---|
+| `r4-workloads` | nowe rodzaje ruchu na silniku ze slotami + model myślący: luki w literaturze, do 3 kandydatów na metodę, tanie testy GPU |
+| `r4-realitycheck` | z istniejących wyników metod benchmarku: zysk polityki ponad najlepszą stałą konfigurację przy równym koszcie serwera przy 1 / 4 / 12 slotach; czy taki protokół i wynik są wolne w literaturze |
+| `r4-mechanism` | czym fizycznie jest składnik kontekstu w kroku (bajty czy obliczenia), co robi silnik z kwantyzowanym KV, czy pomiar przeczy opublikowanym modelom i czy wynika z tego dźwignia dostępna flagą |
+
+Moja ocena szans: metoda z nogi 2 ok. 10–15%; noga 1 jako obroniona nowość ok. 60–70% po sprawdzeniu literatury.
+Limit: to ostatnia runda szukania metody; potem piszemy z tego, co jest.
+
+## Runda 4, agent `r4-realitycheck` (2026-12-25, `scratch/explore/r4-realitycheck/findings.md`)
+
+Teza „polityki dobierane do pytania nie biją najlepszej stałej konfiguracji przy równym koszcie serwera" broni się tylko
+w węższej postaci, a większość protokołu jest opublikowana. Koszt serwera w tabelach jest modelowany, nie mierzony.
+
+- TRZYMA się dla polityk, które tylko przesuwają obliczenia (routery myślenia, drabinki, kaskady), ale tylko wobec
+  PEŁNEJ granicy stałych konfiguracji (kwantyzacja + budżet myślenia + budżet kontekstu): 8 rodzin, zyski −8…+3 pkt,
+  żaden przedział nie leży nad zerem.
+- NIE trzyma się wobec zwykłej granicy z dwóch końców: kaskada Q3 → Q8 z myśleniem +1,5 [+0,1; +2,9] przy 12 slotach,
+  kaskada 1.7B na GSM8K +4,5 [+2,3; +7,0]. Zysk znika dopiero, gdy do granicy dołożyć np. stały budżet 512 tokenów.
+- NIE trzyma się dla cache: vCache +3,3 [+2,8; +3,7] (LmArena) i +3,0 (Classification) nad stałymi progami;
+  podpowiedź z cache +13,6 [+7,1; +20,7] na MMLU-Pro przy trafnym sąsiedzie.
+- Definicja kosztu zmienia werdykt tylko tam, gdzie konfiguracje różnią się niesionym kontekstem: na krótkich promptach
+  różnica do 0,5 pkt; na długich dokumentach kolejność kosztu 10 stałych wariantów prawie się odwraca (korelacja rang
+  −0,82 między tokenami a 12 slotami). Budżet 1000 jest droższy od 4500 przy 1 slocie (34,3 s vs 27,1 s) i tańszy przy
+  12 (4,9 s vs 7,4 s). Najtańszy wariant w granicy 2 pkt od najlepszego: 4500 przy 1 slocie, 3000 przy 12.
+- Szum: trzy powtórki tej samej konfiguracji bez myślenia zmieniają 1,0–1,5% odpowiedzi (GSM8K), 5,2–9,9% (MATH-500),
+  4,5–8,1% (MMLU-Pro). Wyrocznia nad 7 budżetami: prawdziwy zapas ok. +0,5 i +1,6 pkt, reszta to szum.
+- Literatura: koszt w czasie serwera pod współbieżnością, wybór na połowie, próg szumu i zawyżona wyrocznia są zajęte
+  (CRE-Router 2606.27457, 2608.23023, 2606.26836, RouterBench, 2606.30852). Wolne: jedna maszyna ze wspólnym batchem,
+  granica stałych konfiguracji mierzona w funkcji zajętych slotów, rodziny inne niż routing modeli.
+- Szanse według agenta: ok. 40% jako sekcja artykułu (replikacja + rozszerzenie), 10–15% jako osobny artykuł.
+- Tanie testy GPU do domknięcia: prawo kroku dla Q3 i 1.7B (20 min), sondy bez myślenia na nowych pytaniach (10 min),
+  embeddingi pod router kNN (2 min); droższy: router z sondami na żywo z ponownym użyciem prefiksu (ok. 5,5 h).
+
+## Runda 4, agent `r4-workloads` (2026-12-25, `scratch/explore/r4-workloads/findings.md`)
+
+Czystej nowej metody nie ma; jeden protokół wart 40 minut GPU, dwie rzeczy to pomiary.
+
+1. „Rozwidlenie slotów" (ok. 13–15% na „nowe i potwierdzone"). Wiele osób pyta o ten sam dokument (albo ma ten sam
+   prompt systemowy). Dziś każdy slot trzyma własną kopię i każdy płaci składnik kontekstu. Pomysł: jedno żądanie
+   „podkładowe" ze wspólnym prefiksem i `n_cmpl` = liczba wolnych slotów czyta dokument raz, a sloty wskazują te same
+   komórki; kolejne pytania idą do tych slotów i liczą tylko końcówkę. Z kodu (nie uruchomione): przy zmiennej
+   środowiskowej `LLAMA_KV_ROWS_DISABLE=1` uwaga idzie gęstą maską po całej puli i wspólne komórki byłyby czytane raz
+   na krok. Model: krok 137 ms → 51 ms przy 12 slotach (2,7x), pierwszy token dla 12 osób 102 s → 5,5 s.
+   Zajęte na poziomie silnika z własnym jądrem (Hydragen, Read Once Answer Many 2611.15130, PAT 2511.22333); wolne:
+   ten sam efekt na niezmienionym llama.cpp. Ryzyko: składnik kontekstu może być pracą na zapytanie, nie bajtami.
+   Test etapu 0 w kolejce: tmux `fork`, `logs/fork-smoke.sh`, wynik `output/explore/fork-smoke.jsonl`.
+   Reguła: odrzucamy, jeśli w gęstej ścieżce krok „fork" przy 12 slotach > 0,67 x krok osobnych kopii.
+2. Pomiar: kurs wymiany „czytać ponownie czy pamiętać" w rozmowach wieloturowych względem modelu z „Think or Remember"
+   (2611.10982); u nas ranking się odwraca (0,97 / 0,90 / 0,80 zamiast 1,17). Wymaga narzędzia do odtwarzania rozmów.
+3. Ustawienie silnika: `--cache-idle-slots` (domyślnie włączone) w pętlach agentów; nie jest tematem badawczym.
+
+Odrzucone przez agenta (15 pomysłów, wszystkie zajęte lub z zyskiem poniżej 0,2 s na turę): tabela w raporcie.
+
+## Precyzja KV a składnik kontekstu: pomiar czysty (2026-12-25, `output/explore/kvprec.jsonl`)
+
+Qwen3-8B Q8_0, `--kv-unified`, 1 / 4 / 12 slotów, pięć długości kontekstu, ten sam skrypt co prawo kroku.
+
+| KV | dopasowane prawo kroku (ms) | średni błąd |
+|---|---|---|
+| f16 | 36,1 + 0,37·k + 0,611·k·C | 1,4% |
+| q8_0 | 36,2 + 0,33·k + 1,586·k·C | 2,5% |
+| q4_0 | 34,8 + 0,83·k + 1,447·k·C | 2,9% |
+
+- Prawo dla f16 powtórzyło się po trzech dniach (było 36,2 + 0,32·k + 0,619·k·C).
+- Kwantyzacja KV NIE przyspiesza, tylko SPOWALNIA: składnik kontekstu rośnie 2,6x (q8_0) i 2,4x (q4_0). Przy 12 slotach
+  i pełnym dokumencie krok 310 ms zamiast 144 ms; przy 1 slocie i krótkim prompcie różnicy nie ma (1,03x).
+- Opublikowane modele „ruchu bajtów" przewidują kierunek odwrotny (mniej bajtów KV = szybszy krok). Wcześniejszy pomiar
+  „+8%" był bez `--kv-unified` i na innym ruchu; do wyjaśnienia przez agenta `r4-mechanism`.
+- Moc GPU podczas generowania jest prawie stała: 35–43 W niezależnie od slotów, kontekstu i typu KV. Energia na token
+  to czas razy stała: 1,5–1,8 J przy 1 slocie, 0,15–0,43 J przy 12 (f16). Osobnego „sweet spotu energii" nie ma.
+- Błąd organizacyjny: test rozwidlenia slotów czekał 1,5 h na GPU przez błąd w moim skrypcie kolejki (warunek czekania
+  łapał proces tmux). Naprawione, test ruszył 17:48 UTC (tmux `fork2`).
+
+## Runda 4, agent `r4-mechanism` (2026-12-25, `scratch/explore/r4-mechanism/findings.md`)
+
+POPRAWKA do wpisu wyżej: spowolnienie przy kwantyzowanym KV NIE jest nowością.
+- Składnik kontekstu to ruch bajtów przy przepustowości pamięci (ok. 240 GB/s), nie obliczenia i nie maska po całej puli.
+- W b12444 z `--kv-unified` silnik w każdej warstwie każdego kroku przepisuje CAŁĄ pulę KV do f16 (także wolne sloty) i
+  dopiero czyta kopię: 373 KB ruchu na komórkę dla q8_0 zamiast 147 KB dla f16. Stąd 2,6x; współczynnik da się
+  przewidzieć bez dopasowania (1,555 przewidziane, 1,586 zmierzone; q4_0 1,402 vs 1,447).
+- To znany błąd wydajności, naprawiony w llama.cpp 2026-12-01 (b12889 / b12902), opisany publicznie. Wynik „+8%"
+  pochodził ze ścieżki bez `--kv-unified`. Zasada praktyczna: nie łączyć kwantyzowanego KV z `--kv-unified` w b12059–b12888.
+- Co zostaje dla nas: prawo kroku dla każdego typu KV ze współczynnikiem przewidzianym bez dopasowania i reguła „licz
+  bajty przesuwane, nie przechowywane". Sekcja artykułu (ok. 85%), nie nowość sama w sobie (ok. 15%).
+- Dźwigni dla niezależnych żądań przy f16 w b12444 nie ma (batch, wątki, flash attention nie ruszają składnika).
+  Jedyna: komórki wspólne dla kilku sekwencji.
+
+## Rozwidlenie slotów, etap 0: pierwsze wiersze (2026-12-25, `output/explore/fork-smoke.jsonl`)
+
+12 slotów, jeden dokument 11,5 tys. tokenów, domyślna ścieżka:
+
+| układ | krok | czas do pierwszego tokenu |
+|---|---|---|
+| 12 własnych kopii, 12 różnych pytań | 125,0 ms | 82,5 s |
+| jedno żądanie `n_cmpl`=12 (to samo pytanie, wspólne komórki) | 63,3 ms | 4,4 s |
+| „podkład" + 12 różnych pytań | 125,4 ms | 79,7 s |
+
+- Wspólne komórki DZIAŁAJĄ na niezmienionym serwerze: krok 2x krótszy, dokument czytany raz. Obala to wcześniejszą
+  notatkę, że dzieci `n_cmpl` czytają wspólne komórki osobno.
+- Sztuczka z podkładem NIE działa na niezmienionym serwerze: slot rodzica użył pamięci (27 tokenów doliczonych), ale 11
+  slotów-dzieci przeczytało dokument od nowa. Przyczyna w kodzie: `server-context.cpp` przy zwalnianiu slotu-dziecka
+  robi `prompt_clear()` („do not keep context of the child slots"). Agent `r4-workloads` tego nie zauważył.
+- Wniosek: różne pytania na wspólnych komórkach wymagają zmiany jednej linii silnika. Test z obrazem próbnym
+  (`scratch/explore/fork/Dockerfile.fork`, tag `:fork`, główny obraz nietknięty) w kolejce: tmux `forkpatch`,
+  `logs/fork-patched.sh`, wynik `output/explore/fork-patched.jsonl`. To wychodzi poza zasadę „silnik bez zmian",
+  więc przyjęcie takiej zmiany do repo jest decyzją użytkownika.
+
+Etap 0 dokończony (niezmieniony serwer, krok w ms; „gęsta" = `LLAMA_KV_ROWS_DISABLE=1`):
+
+| slotów | ścieżka | własne kopie | `n_cmpl` (wspólne komórki, to samo pytanie) | podkład + różne pytania |
+|---|---|---|---|---|
+| 12 | domyślna | 125,0 | 63,3 | 125,4 |
+| 12 | gęsta | 130,8 | 47,9 | 130,8 |
+| 4 | domyślna | 67,1 | 46,4 | 66,7 |
+| 4 | gęsta | 67,2 | 45,2 | 66,6 |
+| 1 | obie | 44,4 / 45,1 | 44,4 / 45,3 | 44,5 / 45,1 |
+
+- Gęsta ścieżka czyta wspólne komórki raz: 47,9 ms przy 12 slotach, czyli 2,7x szybciej niż własne kopie i prawie tyle,
+  ile jeden slot (44,4 ms). Agent przewidział ok. 49 ms przed pomiarem.
+- Gęsta ścieżka bez wspólnych komórek: krok +5%, ale czytanie na zimno dużo wolniejsze (pierwszy token 145 s vs 82 s).
+- Podkład + różne pytania: bez zysku w obu ścieżkach (serwer kasuje prompt slotów-dzieci), jak opisano wyżej.
+
+## Rozwidlenie slotów z jedną zmienioną linią silnika: DZIAŁA w teście szybkości (2026-12-25, `output/explore/fork-patched.jsonl`)
+
+Obraz próbny `inferenceoptimizationbench-llama:fork` (`scratch/explore/fork/Dockerfile.fork`): w `server-context.cpp`
+usunięty warunek `task->is_child()` przy `prompt_clear()`, czyli sloty-dzieci zachowują prompt po żądaniu `n_cmpl`.
+Główny obraz i `Dockerfile` repo nietknięte. Jeden dokument 11,5 tys. tokenów, krok w ms:
+
+| slotów | ścieżka | własne kopie | `n_cmpl`, to samo pytanie | podkład + RÓŻNE pytania | druga runda na tych samych slotach |
+|---|---|---|---|---|---|
+| 12 | domyślna | 125,5 | 63,5 | 66,0 | 66,2 |
+| 12 | gęsta | 130,6 | 48,3 | 50,8 | 50,7 |
+| 4 | domyślna | 67,5 | 47,0 | 47,9 | 47,6 |
+| 4 | gęsta | 66,7 | 44,6 | 45,2 | 45,4 |
+
+- Różne pytania na wspólnych komórkach: 1,9x (domyślna) i 2,6x (gęsta) szybsze generowanie przy 12 slotach; każde
+  żądanie dolicza tylko 23–54 tokeny zamiast 11,5 tys.; pierwszy token po 0,2–0,3 s (plus 4,4 s podkładu) zamiast 83 s.
+- Stan ustalony trzyma (druga runda innych pytań na tych samych slotach: te same liczby).
+- Nie sprawdzone jeszcze: czy odpowiedzi są tak samo dobre (trafność) i czas całkowity na prawdziwych pytaniach.
+
+Etap 1 w toku (tmux `fork1`, `logs/fork-stage1.sh`, narzędzie `cmd/research/fork`, wyniki `output/explore/fork/<wariant>/`):
+LongBench NarrativeQA i QMSum (po kilka–kilkanaście pytań na dokument), myślenie, pytania jednego dokumentu przychodzą
+razem. Warianty: `fork-rows` (zmieniony serwer, ścieżka domyślna), `fork-dense` (gęsta), `separate` (niezmieniony
+serwer, własne kopie). Reguła: sukces, jeśli czas całkowity wariantu fork ≤ 0,67 x `separate`, a wynik w granicy 3 pkt.
+Równolegle agent `r4-forkprior` próbuje obalić nowość (Hydragen, PAT, Read Once Answer Many, vLLM / SGLang).
+
+## Runda 4, agent `r4-forkprior`: rozwidlenie slotów jako METODA jest zajęte (2026-12-25, `scratch/explore/r4-forkprior/findings.md`)
+
+- Wspólny prefiks czytany raz na krok dla różnych kontynuacji: Hydragen (2402.05099), RelayAttention (2402.14808),
+  PAT (2511.22333, ASPLOS'26, vLLM online, Qwen3-8B, TPOT −17…−93%), Read Once Answer Many (2611.15130, „wiele pytań,
+  jeden dokument", SGLang, offline; na modelach GQA tylko 1,3–1,9x i zysk maleje z długością odpowiedzi).
+- W samym llama.cpp: stary serwer dzielił prompt systemowy przez `seq_cp` (2023–2024); PR #30970 (otwarty) dzieli
+  komórki między sesjami; PR #32358 „shared-prefix prompt across slots" WŁĄCZONY 2026-12-17, domyślnie przy
+  `--kv-unified`. Nasz b12444 jest z 2026-11-16, więc „jedna linia" jest już nieaktualna w nowszych wersjach.
+- vLLM miał ścieżkę „czytaj raz" (cascade attention, v0.7.0) i usunął ją w v0.32.0 (problemy numeryczne).
+- Szanse według agenta: nowa metoda ok. 5%; nowy pomiar / wkład inżynierski w artykule benchmarkowym ok. 55%.
+- Wolne (wąsko): pomiar dwóch poziomów na silniku ze slotami (125 / 66 / 51 ms przy 44 ms dla jednego slotu) z przyczyną
+  w kodzie; prawo kroku ze składnikiem „unikalnych komórek" na maszynie z pamięcią zunifikowaną; długie myślenie przy
+  wspólnych komórkach; próg „dziel cały dokument czy wybieraj fragmenty" w funkcji liczby pytających (ok. 4).
+- Do zrobienia, jeśli idziemy w pomiar: powtórzyć na aktualnym llama.cpp (oczekiwany poziom 66 ms bez żadnej zmiany),
+  drugi model lub długość dokumentu. Ścieżka 51 ms opiera się na zmiennej diagnostycznej, która cofa celową zmianę
+  silnika i spowalnia czytanie na zimno.
+
+Wniosek: runda 4 nie dała nowej metody. Etap 1 (trafność + czas) zostaje jako pomiar.
+
+## Runda 5: plan (2026-12-25 wieczór)
+
+Decyzja użytkownika: szukamy dalej (mój limit „runda 4 jest ostatnia" uchylony). Wersji llama.cpp nie podnosimy.
+
+Przegląd tego, co mamy (pełny, pisemny robi agent `r5-review`): ok. 40 pomysłów na metodę, 0 nowych i potwierdzonych.
+Trzy przyczyny porażek: (1) opublikowane w ostatnich miesiącach, (2) zysk w szumie, (3) silnik już to robi. Stoją
+pomiary: prawo kroku (powtórzone, współczynniki przewidziane z bajtów), reguła 3000 tokenów (nowe pytania), granica
+stałych konfiguracji zależna od obłożenia, wspólne komórki dokumentu (125 → 66 → 51 ms).
+
+Runda 5 ma trzy tory, każdy z innym sposobem szukania niż dotąd:
+
+| tor | kto | co |
+|---|---|---|
+| „dziel albo wybieraj" | ja (GPU) + agent `r5-sharevsselect` | jedyna rzecz, której agent od literatury nie znalazł: próg między „wszyscy dzielą cały dokument" a „każdy dostaje własne 3000 tokenów" w funkcji liczby pytających; do tego trzeci wariant: wspólna suma wybranych fragmentów. To połączenie znanych technik z własną regułą i sweet spotem |
+| nowe możliwości silników | agent `r5-upstream` | funkcje dodane do llama.cpp / vLLM / SGLang w ostatnich 3 miesiącach, na których nikt nie zdążył zbudować polityki ani artykułu |
+| przegląd całości | agent `r5-review` | księga wszystkich pomysłów, lista potwierdzonych faktów z siłą dowodu, sprzeczności w changelogu, niewykorzystane sygnały i dane, co wolno twierdzić w artykule |
+
+GPU: etap 1 (wspólny dokument vs własne kopie, tmux `fork1`) kończy ostatni wariant; etap 2 w kolejce (tmux `fork2b`,
+`logs/fork-stage2.sh`): `select-b3000` (własne 3000 tokenów na pytanie, niezmieniony serwer) i `union-b3000` (wspólna
+suma fragmentów, obraz próbny). Narzędzie: `cmd/research/fork` (warianty separate / fork / select / union).
+Brief dla agentów: `scratch/explore/BRIEF5.md`.
+
+Reguła dla „dziel albo wybieraj" (ustalona przed wynikami): kandydat żyje, jeśli (a) trafność wariantów dzielonych jest
+w granicy 3 pkt od wybierania, (b) istnieje liczba pytających, od której dzielenie jest szybsze w czasie całkowitym, i
+(c) agent nie znajdzie tej reguły w literaturze.
+
+## Runda 5, agent `r5-sharevsselect` (2026-12-25, `scratch/explore/r5-sharevsselect/findings.md`)
+
+„Dziel albo wybieraj" jako reguła decyzyjna nie jest opublikowana, ale jest za cienka na metodę: ok. 4% jako nowa
+metoda, ok. 55% jako zmierzona sekcja w artykule benchmarkowym. Warianty `select` i `union` jeszcze nie skończyły, więc
+porównania dzielenia z wybieraniem poniżej pochodzą z modelu, nie z pomiaru.
+
+- Ten sam kształt reguły jest w dwóch pracach o cenach API: Cache-Aware Prompt Compression (2607.15516, próg w liczbie
+  pytań i stopniu kompresji) i „Inject or Navigate?" (2607.05764, „ok. siedem powtórzonych pytań"). Prawo kosztu, z
+  którego próg wynika w jednej linii, jest w RelayAttention (2402.14808). Nie znaleziono: decyzji według liczby
+  jednocześnie pytających ani progu zmierzonego na czasie dekodowania.
+- Model z „unikalnymi komórkami" trafia w zmierzony czas: gęsta ścieżka 1,002 (błąd 1,3% na dokument, 41 dokumentów),
+  własne kopie 1,015 (3,1%). To mocny wynik walidacyjny prawa kroku na prawdziwych seriach pytań.
+- Ścieżka gęsta czyta wspólną część raz przy każdej liczbie pytających 1–12. Ścieżka domyślna jest schodkowa
+  (1,1–1,7 odczytu do 8 pytających, ok. 3 przy 9–12) i ma DZIURĘ: przy dokładnie 7 pytających 6,4 odczytu
+  [5,75; 6,86], czyli brak zysku (11 odcinków, 9 dokumentów). Przyczyna nieznana.
+- Zysk jest mały: przy stosunku dokument / budżet ok. 4 dzielenie bije wybieranie dopiero od ok. 7 pytających, o
+  4–16% czasu całkowitego (opóźnienie 10–28% niższe od 5 pytających). Suma fragmentów to już 60–85% dokumentu przy
+  4 pytających, więc trzeci wariant nic nie wnosi.
+- Trafność etapu 1 (te same prompty, więc różnice to szum): NarrativeQA separate 0,230 / fork-rows 0,245 /
+  fork-dense 0,260; QMSum 0,240 / 0,236. 7 z 619 odpowiedzi dobiło do limitu 4096 tokenów i zaburza surowe czasy.
+- Słabości wskazane przez agenta: reguła to arytmetyka; czysta ścieżka wymaga zmiennej diagnostycznej; wersja silnika
+  sprzed 5 tygodni; „kto ma 6+ jednocześnie pytających o jeden dokument na maszynie z 12 slotami?".
+- Proponowany najtańszy test: przemiatanie 2–10 pytających na ścieżce domyślnej (25 min), żeby potwierdzić dziurę przy 7.
+
+Moja wcześniejsza ocena (25–35% na obronioną regułę) była za wysoka; przyjmuję ocenę agenta.
+
+## Runda 5, agent `r5-upstream` (2026-12-25, `scratch/explore/r5-upstream/findings.md`)
+
+Nowej metody NIE MA. Między 2026-08-15 a 2026-12-25 llama.cpp, vLLM i SGLang nie dostały żadnej funkcji serwera, za
+którą nie stałby już artykuł: silniki wdrażają literaturę. Benchmark nie musi schodzić z b12444.
+
+Niepublikowane jest węższe: jak jądra tego silnika czytają wiersze, których w jednym kroku chce kilku czytelników.
+Trzy kandydaty rangi pomiaru:
+
+1. Prawo kroku z „czynnikiem czytelników" rho(n) (ok. 30% jako sekcja, 8% jako główna nowość): wiersze potrzebne n
+   sekwencjom kosztują od 1 do n odczytów zależnie od ścieżki jądra (zmierzone: 1,0 przy 1; 1,15–1,26 przy 4;
+   2,7–3,1 przy 12; gęsta ścieżka ok. 1). Jedna krzywa przewiduje zysk z dzielenia prefiksu, szybkość KV czytanego
+   bez konwersji i różnicę między ścieżkami. Uwaga: przy dzieleniu wobec własnych 3,2 tys. tokenów sam krok remisuje
+   od 4 pytających; zysk bierze się z czytania promptu (czas całkowity 0,81x / 1,02x / 1,45x przy 1 / 4 / 12).
+2. Szkice n-gramowe jako przełącznik na poziom „czytaj raz" bez zmiennej diagnostycznej (ok. 10%): z kodu, nie uruchomione.
+3. KV kwantyzowane czytane w miejscu jako dźwignia dla niezależnych żądań (ok. 5%); warto zmierzyć niezależnie, bo
+   obecne liczby benchmarku dla kwantyzacji KV opisują okno regresji silnika (b12059–b12888).
+
+Odrzucone przez agenta (13): sondy rozwidlane z żywej myśli, wyścig / głosowanie na wspólnych komórkach (długości
+myślenia ziaren korelują 0,88–0,90, zysk 5–9%), przyjmowanie według dokumentu, podkład w bramce, nadsubskrypcja puli
+KV, podział czasu, reguła dla cache dyskowego, długość szkicu według obciążenia, model decyzyjny jako router, cięcie
+myślenia największego slotu, późne dzielenie embeddingów, mniejszy kawałek prefill, tabela między silnikami.
+
+GPU, etap 3 w kolejce po etapie 2 (tmux `stage3`, `logs/stage3.sh`, ok. 1,7 h): krzywa czytelników dla 1–12 sekwencji
+na obu ścieżkach (`output/explore/readers.jsonl`; sprawdza też „dziurę przy 7"), KV f16 / q8_0 / q4_0 bez
+`--kv-unified` (`kvprec-nounified.jsonl`), szkice na wspólnych komórkach (`spec-share.jsonl`).
+
+## Runda 5, agent `r5-review`: przegląd całości (2026-12-25, `scratch/explore/r5-review/findings.md`, 493 linie)
+
+Księga: 171 pomysłów (z wariantami ponad 200), ZERO nowych i potwierdzonych metod. Podział: martwe w danych 60,
+opublikowane 40, w szumie 26, „nie na artykuł" 18, otwarte i nietestowane 18, silnik już to robi 5, potwierdzone 4
+(wszystkie cztery to pomiary). Agent przeliczył z surowych wierszy wszystkie główne liczby i się zgadzają.
+
+Errata do wcześniejszych wpisów tego changelogu (stan obowiązujący):
+- „Składnik kontekstu to nie ruch bajtów": BŁĄD. To ruch bajtów przy ok. 240 GB/s; liczyć bajty przesuwane, nie przechowywane.
+- „Kwantyzacja KV nie przyspiesza": zależy od ścieżki. Bez `--kv-unified` ok. remis (jeden słaby pomiar); z nim na
+  b12444 składnik kontekstu 2,4–2,6x większy (regresja naprawiona 2026-12-01).
+- „Dzieci `n_cmpl` czytają wspólne komórki osobno": obalone pomiarem (63 vs 125 ms).
+- „Budżet bije procent": nie powtórzyło się (+4,7 na siatce, +0,9 na nowych pytaniach). Poprawione w `ideas/reread-tax.md`.
+- Stare prawo kroku (35,8 / 0,87 / 1,14) było dopasowane na średnich z czytaniem promptów innych slotów i bez
+  `--kv-unified`; raporty rundy 2 liczą nim sekundy GPU (koszt kontekstu ok. 1,85x za wysoki). Ich werdykty o
+  trafności stoją, przeliczniki sekund GPU nie. „Prawo łamie się przy 40 slotach" dotyczy starego prawa.
+- „Efekt rośnie z liczbą slotów" nie jest nasz (Aladdin, CoMem).
+- Nowe: „kontynuacja lepsza niż restart" jest nieistotna po grupowaniu po zadaniu; „brak wydłużenia myślenia przy
+  równej trafności" nie trzyma się na nowych pytaniach (+113 i +137 tokenów); `--kv-unified` jest szybsze tylko w
+  dekodowaniu, a czytanie na zimno 12 długich promptów trwa 113 s vs 74,5 s; „+3,3 vCache" liczone na zaszumionych
+  etykietach; `goal.md` wciąż opisuje martwą „bramkę z cache" jako nowość.
+
+Co wolno twierdzić (nowe według raportów): kompresja promptu pod współbieżnością z odwróceniem (odwrócenie
+modelowane), reguła 3000 tokenów na nowych pytaniach, najtańsza stała konfiguracja zależna od obłożenia (koszt
+modelowany), długi prompt kasuje zysk z kwantyzacji wag (+9% vs +39%), prawo kroku ze współczynnikiem przewidzianym bez
+dopasowania dla trzech typów KV, dwa poziomy dzielenia prefiksu w llama.cpp, negatywne wyniki na odłożonych pytaniach,
+ogon myślenia (pytania z myśleniem > 700 tokenów: F1 0,305 vs 0,748 i 75% tokenów myślenia, także na nowych pytaniach).
+Czego NIE twierdzić: lista w sekcji 5 raportu.
+
+Niewykorzystane pary faktów (agent): stały limit myślenia na kontekście 3000 (szacunek offline dla limitu 700: tokeny
+myślenia 0,60x, F1 od −2,9 do +0,1); „najpierw utnij, potem kwantyzuj" (trafność Q4 z myśleniem nigdy nie zmierzona);
+notatki w teście wielu pytających; układ KV dla zimnych serii.
+
+Rekomendacja agenta: pisać pracę pomiarową; żadnych kolejnych routerów, drabinek, kaskad, głosowań ani reguł kolejki
+dla pojedynczych pytań.
+
+GPU, etap 4 w kolejce po etapie 3 (tmux `stage4`, `logs/stage4.sh`, ok. 5 h, noc): limit myślenia 350 / 500 / 700 na
+kontekście 3000 (siatka i nowe pytania; nowa flaga `-think-budget` w `cmd/bench/promptcompress`), warianty bez myślenia
+i notatki na nowych pytaniach, pełny / 3000 / 1000 przy 1 i 4 workerach (zegar zamiast modelu), Q4_K_M na kontekście
+3000 i pełnym. Wyniki: `output/explore/{cap*,held-cap*,held,w1,w4,q4}/`.
+
+## „Dziel albo wybieraj": wyniki zegarem, etap 1 i wariant `select` (2026-12-25 21:50 UTC)
+
+NarrativeQA (9 dokumentów, 85 pytań) + QMSum (32 dokumenty, 182 pytania), myślenie, pytania jednego dokumentu naraz.
+Analiza: `scratch/explore/r5-sharevsselect/score.py`. Przedziały: bootstrap po dokumentach.
+
+| wariant | F1 (oba zadania) | czas NarrativeQA | czas QMSum | średnie opóźnienie N / Q |
+|---|---|---|---|---|
+| `separate` (dziś: własne kopie) | 0,238 | 2105 s | 3018 s | 153 s / 83 s |
+| `fork-rows` (wspólny dokument, ścieżka domyślna) | 0,242 | 1112 s | 1260 s | 52 s / 30 s |
+| `fork-dense` (wspólny dokument, „czytaj raz") | 0,244 | 798 s | 1311 s | 36 s / 27 s |
+| `select-b3000` (własne 3000 tokenów na pytanie) | 0,227 | 1074 s | 1382 s | 67 s / 34 s |
+
+- Dzielenie wobec dzisiejszego zachowania: czas 0,53x / 0,42x, trafność bez zmian (+0,4 [−0,7; +1,7]).
+- Wybieranie wobec dzisiejszego zachowania: czas 0,51x / 0,46x, trafność −1,1 [−2,3; +0,2]; na NarrativeQA −3,1
+  [−5,8; −0,6] względem wariantów z pełnym dokumentem. Reguła 3000 tokenów jest tu na granicy.
+- Dzielenie wobec wybierania: czas 1,04x / 0,91x (domyślna) i 0,74x / 0,95x (gęsta); trafność +1,5 [+0,4; +2,6]
+  i +1,7 [+0,4; +3,0] na korzyść dzielenia. Czyli remis w czasie i mała przewaga w trafności; wyniki F1 są niskie
+  (ok. 0,24), więc te punkty to luźna miara.
+- Model kosztu z prawdziwymi długościami odpowiedzi: zmierzone / model 1,00 (gęsta), 1,03 (własne kopie),
+  1,06–1,07 (domyślna i wybieranie).
+- „Dziura przy 7" na ścieżce domyślnej widoczna w danych (krok 88 ms przy 7 aktywnych, 51–55 ms przy 6 i 8).
+- Wariant `union` w toku.

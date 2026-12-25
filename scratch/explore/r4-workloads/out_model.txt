@@ -1,0 +1,60 @@
+=== Workload 2: k users ask different questions about one document ===
+document 12600 tokens, question 100, generated 670; server seconds per question at k = 1 / 4 / 12
+separate copies, cold (each slot reads the document)        34.58   17.46   16.11
+separate copies, warm (document already in every slot)      29.91   11.73    7.71
+fork, default rows path (read once, stored once)            34.58   13.16    8.41
+fork, dense pool path IF shared cells are read once         34.58    9.24    3.62
+text budget 3000 (no sharing possible)                      32.25   10.81    6.68
+notes, document cached (changelog: measured arm self-w150)  18.60    5.80    3.00
+decode step in ms (all k slots generating):
+  separate / fork-rows                                       44.6    69.8   136.9
+  fork + dense pool (hypothesis)                             44.6    46.4    51.1
+  ratio                                                      1.00    1.50    2.68
+time to first generated token for a burst of k questions on a NEW document (s):
+  stock server (k cold reads at once)                         4.7    23.1   101.6
+  fork (one read, then k short suffixes)                      4.7     4.8     5.5
+KV cells held (thousands): separate [13.4, 53.5, 160.4]  fork [13.4, 15.7, 21.8]
+sensitivity of the hypothesis: only a fraction f of the 0.619 term is bytes read once per pool (rest is per-query work)
+  f = 1.00: decode speed-up of fork+dense over separate      1.00    1.50    2.68
+  f = 0.75: decode speed-up of fork+dense over separate      1.00    1.34    1.89
+  f = 0.50: decode speed-up of fork+dense over separate      1.00    1.20    1.46
+  f = 0.25: decode speed-up of fork+dense over separate      1.00    1.09    1.19
+  f = 0.00: decode speed-up of fork+dense over separate      1.00    1.00    1.00
+
+=== Workload 1a: multi-turn chat, thinking model; reasoning dropped from history by the chat template ===
+10 turns, user 60, reasoning 500, answer 250; server seconds per conversation at k = 1 / 4 / 12
+  drop reasoning (template default): read                    1.06    1.30    1.90
+  drop reasoning (template default): generate              282.40   78.77   33.52
+  keep reasoning in history: read                            0.22    0.27    0.40
+  keep reasoning in history: generate                      292.84   89.22   43.97
+  tokens evaluated again per turn because reasoning was dropped: 250 = [0.093, 0.114, 0.167] s; one turn of generation: [28.1, 7.7, 3.2] s
+  context length where the context term equals the weight term (a/k + b)/c, tokens: [58998, 15137, 5390]
+same chat behind a shared system prompt + tool list of 8000 tokens:
+  every slot has its own copy: generate                    319.54  115.91   70.66
+  shared cells read once (hypothesis): generate            319.54   88.06   36.62
+  ratio                                                      1.00    1.32    1.93
+
+=== Workload 1b: tool-calling agent loop; long tool results read once ===
+system+tools 8000, per step: reasoning 300, action 60, tool result 1500; 20 steps; server seconds per task at k = 1 / 4 / 12
+  keep every tool result: read / generate                   14.01   17.20   25.23  366.34  170.86  127.42
+  mask results older than one step (published idea): read / generate  14.15   17.36   25.47  309.95  114.47   71.03
+  keep all + shared system cells (hypothesis): read / generate  11.05   13.56   19.89  366.34  144.12   94.74
+  mask + shared system cells (hypothesis): read / generate  11.19   13.73   20.13  309.95   87.72   38.34
+  extra tokens read per step caused by masking at lag 1: 20 (the dropped reasoning already ends the cached prefix at the last assistant turn)
+  save + restore of an idle agent slot at every other launch (default --cache-idle-slots with --kv-unified): 147 KB per token -> [1.47, 2.94, 5.59] GB per copy at 10k / 20k / 38k tokens
+
+=== Workload 3: long outputs (the answer itself is long) ===
+prompt 500, output 3000; server seconds per request at k = 1 / 4 / 12 busy slots
+  one stream                                               113.27   31.82   13.72
+  share of the context term in the step                      0.03    0.12    0.27
+  outline first, then m sections in parallel on free slots (Skeleton-of-Thought), wall seconds for ONE request on a 12-slot server:
+    0 other busy slots: serial  113.3 s, parallel with m=8:   23.6 s, ratio 4.81x
+    3 other busy slots: serial  127.3 s, parallel with m=8:   25.0 s, ratio 5.10x
+    11 other busy slots: serial  164.7 s, parallel with m=1:  164.7 s, ratio 1.00x
+
+=== Workload 1b extra: what the Qwen3 template does with reasoning inside and after a tool loop ===
+client returns reasoning_content inside the loop: the template keeps it until the next user message, context grows by 300 more per step
+  extra step time at the middle of the loop (ms), k = 1 / 4 / 12    1.9     7.4    22.3
+  when the next user message arrives all 20 reasoning blocks leave the prompt at once, the cached prefix ends at the first
+  assistant turn of the loop and the server reads the loop again: 31200 tokens -> [11.6, 14.2, 20.8] s at k = 1 / 4 / 12
+state copy to the host prompt cache, estimated from recorded runs (gap.py): about 0.05 s per 1000 tokens, all slots wait meanwhile

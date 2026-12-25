@@ -1,0 +1,116 @@
+== 1. effective number of reads of the shared part per decode step
+[rows] own copies, 7 rows: a = 37.61 ms, c = 0.5920 ms per 1000 cells (b fixed 0.37); mean error 0.4%
+   k= 1 identical prompts    n=1 step   44.4 ms   reads of the shared part: 0.92 (session constants)  1.11 (law constants)
+   k= 1 different questions  n=1 step   44.5 ms   reads of the shared part: 0.94 (session constants)  1.12 (law constants)
+   k= 4 identical prompts    n=2 step   46.7 ms   reads of the shared part: 1.05 (session constants)  1.23 (law constants)
+   k= 4 different questions  n=2 step   47.8 ms   reads of the shared part: 1.20 (session constants)  1.37 (law constants)
+   k=12 identical prompts    n=2 step   63.4 ms   reads of the shared part: 2.94 (session constants)  3.06 (law constants)
+   k=12 different questions  n=2 step   66.1 ms   reads of the shared part: 3.31 (session constants)  3.42 (law constants)
+[dense] own copies, 7 rows: a = 35.88 ms, c = 0.6413 ms per 1000 cells (b fixed 0.37); mean error 0.9%
+   k= 1 identical prompts    n=1 step   45.3 ms   reads of the shared part: 1.21 (session constants)  1.41 (law constants)
+   k= 1 different questions  n=1 step   45.1 ms   reads of the shared part: 1.18 (session constants)  1.38 (law constants)
+   k= 4 identical prompts    n=2 step   44.9 ms   reads of the shared part: 0.96 (session constants)  1.15 (law constants)
+   k= 4 different questions  n=2 step   45.3 ms   reads of the shared part: 1.00 (session constants)  1.20 (law constants)
+   k=12 identical prompts    n=2 step   48.1 ms   reads of the shared part: 0.87 (session constants)  1.06 (law constants)
+   k=12 different questions  n=2 step   50.8 ms   reads of the shared part: 1.20 (session constants)  1.41 (law constants)
+   rows path, k=4: reads 1.05-1.37; alpha = (r-1)/(k-1)^2 = 0.0059-0.0414; rho = (r-1)/(k-1) = 0.018-0.124
+   rows path, k=12: reads 2.94-3.42; alpha = (r-1)/(k-1)^2 = 0.0160-0.0200; rho = (r-1)/(k-1) = 0.177-0.220
+   used below: rows r(k) = 1 + 0.018 (k-1)^2 -> r(2,3,4,6,8,12) = 1.02, 1.07, 1.16, 1.45, 1.88, 3.18; dense r = 1 up to 16 sharers
+   check against measured steps (different questions, 11.52k shared, tails 0.032+0.175k):
+     rows  k= 1: model  43.6 ms, measured  44.5 ms (1 rows)
+     rows  k= 4: model  46.3 ms, measured  47.8 ms (2 rows)
+     rows  k=12: model  64.4 ms, measured  66.1 ms (2 rows)
+     dense k= 1: model  44.4 ms, measured  45.1 ms (1 rows)
+     dense k= 4: model  45.9 ms, measured  45.3 ms (2 rows)
+     dense k=12: model  49.9 ms, measured  50.8 ms (2 rows)
+
+== 2. prefill
+prefill, 16 rows (2-12 slots, 1.5k-14k prompts): ms per token = 0.289 + 0.0073 k + 0.00182 k P[thousands]; mean error 4.4%
+   one stream (primer): 0.381 ms per token at 11.5k (4.3-4.43 s, six rows)
+   12 slots x 11.55k:   87.2 s (1589 tok/s)
+    4 slots x 11.55k:   18.6 s (2484 tok/s)
+   12 slots x  3.05k:   16.2 s (2253 tok/s)
+    8 slots x  3.05k:    9.6 s (2549 tok/s)
+    4 slots x  3.05k:    4.2 s (2934 tok/s)
+    2 slots x  3.05k:    1.9 s (3174 tok/s)
+   measured: 12 x 11.55k 82.5-83.4 s; 4 x 11.55k 20.6 s; dense path 145 s and 26 s
+
+== 3. step-level crossover (decode only): select reads m*Bud, share reads r(m)*D
+   D=  6.0k, budget 3k   dense: share cheaper for m in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]   rows: share cheaper for m in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+   D=  8.0k, budget 3k   dense: share cheaper for m in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]   rows: share cheaper for m in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+   D= 11.5k, budget 3k   dense: share cheaper for m in [4, 5, 6, 7, 8, 9, 10, 11, 12]   rows: share cheaper for m in [5, 6, 7, 8, 9, 10, 11]
+   D= 14.0k, budget 3k   dense: share cheaper for m in [5, 6, 7, 8, 9, 10, 11, 12]   rows: share cheaper for m in none
+   D= 18.0k, budget 3k   dense: share cheaper for m in [7, 8, 9, 10, 11, 12]   rows: share cheaper for m in none
+   D= 22.0k, budget 3k   dense: share cheaper for m in [8, 9, 10, 11, 12]   rows: share cheaper for m in none
+
+== 4. burst on an idle server, equal thinking length g: wall seconds per question (document 11.5k, budget 3k)
+   g = 300 generated tokens
+     m   separate  select  share-rows  share-dense  union-rows  union-dense   (union size, thousands)
+     1      17.49      14.25      17.49      17.49      14.25      14.25        3.0
+     2      11.67       7.85       8.84       8.82       7.84       7.83        5.2
+     3      10.19       5.83       5.99       5.94       5.61       5.58        6.9
+     4       9.61       4.83       4.58       4.49       4.46       4.40        8.1
+     6       9.37       3.88       3.21       3.05       3.27       3.13        9.6
+     8       9.57       3.44       2.56       2.33       2.66       2.45       10.5
+    12      10.43       3.08       1.99       1.61       2.10       1.73       11.2
+   g = 670 generated tokens
+     m   separate  select  share-rows  share-dense  union-rows  union-dense   (union size, thousands)
+     1      33.70      28.54      33.70      33.70      28.54      28.54        3.0
+     2      21.20      15.47      17.10      17.06      15.38      15.36        5.2
+     3      17.50      11.22      11.63      11.51      10.88      10.81        6.9
+     4      15.81       9.11       8.93       8.74       8.59       8.45        8.1
+     6      14.45       7.04       6.32       5.97       6.28       5.98        9.6
+     8      14.10       6.05       5.10       4.58       5.15       4.68       10.5
+    12      14.40       5.13       4.05       3.20       4.14       3.31       11.2
+   g = 1500 generated tokens
+     m   separate  select  share-rows  share-dense  union-rows  union-dense   (union size, thousands)
+     1      70.38      60.91      70.38      70.38      60.91      60.91        3.0
+     2      42.90      32.85      35.93      35.84      32.59      32.54        5.2
+     3      34.20      23.61      24.58      24.33      22.99      22.84        6.9
+     4      30.02      19.00      19.00      18.57      18.15      17.85        8.1
+     6      26.16      14.44      13.61      12.82      13.33      12.67        9.6
+     8      24.56      12.20      11.10       9.94      11.03       9.97       10.5
+    12      23.61      10.03       8.98       7.06       9.02       7.16       11.2
+
+== 5. closed-form crossover on the dense path, m* = (D (1/v1 + c g s) - E) / (Bud (1/vm + c g))
+   D= 6.0k g= 300:   1.0 (refilled slots, embed);   1.8 (refilled slots, chunks pre-embedded);   1.8 (lone burst, max/mean thinking 2.5, embed);   2.7 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D= 6.0k g= 670:   1.2 (refilled slots, embed);   1.8 (refilled slots, chunks pre-embedded);   2.7 (lone burst, max/mean thinking 2.5, embed);   3.3 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D= 6.0k g=1500:   1.5 (refilled slots, embed);   1.9 (refilled slots, chunks pre-embedded);   3.5 (lone burst, max/mean thinking 2.5, embed);   3.9 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D=11.5k g= 300:   2.6 (refilled slots, embed);   3.4 (refilled slots, chunks pre-embedded);   4.3 (lone burst, max/mean thinking 2.5, embed);   5.1 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D=11.5k g= 670:   2.9 (refilled slots, embed);   3.5 (refilled slots, chunks pre-embedded);   5.7 (lone burst, max/mean thinking 2.5, embed);   6.3 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D=11.5k g=1500:   3.3 (refilled slots, embed);   3.6 (refilled slots, chunks pre-embedded);   7.1 (lone burst, max/mean thinking 2.5, embed);   7.5 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D=18.0k g= 300:   4.5 (refilled slots, embed);   5.3 (refilled slots, chunks pre-embedded);   7.1 (lone burst, max/mean thinking 2.5, embed);   8.0 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D=18.0k g= 670:   4.9 (refilled slots, embed);   5.5 (refilled slots, chunks pre-embedded);   9.2 (lone burst, max/mean thinking 2.5, embed);   9.8 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+   D=18.0k g=1500:   5.3 (refilled slots, embed);   5.7 (refilled slots, chunks pre-embedded);  11.4 (lone burst, max/mean thinking 2.5, embed);  11.7 (lone burst, max/mean thinking 2.5, chunks pre-embedded)
+
+== 6. burst with real thinking-length spread (pool: full-document runs on HotpotQA and 2WikiMQA, 400 questions)
+   pool: mean 522, median 291, p90 1277, max 3909
+   document 11.5k, budget 3k, 2000 draws per m: mean wall seconds per document | mean latency per question
+     m   separate        select          share-rows      share-dense     union-rows      E[max]/E[mean]
+     1    27.7 |  27.7    23.3 |  23.3    27.7 |  27.7    28.2 |  28.2    23.3 |  23.3     1.00
+     2    43.7 |  33.1    33.7 |  24.4    38.1 |  27.6    38.8 |  28.0    34.4 |  24.7     1.31
+     3    58.6 |  39.8    42.2 |  25.8    46.0 |  27.4    46.9 |  27.8    43.0 |  25.7     1.61
+     4    74.6 |  47.9    50.9 |  27.9    53.8 |  28.0    55.0 |  28.3    51.7 |  27.1     1.90
+     6   104.8 |  65.2    65.1 |  31.6    66.0 |  28.7    67.4 |  28.6    65.2 |  28.8     2.40
+     8   134.8 |  85.0    77.0 |  35.6    75.2 |  29.5    76.7 |  28.8    75.3 |  30.2     2.80
+    12   202.8 | 133.5   101.1 |  45.2    93.7 |  32.7    95.0 |  30.0    94.7 |  33.9     3.46
+
+== 7. staggered arrivals: askers of one cached document arrive one after another, server has n other busy slots (3k context each)
+   steady state with m askers of the document active at any time; per-question seconds = first-token delay + g * step / 1 (its own stream)
+   g = 670; document 11.5k; 'share' pays the document read once per residency (amortised over N askers), select reads 3k every time
+   other busy slots: 0
+     m   step select  step share-rows  step share-dense   TTFT select  TTFT share(cached)   latency select  share-rows  share-dense
+     1       38.5         43.7           44.5          1.29         0.12            27.1       29.4       30.0
+     2       41.0         44.5           45.1          1.41         0.12            28.9       29.9       30.4
+     3       43.4         45.4           45.7          1.52         0.12            30.6       30.6       30.8
+     4       45.9         46.7           46.3          1.64         0.12            32.4       31.4       31.2
+     6       50.7         49.9           47.6          1.87         0.12            35.9       33.6       32.0
+     8       55.6         54.2           48.8          2.11         0.12            39.4       36.4       32.8
+    12       65.4         65.7           51.2          2.57         0.12            46.4       44.1       34.4
+   other busy slots: 8
+     m   step select  step share-rows  step share-dense   TTFT select  TTFT share(cached)   latency select  share-rows  share-dense
+     1       57.6         62.8           63.6          2.22         0.12            40.8       42.2       42.7
+     2       60.1         63.6           64.2          2.34         0.12            42.6       42.7       43.2
+     3       62.5         64.5           64.8          2.45         0.12            44.3       43.4       43.6
+     4       64.9         65.8           65.4          2.57         0.12            46.1       44.2       44.0
+     4       64.9         65.8           65.4          2.57         0.12            46.1       44.2       44.0

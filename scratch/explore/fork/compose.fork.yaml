@@ -1,0 +1,4 @@
+# Test override: run the main chat server from the patched image (see Dockerfile.fork in this folder).
+services:
+  llm:
+    image: inferenceoptimizationbench-llama:fork

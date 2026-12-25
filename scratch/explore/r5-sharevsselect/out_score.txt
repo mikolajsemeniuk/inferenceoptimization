@@ -1,0 +1,115 @@
+arms present: separate/narrativeqa (85 rows), fork-rows/narrativeqa (85 rows), fork-rows/qmsum (182 rows), fork-dense/narrativeqa (85 rows), fork-dense/qmsum (182 rows)
+
+== A. accuracy (F1 of the answer), mean over questions, 95% interval by bootstrap over documents
+   narrativeqa  separate      n= 85 docs= 9  F1 0.230 [0.155, 0.304]   generated tokens mean   730, hit the 4096 limit: 1
+   narrativeqa  fork-rows     n= 85 docs= 9  F1 0.245 [0.161, 0.324]   generated tokens mean   762, hit the 4096 limit: 3
+   narrativeqa  fork-dense    n= 85 docs= 9  F1 0.260 [0.178, 0.337]   generated tokens mean   614, hit the 4096 limit: 1
+   qmsum        fork-rows     n=182 docs=32  F1 0.240 [0.226, 0.255]   generated tokens mean   452, hit the 4096 limit: 1
+   qmsum        fork-dense    n=182 docs=32  F1 0.236 [0.222, 0.249]   generated tokens mean   464, hit the 4096 limit: 1
+   both         fork-rows     n=267 docs=41  F1 0.242 [0.215, 0.270]   generated tokens mean   550, hit the 4096 limit: 4
+   both         fork-dense    n=267 docs=41  F1 0.244 [0.216, 0.271]   generated tokens mean   512, hit the 4096 limit: 2
+   paired differences (first minus second), bootstrap over documents:
+   fork-rows     - separate      narrativeqa   +1.5 points [ -1.7,  +5.0]
+   fork-dense    - separate      narrativeqa   +3.0 points [ +0.7,  +5.9]
+   fork-dense    - fork-rows     narrativeqa   +1.5 points [ -0.2,  +3.4]
+   fork-dense    - fork-rows     qmsum         -0.4 points [ -1.2,  +0.2]
+   fork-dense    - fork-rows     both          +0.2 points [ -0.6,  +1.0]
+
+== B. wall time: totals, and measured against the pre-registered prediction
+   narrativeqa
+     separate      wall   2105 s ( 24.8 per question)  predicted   1569 (1.34x)   mean latency 153.2 (predicted 128.8), median 125.9   model with the real lengths:   2073 (1.02x)
+     fork-rows     wall   1112 s ( 13.1 per question)  predicted    669 (1.66x)   mean latency  51.7 (predicted  29.0), median  32.3   model with the real lengths:   1037 (1.07x)
+     fork-dense    wall    798 s (  9.4 per question)  predicted    674 (1.18x)   mean latency  36.0 (predicted  27.2), median  27.3   model with the real lengths:    797 (1.00x)
+   qmsum
+     fork-rows     wall   1260 s (  6.9 per question)  predicted   2518 (0.50x)   mean latency  30.3 (predicted  36.7), median  28.3   model with the real lengths:   1177 (1.07x)
+     fork-dense    wall   1311 s (  7.2 per question)  predicted   2564 (0.51x)   mean latency  26.9 (predicted  36.0), median  24.0   model with the real lengths:   1309 (1.00x)
+   ratios of total wall time (measured | predicted)
+     fork-rows     / separate      narrativeqa  0.53 | 0.43
+     fork-dense    / fork-rows     narrativeqa  0.72 | 1.01
+     fork-dense    / fork-rows     qmsum        1.04 | 1.02
+
+== C. the model given the generated tokens each arm really produced (no free constant), per document
+   separate      9 documents: measured / model total 1.015; per document mean error +1.5%, mean absolute 3.1%
+   fork-rows     41 documents: measured / model total 1.071; per document mean error +6.0%, mean absolute 6.2%
+   fork-dense    41 documents: measured / model total 1.002; per document mean error -0.4%, mean absolute 1.3%
+
+== D. effective reads of the shared document per step, by number of active sharers (gaps between consecutive finishes)
+   fork-rows: 147 segments from 41 documents; r = ((step - a - b k)/c - own tails) / shared tokens
+     k   segments  tokens   mean step ms   shared k-tokens   reads r(k) [95% over documents]   model r(k)   step predicted
+     1      31    14382       48.0          13.5          1.23 [ 1.17,  1.29]             1.00         46.1
+     2      20     3952       48.2          14.4          1.11 [ 1.07,  1.15]             1.02         47.3
+     3      19     3006       50.4          15.9          1.22 [ 1.20,  1.25]             1.07         49.0
+     4      22     5184       50.1          14.1          1.27 [ 1.19,  1.31]             1.16         49.1
+     5      14     2766       51.0          12.0          1.59 [ 1.47,  1.71]             1.29         48.3
+     6      14     4127       54.9          14.6          1.67 [ 1.57,  1.74]             1.45         52.5
+     7       9     1891       88.3          12.1          6.38 [ 5.71,  6.87]             1.65         52.0
+     8       7     1261       51.6          11.7          1.59 [ 1.53,  1.67]             1.88         53.6
+    10       4      742       74.1          17.4          3.10 [ 3.05,  3.15]             2.46         67.2
+    11       4      770       62.7          11.4          3.03 [ 2.95,  3.14]             2.80         61.0
+    12       2      476       65.5          12.4          3.15 [ 3.10,  3.19]             3.18         65.7
+     fit r = 1 + alpha (k-1)^2: alpha = 0.0331, weighted step error 5.1%;  r = 1 + rho (k-1): rho = 0.249, error 6.8%;  r = 1 (read once): error 8.4%;  r = k (own copies): error 30.9%
+   fork-dense: 170 segments from 41 documents; r = ((step - a - b k)/c - own tails - finished tails) / shared tokens
+     k   segments  tokens   mean step ms   shared k-tokens   reads r(k) [95% over documents]   model r(k)   step predicted
+     1      35    15043       49.4          13.4          1.10 [ 1.01,  1.14]             1.00         48.4
+     2      30     5232       47.5          13.3          0.86 [ 0.84,  0.89]             1.00         48.6
+     3      22     2080       47.8          14.6          0.91 [ 0.88,  0.93]             1.00         48.5
+     4      20     3218       47.5          14.6          0.89 [ 0.85,  0.92]             1.00         48.2
+     5      17     2927       46.5          12.1          0.84 [ 0.76,  0.90]             1.00         47.5
+     6      17     4115       47.3          13.3          0.82 [ 0.75,  0.89]             1.00         48.4
+     7       8     1514       46.1          10.8          0.83 [ 0.79,  0.88]             1.00         47.1
+     8       6     1162       47.2          12.2          0.82 [ 0.72,  0.90]             1.00         48.3
+     9       3      363       50.9          16.7          0.91 [ 0.85,  0.97]             1.00         51.8
+    10       6      912       51.5          16.7          0.91 [ 0.85,  0.95]             1.00         52.3
+    11       4      774       48.1          11.4          0.83 [ 0.76,  0.91]             1.00         49.2
+    12       2      408       49.3          12.3          0.91 [ 0.83,  0.99]             1.00         50.0
+     weighted step error: r = 1 with finished tails read 2.1%; r = 1 without them 3.5%
+
+== E. wall time per document by number of questions (measured mean | predicted mean)
+   narrativeqa:  m-range  docs            separate           fork-rows          fork-dense
+             5- 6      1        257 |     120       224 |      61       224 |      61
+             7- 8      2         84 |     115        52 |      62        44 |      63
+             9-12      6        280 |     203       131 |      81        81 |      81
+   qmsum:  m-range  docs           fork-rows          fork-dense
+             1- 3      2         24 |      42        27 |      43
+             4- 4      7         31 |      70        31 |      72
+             5- 6     15         43 |      78        48 |      79
+             7- 8      6         44 |      91        42 |      93
+             9-12      2         44 |     114        33 |     114
+
+== F. smaller pre-registered numbers
+   narrativeqa  separate      generated mean   730 median   389  primer mean  0.00 s (0.000 ms per token)  evaluated mean  13495  prompt tokens per document mean  13798
+   narrativeqa  fork-rows     generated mean   762 median   394  primer mean  5.67 s (0.411 ms per token)  evaluated mean     45  prompt tokens per document mean  13798
+   narrativeqa  fork-dense    generated mean   614 median   417  primer mean  5.44 s (0.394 ms per token)  evaluated mean     45  prompt tokens per document mean  13798
+   qmsum        fork-rows     generated mean   452 median   420  primer mean  4.98 s (0.402 ms per token)  evaluated mean     47  prompt tokens per document mean  12378
+   qmsum        fork-dense    generated mean   464 median   411  primer mean  4.82 s (0.390 ms per token)  evaluated mean     47  prompt tokens per document mean  12378
+
+== G. post hoc: measured r(k) on the default path as a table, checked across tasks
+   table fitted on qmsum, wall time of narrativeqa documents: measured / model 1.022, mean absolute error per document 2.0%
+   table fitted on narrativeqa, wall time of qmsum documents: measured / model 0.996, mean absolute error per document 1.8%
+   table from both tasks (law constants, so r(1) carries the session offset): 1: 1.23, 2: 1.11, 3: 1.22, 4: 1.27, 5: 1.59, 6: 1.67, 7: 6.38, 8: 1.59, 9: 3.11, 10: 3.10, 11: 3.03, 12: 3.15
+   fork-rows: one active sharer, 31 segments: step = 36.4 + 0.37 + 0.709 x cells (law: 36.1 and 0.611)
+   fork-dense: one active sharer, 35 segments: step = 36.4 + 0.37 + 0.701 x cells (law: 36.1 and 0.611)
+
+== H. post hoc: all arms at EQUAL thinking lengths (model with the measured read counts; lengths taken from each recorded full-document run)
+   narrativeqa: total wall s  separate 1962  select 957  share-rows 1026  share-dense 977   | mean latency s  separate 150.0  select 52.0  share-rows 47.7  share-dense 41.1
+   qmsum: total wall s  separate 2659  select 1308  share-rows 1316  share-dense 1236   | mean latency s  separate 78.9  select 32.2  share-rows 30.0  share-dense 26.7
+   by number of questions (both tasks): documents, mean D, mean D/budget, then wall ratio to select and latency ratio to select
+     m  1- 3:  2 docs, D   9.1k, D/budget  2.9   wall: share-rows 1.08 share-dense 1.08 separate 1.46   latency: share-rows 1.12 share-dense 1.11 separate 1.74
+     m  4- 4:  7 docs, D  14.9k, D/budget  4.6   wall: share-rows 1.08 share-dense 1.06 separate 2.15   latency: share-rows 1.07 share-dense 1.04 separate 2.28
+     m  5- 6: 16 docs, D  12.1k, D/budget  3.8   wall: share-rows 1.05 share-dense 1.03 separate 1.78   latency: share-rows 0.95 share-dense 0.90 separate 2.13
+     m  7- 7:  4 docs, D  10.7k, D/budget  3.3   wall: share-rows 1.10 share-dense 0.85 separate 1.92   latency: share-rows 1.10 share-dense 0.76 separate 2.12
+     m  8- 8:  4 docs, D  11.1k, D/budget  3.5   wall: share-rows 0.88 share-dense 0.84 separate 2.04   latency: share-rows 0.79 share-dense 0.72 separate 2.40
+     m  9-12:  8 docs, D  14.4k, D/budget  4.5   wall: share-rows 1.02 share-dense 0.96 separate 2.36   latency: share-rows 0.88 share-dense 0.74 separate 3.23
+   documents where the model says sharing is faster than select in wall time (dense | rows), by D/budget and m:
+     D/budget 0-3: 11 docs, mean m 6.0: dense wins in 11, rows wins in 10; latency: dense wins in 11, rows in 10
+     D/budget 3-4: 11 docs, mean m 6.9: dense wins in 10, rows wins in 10; latency: dense wins in 11, rows in 10
+     D/budget 4-5:  9 docs, mean m 6.6: dense wins in 3, rows wins in 2; latency: dense wins in 7, rows in 3
+     D/budget 5-9: 10 docs, mean m 6.6: dense wins in 3, rows wins in 2; latency: dense wins in 6, rows in 3
+
+== I. post hoc: measured, noise-robust comparison (questions that did not run away: under 1500 generated tokens in both arms)
+   fork-rows     / separate      narrativeqa  wall of the 3 documents without a runaway: 0.55   mean latency of 69 questions: 33.1 / 121.2 s = 0.27
+   fork-dense    / separate      narrativeqa  wall of the 3 documents without a runaway: 0.50   mean latency of 72 questions: 27.4 / 123.8 s = 0.22
+   fork-dense    / fork-rows     narrativeqa  wall of the 4 documents without a runaway: 0.90   mean latency of 73 questions: 27.3 / 35.8 s = 0.76
+   fork-dense    / fork-rows     qmsum        wall of the 30 documents without a runaway: 1.05   mean latency of 180 questions: 25.8 / 29.3 s = 0.88
+
+== J. select and union as run: retrieval overhead, and share against select by number of questions

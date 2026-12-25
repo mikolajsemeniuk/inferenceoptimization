@@ -1,0 +1,41 @@
+
+== old:q8-unified: 25 rows, slots [1, 2, 4, 8, 12]
+  M0: 36.151 [35.671, 36.572]  0.316 [0.230, 0.387]  0.619 [0.605, 0.644]   mean abs err 1.1%  rmse 0.84 ms  leave-one-out 1.3%
+  M1: 35.426 [35.088, 35.968]  0.403 [0.290, 0.456]  0.675 [0.635, 0.712]  -0.006 [-0.009, 0.001]   mean abs err 0.7%  rmse 0.54 ms  leave-one-out 0.9%
+  M2: 43.227 [39.446, 48.058]  -0.153 [-1.183, 0.509]  0.055 [0.049, 0.085]   mean abs err 9.8%  rmse 7.37 ms  leave-one-out 11.3%
+
+== old:q8-default: 10 rows, slots [4, 12]
+  M0: 36.631 [35.246, 38.176]  0.361 [0.190, 0.521]  0.694 [0.684, 0.738]   mean abs err 1.1%  rmse 0.77 ms  leave-one-out 1.6%
+  M1: 34.977 [34.259, 35.878]  0.528 [0.345, 0.680]  0.762 [0.714, 0.865]  -0.006 [-0.015, 0.006]   mean abs err 0.5%  rmse 0.38 ms  leave-one-out 0.9%
+  M2: 52.758 [39.274, 71.197]  -1.065 [-3.566, 0.158]  0.059 [0.057, 0.183]   mean abs err 8.7%  rmse 7.41 ms  leave-one-out 11.8%
+
+== old:q4-unified: 15 rows, slots [1, 4, 12]
+  M0: 23.216 [22.371, 23.794]  0.342 [0.146, 0.424]  0.613 [0.605, 0.643]   mean abs err 1.9%  rmse 0.76 ms  leave-one-out 2.3%
+  M1: 23.047 [22.081, 24.307]  0.361 [-0.235, 0.448]  0.628 [0.471, 0.657]  -0.001 [-0.004, 0.016]   mean abs err 2.0%  rmse 0.75 ms  leave-one-out 2.7%
+  M2: 29.578 [25.618, 36.315]  -0.091 [-1.419, 0.448]  0.051 [0.048, 0.135]   mean abs err 10.4%  rmse 6.30 ms  leave-one-out 12.2%
+
+== new:kv-q8_0: 15 rows, slots [1, 4, 12]
+  M0: 36.204 [34.643, 38.433]  0.330 [0.000, 0.573]  1.586 [1.568, 1.732]   mean abs err 2.5%  rmse 2.16 ms  leave-one-out 3.1%
+  M1: 35.243 [32.624, 36.945]  0.434 [0.185, 0.846]  1.672 [1.589, 2.026]  -0.008 [-0.038, 0.003]   mean abs err 2.1%  rmse 1.97 ms  leave-one-out 3.2%
+  M2: 52.627 [41.176, 70.805]  -0.768 [-3.796, 1.331]  0.132 [0.118, 0.342]   mean abs err 17.9%  rmse 16.76 ms  leave-one-out 21.1%
+
+== new:kv-q4_0: 15 rows, slots [1, 4, 12]
+  M0: 34.785 [31.916, 36.356]  0.826 [0.144, 2.051]  1.447 [1.353, 1.688]   mean abs err 2.9%  rmse 4.77 ms  leave-one-out 4.3%
+  M1: 34.801 [32.294, 37.269]  0.824 [-0.286, 2.032]  1.445 [1.326, 1.656]  0.000 [-0.021, 0.033]   mean abs err 2.9%  rmse 4.77 ms  leave-one-out 4.7%
+  M2: 49.833 [40.025, 64.761]  -0.215 [-3.349, 2.283]  0.121 [0.105, 0.309]   mean abs err 16.8%  rmse 15.16 ms  leave-one-out 20.8%
+
+== new:kv-f16: 15 rows, slots [1, 4, 12]
+  M0: 36.059 [35.324, 36.882]  0.369 [0.217, 0.460]  0.611 [0.603, 0.657]   mean abs err 1.4%  rmse 0.81 ms  leave-one-out 1.7%
+  M1: 35.342 [34.666, 35.984]  0.447 [0.332, 0.537]  0.675 [0.655, 0.830]  -0.006 [-0.019, -0.003]   mean abs err 0.9%  rmse 0.47 ms  leave-one-out 1.2%
+  M2: 42.357 [37.735, 49.601]  -0.038 [-1.293, 0.713]  0.051 [0.046, 0.136]   mean abs err 8.8%  rmse 6.73 ms  leave-one-out 10.4%
+
+old:q8-unified: weights 8.05-8.71 GB / a = 223-241 GB/s; KV f16 147 KB per cell / c = 238 GB/s
+
+new:kv-f16: weights 8.05-8.71 GB / a = 223-242 GB/s; KV f16 147 KB per cell / c = 241 GB/s
+
+byte ledger at 240 GB/s (prediction from the source code, no fitted constant):
+  f16   stored  147.5 KB  moved  147.5 KB  predicted c 0.614 ms per 1000 cells   measured 0.611 (new:kv-f16)
+  q8_0  stored   78.3 KB  moved  373.2 KB  predicted c 1.555 ms per 1000 cells   measured 1.586 (new:kv-q8_0)
+  q4_0  stored   41.5 KB  moved  336.4 KB  predicted c 1.402 ms per 1000 cells   measured 1.447 (new:kv-q4_0)
+context coefficient new:kv-q8_0 / new:kv-f16: 2.60 [2.47, 2.69]   byte-traffic models predict 0.53
+context coefficient new:kv-q4_0 / new:kv-f16: 2.37 [2.16, 2.72]   byte-traffic models predict 0.28
