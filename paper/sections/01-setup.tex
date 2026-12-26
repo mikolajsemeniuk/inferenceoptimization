@@ -1,0 +1,10 @@
+\section{Setup}
+\textbf{Hardware:} ASUS Ascent GX10 (NVIDIA GB10, arm64), 128\,GB unified memory, memory bandwidth about 240\,GB/s (taken from another paper), GPU decode power 35--43\,W.
+\textbf{Engine:} llama.cpp \texttt{llama-server} b12444 (2026-11-16), OpenAI API, GGUF.
+\textbf{Models:} Qwen3-8B Q8\_0 (reference, thinking mode); Q6\_K, Q4\_K\_M, Q3\_K\_M, Q2\_K; Qwen3-1.7B and 0.6B (draft, cascade, summaries); bge-m3 embeddings.
+
+\textbf{Data:} GSM8K, MATH-500, MMLU, MMLU-Pro, CNN/DailyMail ($n=200$), HumanEval ($n=40$, not execution-scored), LongBench HotpotQA / 2WikiMQA / MuSiQue (stage A $n=50$; later 300 ``grid'' + 300 ``fresh'' questions), LongBench NarrativeQA (85 questions, 9 documents) and QMSum (182, 32) for shared documents, GSM-Symbolic (200 problems $\times$ 3 phrasings) and MMLU-Pro (120 $\times$ 4) with 5 seeds for the vote study, vCache streams LmArena (63\,796), Classification (45\,000), SearchQueries (150\,000).
+
+\textbf{Latencies} are under load (8--16 parallel slots) unless stated; speculative decoding and prefix cache were measured at one slot. Long-document thinking runs: thinking limit 4096, 12 workers, \texttt{--kv-unified}. Stage-A thinking limit: 16k; \texttt{votedata} used 8192 (see errata).
+
+\textbf{Entry points:} \texttt{cmd/bench/<method>} + \texttt{pkg/<method>} (13 methods); \texttt{cmd/research/\{votedata, votestats, votetraffic, votedraft, trajectory, ladder, kvsubset, fork\}}; \texttt{cmd/report}.

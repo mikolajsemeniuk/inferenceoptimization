@@ -1,0 +1,29 @@
+\section{Where novelty could still come from}\label{sec:novelty}
+\subsection{What is defensible today (measurement paper)}
+Honest estimate of the round-5 review: about 60\% as ``a measured rule, a corrected input to published cost models, and negative results with a held-out protocol''; under 10\% as a new method.
+\begin{enumerate}
+\item Prompt compression measured under concurrency on a slot engine with a thinking model (only batch-1 studies found).
+\item The 3000-token rule confirmed on fresh questions, with thinking growing as context shrinks.
+\item The cheapest fixed configuration moves with load; token-cost and server-second orderings of context arms almost reverse at 12 slots (rank correlation $-0.82$; modelled).
+\item A long prompt cancels the gain of weight quantisation (also clocked: $+14$\% full vs $+23$\% at 3000 tokens, wall time).
+\item Step law with coefficients predicted from bytes moved, for three KV types and two kernel paths.
+\item Two levels of prefix sharing in llama.cpp and the reader curve with its hole at 7.
+\item Held-out negative results; the thinking tail.
+\end{enumerate}
+\subsection{Open and untested (ordered by our reading of value per GPU hour)}
+These are leads, not claims; each needs a fresh literature search first.
+\begin{enumerate}
+\item \textbf{In-place q4\_0 KV, accuracy with thinking on long documents.} Largest new lever from the night run (1.35$\times$ over the best previous layout at 12 full documents). Test: 300 grid questions, full and 3000 tokens. The speed effect itself is published (GAAC); the joint frontier (KV precision $\times$ context budget $\times$ load, with accuracy) was not found.
+\item \textbf{A joint frontier} of weight precision $\times$ KV precision/layout $\times$ context budget $\times$ thinking cap $\times$ load, clocked, with accuracy. Each axis exists here; the combination would be the benchmark's own result and rule.
+\item \textbf{Notes arm with many askers} (three regions: select / share / notes). Both parts published; low novelty, cheap (40 min).
+\item \textbf{Hole at 7 readers:} find the cause in the kernel/scheduler. Engineering contribution; dense path does not show it.
+\item \textbf{Draft-model speculation under load with a long prompt} (modelled 1.88 / 1.34 / 1.07$\times$ at 1 / 4 / 12 slots). About 2 GPU hours.
+\item \textbf{Concise probe / probe-length cap} for early exit: cap $\le$512 keeps accuracy at 1.2$\times$, 1024 gives 2.08$\times$ at $-2.5$ (by truncating recorded probes). About 1 h.
+\item \textbf{Cache as stopping evidence:} never show the cached answer; agreement with the first fresh probe ends thinking. Simulation: MMLU-Pro $+2.3$ $[+0.9,+3.8]$ at 0.85$\times$ GPU-s (old law); robust to false hits. Closest: LaCache 2608.01718.
+\item \textbf{Marker brake} (negative \texttt{logit\_bias} on restart words after 300 tokens): target is right (94 long runs hold 90\% of such words), no accuracy data; largely published.
+\item \textbf{Pointer notes} (model writes $\approx$20 tokens of pointers, gateway copies sentences): modelled 0.43$\times$ of full at 12 slots; risk of missing the second hop.
+\item \textbf{Multi-turn / agent traffic:} almost untouched here (all data are one question, one answer). Needs a replay tool.
+\item Under-covered baselines a reviewer may ask for: LaCache, MemBoost, a pre-generation kNN router, EAGLE-3, LLMLingua, speculative rejection sampling.
+\end{enumerate}
+\subsection{Unused signals}
+Agreement of two context arms separates right (0.74--0.77) from wrong (0.34--0.44) on both question sets, but costs a second run (abstention only). Thinking features of a run predict its own correctness (AUC 0.74--0.81). Neither has a policy that beats a fixed arm.

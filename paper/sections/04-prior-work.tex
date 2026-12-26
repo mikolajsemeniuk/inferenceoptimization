@@ -1,0 +1,26 @@
+\section{Prior work that already takes ideas}\label{sec:prior}
+Collected by search agents (arXiv keyword search, rate-limited Semantic Scholar, many papers at abstract level); ``not found'' means not found under these limits. Identifiers are copied from the reports and were not re-verified for this document.
+
+{\footnotesize\begin{longtable}{p{8cm}p{16cm}}
+\toprule idea & taken by \\ \midrule \endhead \bottomrule \endlastfoot
+Early exit / answer convergence / probe schedules & Dynasor-CoT 2412.20993; 2606.30852; RAPS 2612.12491; SpecExit 2509.24248 \\
+Load-dependent thinking budget & LASER 2606.31580; CALM-MAS (APSys 2026); Weir 2612.28028 \\
+Stop or restart at the cap & Re-FORC 2511.02130; 2604.10739 \\
+Draft then think over the draft; agree-or-think & COPT 2605.20075; ThoughtMani 2504.13626; CoThink 2505.22017; JointThinking 2508.03363; DART; ThinkJev 2610.37732 \\
+Seed racing, first finisher & First Finish Search 2505.18149; 2505.17813; SART 2505.13326 \\
+Dropping old thoughts from KV & R-KV 2505.24133; ThinKV 2510.01290 \\
+Read once, think on notes & Closed-Book Thinking 2612.28085; LookAway 2611.24259; MEMENTO 2612.10360; METIS 2412.10543; CoMem 2605.30842 \\
+Shared prefix read once & Hydragen 2402.05099; RelayAttention 2402.14808; PAT 2511.22333; Read Once Answer Many 2611.15130; llama.cpp PR \#32358 \\
+Share-or-inject crossover (API price) & Cache-Aware Prompt Compression 2607.15516; 2607.05764 \\
+Step / cost law, batch dependence & LIMINAL 2507.14397; 2601.21351; Aladdin 2405.06856; SLIM 2607.29575; Tokenomics 2612.19087 \\
+In-place quantised KV is faster & GAAC 2610.38210 \\
+Context-length-aware queue & Aladdin; CascadeInfer 2512.19179; Andes; Medha; PEACE \\
+Load-aware speculation & SmartSpec 2406.14066; Nightjar 2512.22420; MagicDec 2408.11049 \\
+Visibility editing of KV & Portal 2612.19499; Declarative Attention 2609.02737 \\
+Chunk KV reuse & CacheBlend 2405.16444; KVCOMM 2510.12872; PIC 2611.41720 \\
+Error budget across components & CERTA 2610.26937; CompCRC 2611.11114; 2510.09133 \\
+vCache label noise & 2611.40702 \\
+Protocol: server-time cost, held-out choice, oracle inflation & CRE-Router 2606.27457; 2608.23023; 2606.26836; RouterBench \\
+Multi-turn keep/drop reasoning & Think or Remember 2611.10982; CoMem; 2508.21433 \\
+\end{longtable}}
+Survey-level note (round-5 upstream agent): between 2026-08-15 and 2026-12-25 neither llama.cpp, vLLM nor SGLang shipped a serving feature without a paper behind it.

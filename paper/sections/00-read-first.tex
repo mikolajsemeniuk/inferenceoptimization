@@ -1,0 +1,20 @@
+\section{Read this first (for people and models picking up the project)}
+\textbf{Goal of the project:} a reproducible benchmark of LLM inference optimizations, then \emph{one new method}, then a paper. Constraints: training-free, stock engine (llama.cpp in Docker), Go harness, one machine.
+
+\textbf{Where it stands:} about 170 method ideas were tried (ledger, Appendix~\ref{app:ledger}); \textbf{none is both new and confirmed}. What holds are measurements: a serving step law, a context-size rule for a thinking model, shared-document speed, and a set of held-out negative results. The supervisor expects novelty of some kind (round-4 note).
+
+\textbf{Three reasons ideas died:} (1) published in the last months; (2) gain inside the noise; (3) the engine already does it.
+
+\textbf{Before proposing anything, check in this order:} Table~\ref{tab:ledger} (was it tried?), Section~\ref{sec:errata} (is the premise still true?), Section~\ref{sec:prior} (is it taken?), Section~\ref{sec:novelty} (what is still open).
+
+\textbf{Method rules learned the hard way:}
+\begin{itemize}
+\item Literature search \emph{before} GPU time; ideas from first principles kept colliding with work weeks old.
+\item Differences below about 3 F1/accuracy points at $n=300$ (more at $n=200$) are noise. Rerun noise of one greedy configuration: 1--2\% of answers change on GSM8K, 8--12\% on MATH-500 and MMLU-Pro.
+\item Choose every configuration on one half of the questions, score on the other; keep fresh questions for confirmation.
+\item An ``oracle over several runs'' is inflated by noise: four equally good arms give 0.706 / 0.735 / 0.753 as best of 2 / 3 / 4.
+\item Compare policies with the \emph{complete} frontier of fixed configurations (precision, thinking cap, context budget), at equal server cost and at several load levels.
+\item Say whether a number was clocked or modelled from the step law. Always state the thinking cap.
+\end{itemize}
+
+\textbf{Sources.} \texttt{changelog.md} (Polish research log, newest last), \texttt{summary.txt} (stages A and B; partly stale), \texttt{scratch/explore/*/findings.md} (agent reports), \texttt{ideas/}, \texttt{output/}. All tables in the appendices are generated from \texttt{output/} by \texttt{paper/scripts/aggregate.py}. Per-request \texttt{*.jsonl} files are git-ignored: they exist only on the machine that ran them. Numbers in the text that are not in a table come from the log or the agent reports and were not recomputed for this document.

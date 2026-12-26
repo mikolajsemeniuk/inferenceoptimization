@@ -1,0 +1,28 @@
+\section{Negative results and errata}\label{sec:errata}
+\subsection{Negative results worth reporting (selection on one half, scoring on the other where applicable)}
+\begin{itemize}
+\item Per-question context selection fails for every signal family: sufficiency verdict AUC 0.59--0.65, no-think confidence 0.55--0.67, retrieval scores 0.41--0.51; ladders, cascades, votes, routers all at or below fixed arms.
+\item Strong signals predict \emph{difficulty or length}, never that \emph{another configuration would fix the question}. That is why escalation dies; a difficulty signal supports only stopping early, abstaining or reordering (reordering pays only near saturation).
+\item Against the complete frontier of fixed configurations no re-allocating, training-free policy gained (8 families, $-8$ to $+3$); caches and two-endpoint cascades are exceptions. Server cost in that analysis is modelled.
+\item Load-dependent thinking deadline: latency ratio 0.99--1.22 vs the best static budget under Poisson arrivals; p95 $-13$ to $-24$\% only under bursts (simulation).
+\item Queue ordering by context length is shortest-job-first: 0\% at load $\le0.5$, $-10$\% at 0.9; cutting documents to 3000 tokens gives $-25$ to $-66$\% mean latency (simulation).
+\end{itemize}
+\subsection{Errata: statements in older files that are no longer true}
+\begin{itemize}
+\item ``Truncated runs are wrong / retry without thinking'' (\texttt{summary.txt} Q10): artefact of the 8192 cap; continuing is better in direction (not significant when grouped by problem).
+\item ``KV quantisation does not speed up decoding'': depends on the path (finding 3 above; the night run of 2026-12-26 measured the in-place path for the first time).
+\item ``The context term is not byte traffic'': wrong, it is.
+\item ``\texttt{n\_cmpl} children re-read shared cells'': refuted by measurement.
+\item ``A token budget beats a ratio'': not replicated ($+4.7$ grid, $+0.9$ fresh).
+\item Old step law $35.8+0.87+1.14$: fitted on contaminated averages; all round-2 GPU-second factors are about 1.85$\times$ too high in context cost.
+\item ``Early exit keeps accuracy'': only against the capped baseline.
+\item ``Q4\_K\_M with thinking 80\% vs Q8 74.5\%'': different $n$; same 100 questions give 80 vs 80.
+\item ``\texttt{--kv-unified} is never slower'': cold prefill of 12 long prompts is 1.5$\times$ slower.
+\item ``No reasoning shift on real documents'': fails on fresh questions.
+\item The Chain-of-Draft arm (76.5 / 39.2 / 50.0) is suspiciously low, probably answer extraction; unchecked.
+\item \texttt{goal.md} still calls the graded cache gateway the novelty; it died in the data. LaCache and MemBoost are on its must-compare list but have no code.
+\end{itemize}
+\textbf{Ledger date.} Table~\ref{tab:ledger} was written before the night runs. Since then: thinking cap (measured, $\approx-3$ F1), Q4 + 3000 tokens (measured), notes on fresh questions (replicated), union of passages (no gain), share-or-select (tie), reversal at 1 worker (not seen for budgets), in-place quantised KV (faster).
+
+\subsection{Do not claim}
+``Budget beats ratio''; ``adaptive policies never beat fixed ones'' without the restrictions above; ``the effect grows with batch size'' as ours; slot forking as a method; any server-seconds value below 12 workers as measured unless it is one of the clocked $w1/w4$ values; the 2.45$\times$ gain without its setting (cold documents, unified layout, 12 workers); any oracle headroom.

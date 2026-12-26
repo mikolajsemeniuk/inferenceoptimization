@@ -1,0 +1,29 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,landscape,margin=1.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,booktabs,longtable,array,enumitem,hyperref}
+\setlist{nosep}
+\title{Inference optimization benchmark: findings, aggregated data and open directions\\
+\large Qwen3-8B on llama.cpp, one GB10 machine (state of 2026-12-26)}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+\input{sections/00-read-first}
+\input{sections/01-setup}
+\input{sections/02-findings}
+\input{sections/03-negative-and-errata}
+\input{sections/04-prior-work}
+\input{sections/05-novelty}
+\appendix
+\input{sections/A-stage-a}
+\input{sections/B-vote-study}
+\input{sections/C-long-documents}
+\input{sections/D-shared-documents}
+\input{sections/E-serving-speed}
+\input{sections/F-thinking-control}
+\input{sections/G-ledger}
+\end{document}

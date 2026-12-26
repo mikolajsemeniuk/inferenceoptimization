@@ -1,0 +1,50 @@
+\section{Main findings}
+\subsection{Serving speed (clocked)}
+\begin{enumerate}
+\item \textbf{Step law:} $\text{step}_{ms}=36.2+0.32k+0.619\,kC$ ($k$ generating slots, $C$ context in thousands of tokens); 25 rows, mean error 1.1\%, re-measured three days later (Table~\ref{tab:e-steplaw}). Every generated token re-reads the KV of every busy slot; a prefix cache removes only prefill. Not measured above 12 slots or with mixed context lengths.
+\item The context coefficient is \textbf{byte traffic}: 147.5\,KB per cached token at 240\,GB/s predicts 0.614. Coefficients for quantised KV are predicted without fitting (q8\_0 1.555 predicted, 1.586 measured; q4\_0 1.402 / 1.447).
+\item \textbf{KV quantisation depends on the kernel path.} With \texttt{--kv-unified} on b12444 it \emph{slows} decoding 2.4--2.6$\times$ (context term; known regression fixed upstream 2026-12-01). \emph{Without} it, cells are read in place and q4\_0 \emph{speeds up}: at $12\times14$k the step is 156.5 (f16) / 122.8 (q8\_0) / 107.1\,ms (q4\_0), against 144\,ms for the previous best (f16 unified), and cold prompts are read faster (76\,s vs 114\,s) (Table~\ref{tab:e-kvprec-nounified}). Accuracy of q4\_0 KV with thinking on long documents: \textbf{not measured}.
+\item \textbf{Prompt re-read tax:} full 14k prompt vs 25\% of it, tokens/s per stream differ by 1.18 / 1.32 / 1.58 / 1.97 / 2.12$\times$ at 1 / 2 / 4 / 8 / 12 busy slots (Table~\ref{tab:e-smoke}).
+\item A long prompt removes most of the \textbf{gain of weight quantisation}: Q4\_K\_M over Q8\_0 at 12 slots is $+9$\% with the full prompt and $+39$\% with a short one.
+\item Without \texttt{--kv-unified}, busy slots that are not adjacent are decoded in separate passes (2 / 3.7 / 4.4$\times$ slower for 2 / 4 / 6 scattered requests). Known engine issue (Table~\ref{tab:e-slots}).
+\item Stage A: prefix cache cuts time to first token 5.34\,s $\to$ 0.09\,s on a 13.5k prompt; draft-model speculation up to 2.9$\times$ (GSM8K, one slot); int8 embeddings are free, binary ones break retrieval.
+\end{enumerate}
+
+\subsection{Long documents with a thinking model (Appendix~\ref{app:long})}
+\begin{enumerate}
+\item \textbf{About 3000 retrieved tokens match the full document} (12.5k): grid $+1.7$ $[-1.9,+5.4]$, fresh $-0.0$ $[-3.3,+3.5]$; wall time 2.45$\times$ shorter at 12 workers with cold documents. Q4\_K\_M + 3000 tokens: 3.2$\times$ faster than Q8 full, at $-2.0$ $[-5.4,+1.6]$ F1.
+\item \textbf{Less context makes the model think longer} (627 $\to$ 764 $\to$ 907 $\to$ 1007 thinking tokens for full / 3000 / 25\% / 10\% on fresh questions), also at equal F1. Below $\approx$1600 prompt tokens F1 collapses (Table~\ref{tab:c-buckets}; buckets are confounded with document length).
+\item Thinking gains $+14$ F1 on full documents (2WikiMQA $+31$, MuSiQue $+11$, HotpotQA $\approx0$ on the grid) and is hurt more than no-thinking by strong compression ($\le$10\%).
+\item \textbf{The thinking tail:} questions above 700 thinking tokens are $\approx$1/3 of all, hold $\approx$3/4 of thinking tokens and score less than half as well; replicated on fresh questions; no context arm repairs them (Table~\ref{tab:c-tail}).
+\item \textbf{Thinking cap} (forced answer) on the 3000-token context, 600 questions: 700 / 500 / 350 tokens cost $-3.5$ / $-3.8$ / $-3.1$ F1 almost regardless of the value and cut mean latency 1.45--1.78$\times$. On fresh questions alone the loss is $-0.8$ to $-2.3$ (not significant).
+\item \textbf{Notes, two plain requests} (write notes without thinking, think on notes): F1 0.634 vs 0.642 (grid), 0.582 vs 0.596 (fresh); thinking roughly halved. Cold at 12 workers slower than the 3000 budget (3203--3223\,s vs 2122--2154\,s). Warm-document advantage is \emph{modelled}: 18.6 / 5.8 / 3.0\,s per question at 1 / 4 / 12 slots vs 29.3 / 10.1 / 6.4.
+\item Keeping the KV cells of retrieved passages instead of resending text gives no accuracy (at 3000 tokens $-4.1$); question cells alone score 0.252.
+\item Clock at 1 and 4 workers (48 questions, one run): 3000 budget is 1.11$\times$ / 1.31$\times$ faster than the full document (model: 1.05 / 1.39); the modelled ``slower on an idle server'' reversal was \textbf{not} observed for budgets (the 10\% ratio arm was never clocked).
+\item Trace anatomy: the gold answer is first written at thinking token 149 (median); a trace uses 4 document sentences (median); passages named by token 300 hold the gold answer for $\approx$89\%.
+\end{enumerate}
+
+\subsection{Many askers of one document (Appendix~\ref{app:fork})}
+\begin{enumerate}
+\item Shared cells (\texttt{n\_cmpl}) halve the step at 12 slots (125 $\to$ 63\,ms default attention path, 48\,ms dense path via \texttt{LLAMA\_KV\_ROWS\_DISABLE=1}; one slot 44\,ms); first token of the burst 82.5 $\to$ 4.4\,s. Different questions need one condition removed in \texttt{server-context.cpp} on b12444 (upstream shares prefixes since 2026-12-17).
+\item With real questions: sharing takes 0.53$\times$ / 0.42$\times$ of the wall time of own copies at unchanged F1; retrieving 3000 tokens per asker 0.51$\times$ / 0.46$\times$; a union of retrieved passages adds nothing. Share vs select is a tie in time with $+1.5$ F1 for sharing (scores are low, $\approx0.24$) (Table~\ref{tab:d-fork}).
+\item Unexplained: on the default path the reader curve steps (1.0--1.2 reads up to 4 sequences, 1.6 at 5--8, 3.1 at 9--12) with a \textbf{hole at exactly 7} (6.9 reads; mild on a 5.7k document). The dense path reads once at every count (Table~\ref{tab:e-readers}).
+\item n-gram drafts on shared cells: $+22$\% / $+31$\% tokens/s for identical prompts but the step does not reach the read-once level (one run).
+\end{enumerate}
+
+\subsection{Thinking control on short tasks (Appendices~\ref{app:vote},~\ref{app:traj})}
+\begin{enumerate}
+\item Thinking is the main cost (4--9$\times$ tokens) but changes the outcome in only 2.5--15.5\% of requests.
+\item Thinking length is a property of the question (correlation 0.88--0.95 across seeds, 0.76--0.88 across phrasings); no pre-request signal predicts it (AUC 0.43--0.59), but history does (AUC 0.89--0.96).
+\item Early exit by forced-answer probes halves tokens but loses 0.8 / 2.5 points against thinking to 16k (known technique: Dynasor-CoT). A little thinking is worse than none (250 tokens: 87.7 vs 90.5 GSM-Symbolic, 62.3 vs 64.4 MMLU-Pro).
+\item ``No committed answer by token 2000'' predicts runs over 8192 (AUC 0.80--0.88): predicts length, not error.
+\item Two identical $T{=}0$ requests on a batched server differ in 14.8\% of MMLU-Pro cases; accuracy 71\% when equal, 23--26\% when not; still a worse gate than a sampled pair.
+\item Vote study: a reasoning model changes its answer across seeds in 4.5\% (GSM-Sym) / 20.6\% (MMLU-Pro) of pairs; votes add only 0--1 point over a simple LLM ``same problem?'' gate (accepts 99.3\% paraphrases, 0.6\% near-misses; a number regex also rejects all near-misses).
+\end{enumerate}
+
+\subsection{Caches}
+\begin{enumerate}
+\item vCache's LmArena benchmark has noisy labels: 872 of 9\,781 exact repeats carry another class; static 0.99 error falls 1.95\% $\to$ 0.06\% after merging identical prompts (noise already noted by others).
+\item On shipped labels vCache leads static thresholds by about 3 error points at equal hit rate; after correction the lead shrinks and is disputed.
+\item Cache hint: a paraphrase's question+answer in the prompt gives 74.7\% vs 61.1\% (MMLU-Pro, no thinking), but the cache alone gives 74.5\%; a hint from a different question is useless (60.1\%).
+\item The vCache streams are shuffles: no temporal structure for admission or eviction research.
+\end{enumerate}
