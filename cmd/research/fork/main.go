@@ -12,7 +12,9 @@
 //	union:    fork on the union of the passages retrieved for all questions of the burst
 //
 // The fork and union arms need a server whose child slots keep their prompt after an n_cmpl request
-// (scratch/explore/fork/Dockerfile.fork); on a stock server the children read the document again.
+// (one condition removed in tools/server/server-context.cpp so that a released child slot does not clear its
+// prompt; the test Dockerfile is in the git history of branch research under scratch/explore/fork/). On a stock
+// server the children read the document again.
 //
 //	go run ./cmd/research/fork -arm fork -label fork-rows
 //

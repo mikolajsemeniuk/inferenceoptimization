@@ -1,7 +1,0 @@
-# Override for the main chat server: dense-mask attention over the whole unified KV pool instead of per-sequence K/V rows.
-# Use:  COMPOSE_FILE=docker-compose.yaml:scratch/explore/r4-workloads/compose.dense.yaml make up SERVICES=llm ... EXTRA="--kv-unified --cache-ram 0"
-# The server log must then contain "LLAMA_KV_ROWS_DISABLE set, disabling kv_rows".
-services:
-  llm:
-    environment:
-      LLAMA_KV_ROWS_DISABLE: "1"

@@ -1,8 +1,0 @@
-# Override that turns off "Flash Attention over K/V rows" in llama-server b12444 (src/llama-context.cpp, getenv
-# LLAMA_KV_ROWS_DISABLE): with --kv-unified the engine then attends to the whole unified cache with a dense mask.
-# The variable must be ABSENT for the normal path (any value, even empty, disables rows), hence a separate file.
-# usage: COMPOSE_FILE=docker-compose.yaml:scratch/explore/r4-mechanism/compose.dense.yaml make up SERVICES=llm ...
-services:
-  llm:
-    environment:
-      - LLAMA_KV_ROWS_DISABLE=1

@@ -1,9 +1,0 @@
-capacity of always-think, distinct questions per second: {'gsmsym': 0.07498454969106047, 'mmlupro': 0.04116536129291731}
-main: 588 configs, 11760 simulations, 16s
-shuf: 588 configs, 11760 simulations, 5s
-prio: 600 configs, 12000 simulations, 32s
-budget: 888 configs, 17760 simulations, 45s
-tau: 360 configs, 7200 simulations, 10s
-extra: 1350 configs, 27000 simulations, 39s
-variants: 576 configs, 11520 simulations, 20s
-gate: 40 configs, 800 simulations, 1s

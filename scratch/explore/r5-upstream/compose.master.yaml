@@ -1,7 +1,0 @@
-# Test override: run the main chat server from a side image built from a newer llama.cpp tag.
-# Build (main image and Dockerfile stay untouched):
-#   docker build --build-arg LLAMA_CPP_VERSION=b13712 -t inferenceoptimizationbench-llama:b13712 .
-# Use: COMPOSE_FILE=docker-compose.yaml:scratch/explore/r5-upstream/compose.master.yaml make up ...
-services:
-  llm:
-    image: inferenceoptimizationbench-llama:b13712

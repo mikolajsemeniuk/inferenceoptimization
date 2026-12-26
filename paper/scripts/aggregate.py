@@ -248,12 +248,14 @@ table("f-ladder", "Ladder probes: no-thinking answer and one-token sufficiency v
 
 # ---------------------------------------------------------------- 6. ledger of ideas (from the round-5 review)
 rows = []
-for l in open(f"{ROOT}/scratch/explore/r5-review/findings.md"):
+LEDGER = f"{ROOT}/scratch/explore/r5-review/findings.md"  # removed from the tree (git history of branch research); the generated table is kept
+for l in (open(LEDGER) if os.path.exists(LEDGER) else []):
     m = re.match(r"\|\s*(\d+)\s*\|", l)
     if m and l.count("|") >= 8:
         c_ = [x.strip() for x in l.strip().strip("|").split("|")]
         if len(c_) == 7: rows.append(c_)
-with open(f"{TAB}/g-ledger.tex", "w") as f:
+with open(f"{TAB}/g-ledger.tex", "w" if rows else "a") as f:
+  if rows:
     head = r"\# & area & idea & verdict & cause & decisive number or citation \\"
     f.write("% GENERATED from scratch/explore/r5-review/findings.md\n{\\scriptsize\\setlength{\\tabcolsep}{3pt}\n"
             "\\begin{longtable}{rp{1.6cm}p{4.6cm}p{1.3cm}p{1.6cm}p{5.6cm}}\n\\caption{Ledger of every idea tried (state of 2026-12-25 20:00 UTC).}\\label{tab:ledger}\\\\\n"
