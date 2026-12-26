@@ -1240,3 +1240,55 @@ Analiza: `scratch/explore/r5-sharevsselect/score.py`. Przedziały: bootstrap po 
   1,06–1,07 (domyślna i wybieranie).
 - „Dziura przy 7" na ścieżce domyślnej widoczna w danych (krok 88 ms przy 7 aktywnych, 51–55 ms przy 6 i 8).
 - Wariant `union` w toku.
+
+## Runda 5: wyniki nocnych pomiarów (2026-12-26; skrypty `scratch/explore/r5-night/stage3.py`, `stage4.py`)
+
+Wszystkie kolejki skończone (etap 2: 22:25, etap 3: 23:14, etap 4: 06:52 UTC). Nowej metody nie ma; to pomiary zegarem.
+
+1. Wariant `union-b3000` (wspólna suma fragmentów): F1 0,237 / 0,241, czas 952 s / 1352 s. Jak pozostałe dwa sposoby
+   (dzielenie 1112 / 1260, wybieranie 1074 / 1382). Trzeci wariant nic nie wnosi.
+
+2. Limit myślenia na kontekście 3000 tokenów (wymuszona odpowiedź), 600 pytań łącznie, względem braku limitu:
+
+   | limit | F1 | różnica | myślenie | średnie opóźnienie |
+   |---|---|---|---|---|
+   | brak | 0,628 | – | 737 | 74,0 s |
+   | 700 | 0,593 | −3,5 [−5,5; −1,6] | 426 | 51,2 s |
+   | 500 | 0,590 | −3,8 [−5,7; −1,9] | 361 | 46,8 s |
+   | 350 | 0,597 | −3,1 [−5,3; −1,0] | 294 | 41,6 s |
+
+   Limit kosztuje ok. 3 pkt niezależnie od tego, czy to 350, czy 700 tokenów, i skraca opóźnienie 1,45–1,78x. Na samych
+   nowych pytaniach strata jest mniejsza i nieistotna (−0,8 … −2,3). Szacunek offline (−2,9 … +0,1 dla 700) był za
+   optymistyczny. Technika znana; to punkt na granicy stałych konfiguracji.
+
+3. Notatki (`self-w150`) na nowych pytaniach: F1 0,582 wobec 0,596 pełnego dokumentu (−1,4 [−4,9; +2,2]), myślenie 377
+   zamiast 764 tokenów. Wynik z siatki się powtórzył. Na zimno przy 12 workerach wolniejsze niż budżet 3000
+   (3223 s vs 2154 s), jak poprzednio.
+
+4. Bez myślenia, nowe pytania: budżet 3000 +0,7 [−2,8; +4,2], 25% −0,2, 10% −7,0 [−11,4; −2,6] względem pełnego
+   dokumentu. Zysk z myślenia +14,4 [+9,2; +19,7] (powtórzony).
+
+5. Wagi Q4_K_M z myśleniem (siatka): pełny dokument 0,641 (−0,1 wobec Q8), budżet 3000 0,622 (−3,7 [−6,9; −0,7] wobec
+   Q8 z budżetem 3000; −2,0 [−5,4; +1,6] wobec Q8 z pełnym dokumentem). Czas przy 12 workerach: Q8 pełny 5556 s,
+   Q4 pełny 4869 s (1,14x), Q8 + 3000 2122 s, Q4 + 3000 1723 s (1,23x; łącznie 3,2x wobec Q8 pełnego). „Długi prompt
+   kasuje zysk z kwantyzacji wag" widać zegarem: +14% przy pełnym dokumencie, +23% przy 3000 tokenów.
+
+6. Zegar przy 1 i 4 workerach (48 pytań, jeden przebieg): budżet 3000 wobec pełnego dokumentu 1,11x przy 1 workerze i
+   1,31x przy 4 (model: 1,05x i 1,39x); budżet 1000: 1,07x i 1,39x. „Odwrócenia" (wolniej przy 1 slocie) zegar nie
+   pokazał; zostaje wynikiem modelu, nie twierdzić bez większej próby.
+
+7. Krzywa czytelników wspólnych komórek (`n_cmpl`, dokument 11,5 tys.): ścieżka domyślna 44 / 44 / 46 / 47 / 50 / 51
+   / 88 / 51 / 62 / 63 / 63 / 64 ms dla 1…12 sekwencji, czyli schodki (ok. 1,0–1,2 odczytu do 4, ok. 1,6 przy 5–8,
+   ok. 3,1 przy 9–12) i DZIURA przy 7 (6,9 odczytu) POTWIERDZONA; przy dokumencie 5,7 tys. dziura jest łagodna
+   (46 ms wobec 44–45). Ścieżka gęsta: 44–49 ms, jeden odczyt przy każdej liczbie.
+
+8. KV kwantyzowane BEZ `--kv-unified` (czytane w miejscu): prawo kroku f16 35,8 + 0,43·k + 0,684·k·C; q8_0 …
+   0,472·k·C; q4_0 … 0,384·k·C. Przy 12 slotach i pełnym dokumencie krok 156,5 → 122,8 → 107,1 ms. Czyli tutaj
+   kwantyzacja KV PRZYSPIESZA dekodowanie (1,27x i 1,46x), a q4_0 bez unifikacji jest 1,35x szybsze od dotychczas
+   najlepszego układu (f16 z unifikacją, 144 ms) i czyta zimne prompty szybciej (76 s vs 114 s). To dźwignia dla
+   niezależnych żądań na b12444; trafność z myśleniem przy KV q4_0 na długich dokumentach niezmierzona. Sam efekt
+   „mniej bajtów KV czytanych w miejscu = szybciej" jest opublikowany (GAAC 2610.38210).
+
+9. Szkice n-gramowe na wspólnych komórkach: +22% (12 sekwencji) i +31% (4) tokenów na sekundę dla identycznych
+   promptów dzięki przyjętym szkicom (ok. 27%), ale krok nie spada do poziomu „czytaj raz" (67 ms), więc hipoteza
+   „szkice jako przełącznik" odrzucona. Jeden przebieg.
