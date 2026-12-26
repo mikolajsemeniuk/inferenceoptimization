@@ -81,7 +81,7 @@ Servers (llama.cpp `llama-server` build b12444 in Docker; `Makefile` and `docker
 * Code is minimal and functional in style (input to output); structs only for shared connections.
 * Every benchmark writes `output/<method>/*.jsonl` (one row per request, with as much per-request data as possible) and a summary `*.json`. The `.jsonl` files are git-ignored and exist only on this machine.
 * No training and no fine-tuning. The engine is stock llama.cpp in Docker. A change to the engine or a newer engine build is the user's decision; ask before relying on one.
-* Analysis scripts may be Python with the standard library only (`python3 -I`).
+* The repository holds the blueprint only: methods, benchmarks, `output/`, `articles/`, `ideas/`, `paper/` and the memory files. One-off analysis may use Python with the standard library (`python3 -I`), but such scripts are not kept in the repository; record the result in `changelog.md`.
 * Commit and push only when the user asks.
 
 ## Rules of evidence
