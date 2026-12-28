@@ -9,15 +9,25 @@ ARG LLAMA_CPP_VERSION=b12444
 ARG CUDA_ARCH=121
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates libssl-dev \
+    && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates libssl-dev ccache \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --depth 1 --branch ${LLAMA_CPP_VERSION} https://github.com/ggml-org/llama.cpp /src
 
 WORKDIR /src
 
-RUN cmake -B build \
+# our own change to the engine: engine/<ENGINE>.patch on top of the release; engine/stock.patch is empty
+ARG ENGINE=stock
+COPY engine/${ENGINE}.patch /engine.patch
+RUN [ ! -s /engine.patch ] || git apply --verbose /engine.patch
+
+# the compiler cache survives between builds, so a small patch rebuilds only the files it touches
+ENV CCACHE_DIR=/ccache
+RUN --mount=type=cache,target=/ccache cmake -B build \
         -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+        -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache \
         -DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCH} \
         -DGGML_CUDA=ON \
         -DGGML_NATIVE=OFF \
@@ -41,6 +51,9 @@ WORKDIR /app
 
 ENV LLAMA_ARG_HOST=0.0.0.0
 ENV LLAMA_ARG_PORT=8080
+# which engine this image holds: docker exec <container> printenv ENGINE
+ARG ENGINE=stock
+ENV ENGINE=${ENGINE}
 
 EXPOSE 8080
 

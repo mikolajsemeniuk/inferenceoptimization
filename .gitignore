@@ -12,3 +12,5 @@ __pycache__/
 scratch/
 # output of a headless agent run
 agent.log
+# source of the engine, cloned by make engine-src; our changes are the .patch files next to it
+engine/src/

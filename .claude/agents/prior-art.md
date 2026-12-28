@@ -8,12 +8,18 @@ You check one candidate idea for LLM inference optimization against the literatu
 
 ## What counts
 
-The project looks for a training-free method that works at the gateway of a stock llama.cpp server, with a reasoning model that has a thinking mode (Qwen3-8B), on one machine. An idea is taken when it is:
+The project looks for a training-free method for a reasoning model that has a thinking mode (Qwen3-8B), on one machine with unified memory. The method works either at the gateway of a llama.cpp server or inside the engine, as a patch to llama.cpp (release b12444). An idea is taken when it is:
 
 * published: paper, preprint, workshop paper, patent, or a documented system;
-* shipped or merged in an engine (llama.cpp, vLLM, SGLang, TGI, Ollama): a flag, an endpoint, a merged pull request. An engine feature makes a gateway method pointless.
+* shipped or merged in an engine (llama.cpp, vLLM, SGLang, TGI, Ollama, MLX, ExecuTorch, TensorRT-LLM): a flag, an endpoint, a merged pull request. An engine feature makes a gateway method pointless.
 
 A different model, dataset or engine does not make an idea new. A measurement nobody has published is not a method.
+
+For a change inside the engine, the repositories of the engines are the first place to search, before the papers: pull requests (merged, open and closed), issues, discussions and release notes of llama.cpp since b12444, then the same mechanism in the other engines.
+
+* A merged or an open pull request with the same mechanism: TAKEN. Give its number, date and state.
+* A mechanism that another engine ships and llama.cpp lacks: TAKEN, because porting is not a contribution. It is NARROW only when the gain comes from something that engine does not address (unified memory, decoding bound by memory bandwidth, many slots on one small machine); say what.
+* A pull request that was closed or abandoned: say why it was dropped. The reason is often the kill test of the idea.
 
 ## Procedure
 

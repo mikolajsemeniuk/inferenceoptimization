@@ -68,9 +68,38 @@ datasets-check: ## list downloaded dataset files
 SERVICES ?= llm
 export UID_GID := $(shell id -u):$(shell id -g)
 
-.PHONY: image up down ready
-image: ## build the llama.cpp server image
+# Engine. Without ENGINE everything runs on the image `latest`: stock llama.cpp b12444, the reference.
+#   make engine-src                       the source of the release in engine/src, to read and to edit
+#   make engine-patch ENGINE=x            save the changes made in engine/src as engine/x.patch
+#   make engine-reset                     engine/src back to the release
+#   make image ENGINE=x                   build the release with engine/x.patch into the image tag x
+#   make up ENGINE=x NP=12 ...            run it (llm and llm2; embed stays on the stock engine)
+#   make image ENGINE=stock               the unpatched release built the same way, tag stock (control arm)
+#   make image ENGINE=stock LLAMA=b12600  a newer upstream release, tag stock-b12600 (rival arm)
+ENGINE ?=
+LLAMA  ?= b12444
+export LLAMA
+export ENGINE_PATCH := $(or $(ENGINE),stock)
+export ENGINE_TAG   := $(if $(ENGINE),$(ENGINE)$(if $(filter b12444,$(LLAMA)),,-$(LLAMA)),latest)
+
+.PHONY: image engine-src engine-patch engine-reset up down ready
+image: ## build an engine image: make image ENGINE=<patch name>
+	@if [ -z "$(ENGINE)" ] && [ -z "$(FORCE)" ]; then echo "refusing to rebuild the reference image 'latest'; name an engine: make image ENGINE=<name> (FORCE=1 to rebuild it anyway)"; exit 1; fi
+	@test -f engine/$(ENGINE_PATCH).patch || { echo "engine/$(ENGINE_PATCH).patch not found"; exit 1; }
 	docker compose build llm
+	@echo "built inferenceoptimizationbench-llama:$(ENGINE_TAG)"
+
+engine-src: ## clone the source of the llama.cpp release LLAMA into engine/src (git-ignored)
+	@test -d engine/src || git clone --depth 1 --branch $(LLAMA) https://github.com/ggml-org/llama.cpp engine/src
+	@git -C engine/src describe --tags --always
+
+engine-patch: ## save the changes in engine/src (new files too) as engine/$(ENGINE).patch
+	@if [ -z "$(ENGINE)" ] || [ "$(ENGINE)" = stock ]; then echo "name the change: make engine-patch ENGINE=<name> (not stock)"; exit 1; fi
+	@git -C engine/src add -A && git -C engine/src diff --cached > engine/$(ENGINE).patch
+	@git -C engine/src diff --cached --stat | tail -1
+
+engine-reset: ## throw away the changes in engine/src
+	@git -C engine/src reset -q --hard && git -C engine/src clean -qfd && git -C engine/src status --short | wc -l
 
 up: ## start SERVICES and wait until they answer
 	@mkdir -p slots

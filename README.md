@@ -23,7 +23,9 @@ The search for a new method is run by an agent. Its rules are in `CLAUDE.md`, it
 * `make agent` starts it inside tmux, so a dropped ssh connection does not stop it; `make agent AGENT_MODEL=fable` picks another model
 * `make agent-attach` opens its terminal; detach with Ctrl-b d
 * state between sessions: `changelog.md` (log, in Polish), `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md`
-* candidates are proposed by `ideator` subagents (one lens each) and checked against the literature by the `prior-art` subagent; both are defined in `.claude/agents/`
+* candidates are proposed by `ideator` subagents (one lens each) and checked against the literature by the `prior-art` subagent; the subagents are defined in `.claude/agents/`
+* ideas start from data: the GPU also runs measurements that look for anomalies, and `scout` subagents collect open problems into `ideas/problems.md`
+* a method may change the engine: one change is one file `engine/<name>.patch` against llama.cpp b12444; `make engine-src` fetches the source, `make engine-patch ENGINE=<name>` saves a change, `make image ENGINE=<name>` builds it, `make up ENGINE=<name>` runs it
 * every 20 rounds the agent writes a status block, commits the state files and pushes the current branch
 * `rounds.csv` holds one row per round; every 100 rounds and at the round limit the `retro` subagent reviews the process from it and writes `ideas/review-<N>.md`; the agent applies only the part about `ideator.md`, the rest waits for the owner
 
