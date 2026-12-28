@@ -2072,3 +2072,282 @@ W toku (dla nowej sesji):
 * GPU, kolejno: `logs/reads.sh` (końcówka) -> `logs/r28b.sh` (24 pytania MMLU-Pro, wybór gramatyki rundy 28, `output/explore/loop3/gram-try3.jsonl`)
   -> `logs/gap.sh` (zapas na AR-LSAT, przy >= 8 pkt test rundy 41, potem zapas na LiveCodeBench). Kryteria wyżej, w rundach 28, 40 i 41.
 * Pomysły: podagenci z soczewkami analogia, odwrócenie i silnik; z nich rundy od 43.
+
+# Rundy 43-44 (partia 4, soczewka: silnik, 2026-12-28): literatura w toku
+
+* Runda 43: „czytanie na grubych aktywacjach". Te same wagi, ale niższa precyzja AKTYWACJI przy czytaniu promptu (`GGML_CUDA_MMQ_PREC=q4`, przełącznik
+  jest w binarce, znaczenie do potwierdzenia w źródłach), normalna przy pisaniu. Podstawa: ok. 90% czasu krótkiej odpowiedzi to czytanie. Oś: czas;
+  prognoza czytanie >= 1,4x szybsze, <= 1,3 s na pytanie przy F1 w granicach 2 pkt. Rywal: wagi Q4_K_M. Odpada poniżej +15% szybkości czytania.
+* Runda 44: „cztery krótkie odpowiedzi na jednym czytaniu". Prompt 3000 tokenów czytany raz, `n_cmpl=4`, temperatura 0,7, podajemy odpowiedź najbliższą
+  pozostałym (F1). Podstawa: dodatkowe 3 x 54 tokeny kosztują 5-18% czytania. Oś: trafność; prognoza +3 pkt F1 przy <= +20% czasu. Rywale:
+  jedna krótka odpowiedź na 3600 tokenach, myślenie na 3000. Odpada poniżej +2 pkt na 300 pytaniach albo gdy tyle samo daje rywal 3600 tokenów.
+
+Uwaga do przeglądu czytania: komórka „bez `--kv-unified`, `-ub 2048`, 12 zapytań" jest skażona (przez kilka sekund liczyły się obok embeddingi
+rundy 44, mój błąd); nie używać jej liczby. Skrypt testu rundy 44: `scratch/fork44.py` (serwer NP=48; `prep` liczy embeddingi), jeszcze nie uruchomiony.
+
+Literatura rundy 43: ZAJĘTE (2609.26333 na tym samym modelu i maszynie; llama.cpp robi to domyślnie dla wag NVFP4/MXFP4). `GGML_CUDA_MMQ_PREC` na
+wagach Q8_0 i Q4_K_M nie działa wcale (mmq.cu w b12444), więc pomysł w tej postaci nic by nie zrobił. Bez testu.
+
+Literatura rundy 44: ZAJĘTE (CARET 2610.04837, SVote-2S EMNLP 2026). Test `scratch/fork44.py` (15 min) zostaje tylko jako pomiar nowego ramienia
+odniesienia dla długich dokumentów.
+
+SPROSTOWANIE przeglądu czytania: ostatnia komórka (bez `--kv-unified`, `-ub 2048`, 12 zapytań) dała 1,56 s na pytanie mimo zakłócenia, wobec 1,80 s
+dla ustawienia domyślnego (-13%). Zdanie „domyślne ustawienie jest najlepsze" ze statusu jest więc niepewne. Powtórka ABAB po 144 pytania:
+tmux `reads2`, `logs/reads2.sh` (po `gap.sh`), etykiety `rep*` w `readsweep.jsonl`, potem `fork44.py`. Decyduje o linii odniesienia dla
+krótkich odpowiedzi: jeśli się potwierdzi, 1,72 s trzeba zastąpić niższą liczbą. Powtórka i `fork44` nie są rundami.
+
+`rounds.csv` (decyzja właściciela, 2026-12-28) uzupełniony o zamknięte rundy 27-44; otwarte: 28 i 41. SPROSTOWANIE tabeli soczewek w statusie po
+40 rundach: rundy 37-39 to `main` (ułożyłem je sam), a nie soczewki; liczby statusów od teraz tylko z `rounds.csv`. Runda 32 jest w pliku jako
+zajęta (wąsko, element przyrostowy), więc po 40 rundach, bez otwartej rundy 28: 21 zajętych, 18 odpadło (z tego runda 30 w rachunku).
+
+## Runda 45 (soczewka: odwrócenie): pamięć podręczna z kluczem z początku myślenia - odpadła w rachunku
+
+Klucz = pytanie + pierwsze 150 tokenów myśli. Rachunek na `output/votedata` (`scratch/thoughtkey.py`): AUC „to samo pytanie wobec bliźniaka"
+GSM-Symbolic: samo pytanie 0,988, z początkiem myśli 0,991 (110 słów) i 0,996 (300 słów); MMLU-Pro 1,000 w obu. Kryterium było +0,05. Samo
+pytanie wystarcza, nie ma zapasu. Z tej soczewki nie biorę: łączenia podobnych pytań (GSM-Symbolic ma ok. 2 pkt zapasu) i wspólnego kończenia
+długich myśli (płaci 700 tokenów za pytanie, a grupowanie wszystkiego od początku jest tańsze).
+
+Partia 5 zamówiona (podagenci `ideator`: obciążenie, anomalia, odwrócenie); z partii 4 brakuje jeszcze soczewki analogia. Rundy od 46.
+
+## Runda 46 (soczewka: analogia): pytania pilotowe i budżet czytania na dokument - odpadła w rachunku
+
+Rachunek na `output/explore/fork` (`scratch/pilot46.py`, 41 dokumentów, 267 pytań): rozrzut różnicy „pełny dokument minus 3000 tokenów" między
+dokumentami (0,033) nie jest większy niż po przetasowaniu pytań (0,045; p = 0,95). Budżet wybrany na połowie prawdziwych pytań: -1,0 pkt wobec
+pełnego dokumentu, +0,4 wobec stałych 3000. Potrzeba kontekstu zależy od pytania, nie od dokumentu.
+
+## Runda 47 (soczewka: analogia): fale zapytań przy małym ruchu - literatura w toku
+
+Brama przy małym obciążeniu wstrzymuje zapytania na krótkie okno i puszcza je razem; długość okna z prawa kroku i zapasu czasu zapytania. Podstawa:
+token kosztuje 38 ms GPU przy 1 slocie i 5,2 ms przy 12 (C = 3k), moc przy pisaniu stała 35-43 W. Oś: koszt (czas zajętości i energia);
+prognoza >= 2x mniej przy średnio 2-3 zajętych slotach, te same odpowiedzi. Rywal: stałe opóźnienie wsadu (klasyczne „dynamic batching"). Odpada,
+gdy moc bezczynna > 60% mocy pisania albo gdy stałe okno daje tyle samo (różnica < 10%).
+Z tej soczewki nie biorę: wycinania porzuconych prób (tokeny są już zapłacone, zostaje tylko mały koszt kontekstu), gramatyki JSON po stronie
+bramy (znane z innych silników) i nakładanych grup na QuALITY (zapas 4 pkt).
+
+Runda 28, stan (2026-12-28): próba `gram3.py` wybrała gramatykę `w12noopen` (linia „- " zaczynająca się od wielkiej litery, cyfry lub „(", najwyżej 13
+słów). W kolejce GPU, przed AR-LSAT: tmux `r28c`, `logs/r28c.sh` -> `scratch/r28.py`, wiersze `output/explore/loop3/r28.jsonl`, ramiona `gram`,
+`ask12`, `think` na 200 pytaniach MMLU-Pro. Kryteria bez zmian (wyżej). Dodatkowo, zapisane przed liczbami: jeśli sama prośba `ask12` leży >= 3 pkt nad
+linią stałych ramion z przedziałem powyżej zera, to jest znaną techniką (nie metodą), ale staje się nowym ramieniem odniesienia i idzie do
+`ideas/leads-and-facts.md`. Kolejka po niej: `gap.sh`, `reads2.sh`.
+
+Runda 47, wynik: literatura WĄSKO (OSR 2612.36686, 22.12.2026), symulacja z prawa kroku (`scratch/wave47.py`) - ODPADA. Przy 1,8 zajętego slotu okno z
+modelu i zapasu: praca GPU x0,82 przy opóźnieniu x2,17; prosta reguła „czekaj do W s tylko, gdy serwer pusty": x0,80 przy x1,42. Nigdzie x0,5.
+
+## Rundy 48-49 (partia 5, soczewka: odwrócenie, 2026-12-28)
+
+* Runda 48: „środek ostro, reszta po zdaniu". Z zestawu 3000 najlepszych tokenów pierwsze ~800 w całości, z każdego dalszego fragmentu tylko zdanie
+  najbliższe pytaniu, razem ~1500 tokenów, jedna krótka odpowiedź. Podstawa: F1 krótkich odpowiedzi 0,529 przy 1500 i 0,589 przy 3000 tokenach.
+  Oś: czas (0,91 s zamiast 1,72 s); prognoza F1 >= 0,575. Rywal i kontrola: 1500 tokenów samych najlepszych zdań oraz 1500 i 2000 tokenów całych fragmentów.
+  Najpierw rachunek: pokrycie złotej odpowiedzi w tekście na 300 pytaniach siatki. Odpada, gdy układ odzyskuje mniej niż połowę luki między 1500 a
+  3000 tokenów całych fragmentów albo gdy same zdania dają tyle samo.
+* Runda 49: „wymuszone tokeny się czyta, a nie pisze" po stronie bramy (JSON ze schematu). Podstawa: 36 ms stałego kosztu kroku. Prognoza 1,5-2x krótszy
+  czas przy tym samym tekście. Rywal: gramatyka `json_schema` i zwarty format przepisany na JSON. Literatura w toku.
+Z tej soczewki nie biorę: planu przed czytaniem (to HyDE) i myślenia bez opcji (rachunek agenta: najwyżej 11%).
+
+Literatura rundy 49: ZAJĘTE (Guidance/SGLang; SchemaWeaver 2610.17436 w llama.cpp na Qwen3). Bez testu.
+
+Runda 48, wynik: ODPADA w rachunku (`scratch/fovea48.py`, 300 pytań siatki, złota odpowiedź obecna w tekście): całe fragmenty 63,7 / 72,0 / 74,7 /
+80,7% przy 1000 / 1500 / 2000 / 3000 tokenach; układ 800 + po zdaniu 72,0% (+0,0 [-3,3; +3,3] wobec 1500), same najlepsze zdania 74,3% (+2,3
+[-1,3; +6,3]). Nie odzyskuje nic z luki 8,7 pkt.
+
+## Rundy 50-52 (partia 5, soczewka: obciążenie, 2026-12-28): literatura w toku
+
+* Runda 50: „bloki współużycia". Korpus z wieloma pytaniami: fragmenty układane offline w stałe bloki po ~6000 tokenów według tego, co dawne pytania
+  pobierały RAZEM; blok czytany raz i trzymany w pamięci podręcznej prefiksów; pytanie to krótki dopisek do jednego bloku. Podstawa: ok. 90% czasu krótkiej
+  odpowiedzi to czytanie (1,72 s przy 3000 zimnych tokenów, F1 0,589; 0,497 przy 1000). Oś: czas; prognoza <= 0,7 s przy F1 w granicach 2 pkt.
+  Rywal: drzewo prefiksów (RAGCache), bloki z k-średnich. Rachunek bez LLM na MuSiQue: odpada, gdy blok trzyma komplet dowodów rzadziej niż 0,85x
+  zestawu 3000 tokenów na pytaniach odłożonych albo gdy współużycie jest lepsze od k-średnich o mniej niż 5 pkt.
+* Runda 51: „schemat w próbniku". W prompcie po jednej linii na narzędzie, schematy argumentów tylko w gramatyce. Podstawa: składnik kontekstu w prawie
+  kroku (30k tokenów rejestru = 260 ms na krok przy 12 slotach, 4k = 70 ms). Prognoza 0,35 s na wywołanie wobec 0,66 s (5 wyszukanych schematów), trafność
+  +3 pkt. Rywal: 5 wyszukanych schematów; kontrola: ten sam spis bez gramatyki.
+* Runda 52: „zmaterializowany skan". Pytania „policz / wypisz wszystkie" biegną jako dopisek na każdym zapisanym bloku korpusu, wynik składa kod.
+  Podstawa: zimne czytanie 1500 tokenów/s. Prognoza >= 10x szybciej niż zimny przegląd blok po bloku. Rywal: próg podobieństwa + sprawdzenie modelem.
+  Odpada, gdy odtworzenie stanu 6000 tokenów kosztuje ponad 20% zimnego czytania.
+Nie biorę: etykiet w gramatyce (ten sam mechanizm co 51, zysk ok. 2x na i tak tanim zapytaniu).
+
+Literatura rundy 52: ZAJĘTE (Stretto 2602.04430). Bez testu. Uwaga ważna też dla rundy 50: stan KV f16 to ok. 147 KB na token, czyli 0,9 GB na blok 6000
+tokenów; cały korpus MuSiQue (2,4 mln tokenów) to ok. 350 GB, więc w pamięci zmieszczą się tylko gorące bloki, a odtworzenie bloku pod obciążeniem to
+0,9 s (wcześniejszy pomiar), czyli połowa kosztu, który runda 50 chce usunąć.
+
+Literatura rundy 50: WĄSKO (LongRAG 2406.15319, 2606.31156, ContextPilot 2511.03475). Wolne: układ bloków z historii pytań pod dokładne trafienie
+prefiksu; do obrony tylko, gdy na nowych pytaniach wyraźnie bije układ semantyczny. Rozstrzyga rachunek: `scratch/shard50e.py` (embeddingi, tmux
+`shard50`) -> `scratch/judge/shard50.py`, kryteria wyżej (0,85x zestawu 3000 tokenów i +5 pkt nad k-średnimi).
+
+Literatura rundy 51: WĄSKO (ToolDec 2310.07075, 2604.14862, Tool Attention 2604.21816). Bez testu: rywal „nazwa ze spisu, potem dopisany tylko ten
+jeden schemat" kosztuje ok. 0,06-0,1 s więcej (szacunek z prawa kroku), więc sufit zysku to ok. 20% czasu, a model traci opisy argumentów.
+
+Runda 50, wynik: ODPADA w rachunku (MuSiQue jako jeden korpus, 21 100 fragmentów, 1209 nowych pytań; komplet złotych fragmentów w tekście): 3000
+tokenów z wyszukiwarki 34,2%, jeden blok współużycia 9,3% (-24,8 [-27,7; -22,0]), blok z k-średnich 10,1%, najlepszy możliwy blok 10,9%. Skoki
+jednego pytania nie leżą obok siebie w żadnym stałym układzie.
+
+Runda 28, wynik: ODPADA. 200 pytań MMLU-Pro: gramatyka 67,0% przy 1585 tokenach, sama prośba 73,0% przy 1742 (różnica -6,0 [-10,5; -1,5]); nad linią stałych
+ramion: gramatyka -4,2 [-10,0; +0,3], prośba +1,5 [-3,2; +4,4]. Model skleja słowa albo przechodzi na chiński (62 z 200 śladów). Trzecie ramię
+przerwane, bo nie mogło zmienić werdyktu. Prośba o krótkie linie nie jest istotnie lepsza od limitów, ale dochodzi jako zwykłe ramię odniesienia.
+
+## Rundy 53-54 (partia 5, soczewka: anomalia, 2026-12-28): literatura w toku
+
+* Runda 53: „trzymaj albo zrzuć" stały prefiks. Dwie klasy slotów: krótkie odpowiedzi idą na sloty z pełnym prefiksem w pamięci (schematy narzędzi,
+  instrukcje), długie (myślenie) dostają prefiks przycięty, czytany na zimno. Podstawa: każdy napisany token czyta od nowa cały prefiks (0,611 ms na tokenotysiąc i
+  slot). Prognoza (model, 12 slotów, prefiks 8k, 80/20 krótkie/długie): -23% czasu wobec zawsze przyciętego, -31% wobec zawsze trzymanego. Rywale:
+  zawsze przycięty, zawsze trzymany. Odpada, gdy na zegarze zysk mieszanki < 10%.
+* Runda 54: „etykieta zamiast kroku". Każdy artykuł dostaje jednotokenową etykietę, gramatyka wymusza 1-3 etykiety, potem odpowiedź. Podstawa: krótkie
+  kroki (54 tokeny) dają +11,4 pkt nad odpowiedzią wprost. Prognoza: F1 >= 0,587 przy ok. 10 tokenach, czas -47% przy 1 zapytaniu, -13% przy 12.
+  Rywal i kontrola: jeden krótki krok słowami. Odpada, gdy F1 < 0,565 albo gdy kontrola daje tyle samo przy różnicy czasu < 10%.
+
+Literatura rundy 53: WĄSKO (Contexture 2611.26980, GraceKV 2608.07001, CAPC 2607.15516). Bez testu: przy 54 i 781 tokenach odpowiedzi próg 110 to
+zwykły przełącznik myślenia, a przycięty prefiks trzymany w pamięci (nieobecny w modelu pomysłu) jest tańszy od obu ramion.
+
+Test rundy 54 przygotowany: `scratch/bridge54.py` -> `output/explore/loop3/bridge54.jsonl` (siatka 300 pytań, 12 zapytań naraz, oraz 40 pytań po jednym).
+Kontekst z etykietą i tytułem artykułu; `terse` z tytułami porównać z dawnym `terse` 3000, bo 34-48% fragmentów nie ma tytułu.
+
+Literatura rundy 54: ZAJĘTE (DoubleDipper 2406.13632). `bridge54.py` idzie na koniec kolejki (tmux `bridge`, `logs/bridge.sh`) tylko jako pomiar ramion
+odniesienia: etykiety zamiast kroków oraz tytuły artykułów w kontekście. Nie jest rundą.
+Rundy zamknięte do 54 z wyjątkiem 41 (czeka na pomiar AR-LSAT).
+
+Zapas na AR-LSAT (prawie komplet, dev, 20 sytuacji): krótko 29,8% przy 195 tokenach, krok po kroku bez myślenia 50,0% przy 1915, myślenie do 4096
+72,4% przy 4720. Różnica ok. 43 pkt, największa w całym projekcie, więc warunek rundy 41 (>= 8 pkt) spełniony i następne pomysły celują w to zadanie.
+
+## Rundy 55-57 (partia 6, soczewka: analogia, 2026-12-28)
+
+* Runda 55: „nawigacja z poprawką". Model bez dokumentu pisze krótki łańcuch kroków (~54 tokeny), każdy krok jest osobnym zapytaniem, a nazwy z kroków są
+  szukane dosłownie w dokumencie; czytane jest ~1200 tokenów. Podstawa: zapytanie z krokami znajduje brakujący dowód w 71% przypadków, samo pytanie w
+  33%. Oś: czas; prognoza F1 w granicach 2 pkt od 3000 tokenów przy <= 1,1 s (1,72 s). Rywal: jedno rozszerzone zapytanie (HyDE) i samo pytanie przy tych
+  samych 1200 tokenach. Odpada, gdy złota odpowiedź jest w tekście o ponad 5 pkt rzadziej niż w 3000 tokenów albo gdy HyDE daje tyle samo (różnica < 2 pkt).
+* Runda 56: „sprawdź, nie czytaj". Ten sam łańcuch; jeśli pary nazw z każdego kroku występują razem w zdaniu dokumentu, podajemy odpowiedź z głowy bez
+  czytania. Prognoza: 25% pytań, F1 w granicach 2 pkt od 3000 tokenów na nich. Odpada, gdy przechodzi < 15% pytań albo strata na nich > 3 pkt.
+  Rywal: próg na prawdopodobieństwie odpowiedzi z głowy.
+* Runda 57: „suma kontrolna". Kilka krótkich łańcuchów po jednym czytaniu, wygrywa ten, którego kroki i odpowiedź mają pokrycie w zdaniach dokumentu.
+  Rachunek na `full.jsonl` (ramiona t1000-t3000, inst, instq jako lista): odpada, gdy wybór bije `t3000` o mniej niż 2 pkt albo wyrocznia o mniej niż 6.
+  Kontrola: medoid odpowiedzi (runda 44).
+Nie biorę: miękkiego limitu myślenia (zadania krótkie, rodzina limitów jest wyczerpana).
+
+Runda 57, wynik: ODPADA w rachunku (`scratch/crc57.py`, 300 nowych pytań): suma kontrolna 0,555, jedna odpowiedź na 3000 tokenów 0,589 (-3,4 [-7,4; +0,6]),
+medoid 0,585, wyrocznia 0,696. Złe łańcuchy też są zbudowane z prawdziwych zdań dokumentu.
+
+Literatura rund 55 i 56: obie WĄSKO (RR 2301.00303, PAIRS 2508.04057, QuCo-RAG 2512.19134). Wolne: dosłowne trafienie nazwy jako przełącznik budżetu
+(55) i współwystępowanie w podanym dokumencie jako jedyna bramka (56). Test kosztuje ok. 3 min GPU, więc rozstrzyga rachunek: `scratch/closed55.py`
+(`gen`, potem `score`), wiersze `output/explore/loop3/closed55.jsonl`, 300 pytań siatki, kryteria wyżej.
+
+Rundy 55 i 56, wynik: obie ODPADAJĄ (300 pytań siatki). 55: złota odpowiedź w tekście przy 1200 tokenach: samo pytanie 66,3%, HyDE 68,3%, kroki osobno
+68,3%, kroki + nazwy 67,3%; 3000 tokenów 80,7% (-13,3 [-17,7; -9,3]). 56: ostra reguła przepuszcza 1 pytanie z 300, łagodniejsze 11-40% ze stratą
+24-32 pkt F1. Odpowiedzi z głowy mają F1 0,227.
+
+Runda 41, wynik: NIE PRZECHODZI kryterium (świadectwo ma 10 z 20 programów, ale inne pytania tych sytuacji dobre tylko w 17/45). Całe ramię 44,0% przy 1274
+tokenach. Ważne: gdy dokładnie jedna opcja jest prawdziwa, odpowiedź jest dobra w 51 z 54 (94%), myślenie ma 71,6%. Zawodzi tanie tłumaczenie PYTANIA.
+
+## Runda 58 (soczewka: wynik rundy 41): jeden program na sytuację, tłumaczenie pytań powtarzane aż do jednej opcji
+
+Mechanizm: (1) jedno myślenie na sytuację pisze program wszystkich dozwolonych układów; (2) każde pytanie tłumaczy na kod tanie wywołanie bez myślenia;
+(3) bramka uruchamia kod i przyjmuje odpowiedź tylko, gdy dokładnie jedna opcja zachodzi, inaczej prosi o poprawkę, podając wynik wykonania; (4) liczba
+pytań sytuacji z jedną opcją jest świadectwem PROGRAMU: gdy jest niska, program jest pisany od nowa; (5) reszta idzie do zwykłego myślenia. Własny
+element: jednoznaczność pytań-sióstr jako wspólna, darmowa kontrola wspólnego programu i tłumaczeń. Podstawa: 94% trafności przy jednej opcji.
+Zbiory: strojenie tylko na 20 sytuacjach dev z rundy 41; test dymny na pozostałych 20 dev; pełny przebieg na 40 test + losowych train, nieużywanych wcześniej.
+Ramiona testu dymnego: myślenie do 4096 i do 8192, jedno myślenie nad całą grupą pytań (rywal), wspólny program bez powtórek (VERUS-LM, kontrola),
+program osobno na pytanie z powtórkami (Draft-and-Prune, kontrola), metoda. Koszt: wszystkie tokeny wszystkich wywołań, potem zegar.
+Kryteria (przed liczbami): test dymny przechodzi, gdy metoda ma >= 8 pkt ponad linią ramion stałych (z grupowym myśleniem) przy równych tokenach,
+przedział 95% (losowanie całych sytuacji) powyżej zera, i nie jest gorsza od myślenia do 8192. Odpada, gdy grupowe myślenie albo któraś kontrola
+leży w granicach 3 pkt przy równym koszcie. Pełny przebieg: ten sam warunek na >= 400 nowych pytaniach.
+Pomiary LiveCodeBench, `reads2` i `bridge` zatrzymane (moje procesy), do wznowienia, gdy GPU będzie wolne.
+
+Biegnie (tmux `base58`, `logs/base58.sh` -> `scratch/base58.py`, log `logs/base58.log`, wiersze `output/explore/loop3/base58.jsonl`): ramiona stałe na dev
+20-40: myślenie nad grupą (budżet 8192 i 16384), myślenie osobno 4096 i 8192, krótko, krok po kroku. Limit wyjścia podniesiony (12000 / 16000), bo w
+pierwszym pomiarze 35 ze 116 odpowiedzi było uciętych na 6000 tokenów i rywal był za słaby. Wynik daje linię odniesienia rund 58-60 na AR-LSAT, bez
+względu na werdykt literatury rundy 58. Metoda rundy 58 nie jest jeszcze uruchomiona: czeka na `prior-art`.
+
+Literatura rundy 58: WĄSKO (VERUS-LM 2501.14540, Draft-and-Prune 2603.17233, NeuralExactCover 2611.03641: poprawki po braku jednoznaczności dały tam tylko
++1,5 pkt). Wolne: łączenie jednoznaczności pytań-sióstr do wyboru, co naprawiać. Testuję, bo 3 z 20 programów nie dały żadnej jednoznacznej odpowiedzi, a
+ich pytania (18 ze 116) szłyby inaczej do drogiego myślenia; to daje miejsce na oszczędność.
+Bramka przed testem dymnym (kryterium przed liczbami), na 20 sytuacjach strojenia, odtworzenie z zapisanych wierszy: dla każdej sytuacji dwa programy
+(P1, P2), dla każdego pytania tłumaczenie i dwie poprawki. Zasada z łączeniem ma być lepsza od NAJLEPSZEJ kontroli bez łączenia (C0 bez poprawek, C1 poprawki
+i dalej myślenie, C2 poprawki, potem drugi program, potem myślenie; zawsze drugi program; losowy wybór) o >= 3 pkt przy równym koszcie albo o >= 10% kosztu
+przy trafności w granicach 1 pkt. Koszt modelowany: prompt/1500 + wyjście/190 sekund. Inaczej runda 58 odpada bez testu dymnego.
+Skrypt `scratch/method58.py`, wiersze `output/explore/loop3/m58-dev-0-20.jsonl`; biegnie obok `base58` (nic nie jest na zegar).
+
+Poprawka odniesienia AR-LSAT: 71,6% przy 4720 tokenach ZANIŻA myślenie. 23 z 35 uciętych odpowiedzi nie mają linii z wynikiem i były oceniane po
+przypadkowej literze; gdy myślenie samo podaje wynik, pierwszy jest dobry w 49 z 51 przypadków. Kryterium rund 58-60 dostaje więc dodatkowe ramię:
+myślenie zatrzymane przy pierwszym podanym wyniku (liczone z zapisanych wierszy `base58`).
+
+## Rundy 59 i 60 (soczewka: obciążenie, AR-LSAT, 2026-12-28)
+
+* Runda 59: „reguły z przykładów". Model nie pisze logiki, tylko jednym tokenem ocenia konkretne ustawienia (zgodne / łamie regułę); CPU dopasowuje do ocen
+  najbliższy szablon ograniczenia, wylicza wszystkie dozwolone układy i odpowiada na pytania. Prognoza: +10 pkt przy połowie czasu myślenia do 4096.
+  Rywal: program z rundy 41 z tym samym sprawdzeniem.
+* Runda 60: „spacer z naprawą". CPU buduje pełny układ z opcją, model jednym tokenem wskazuje złamaną regułę, CPU przestawia nazwany element, do 40 kroków.
+  Prognoza: rozstrzyga 70% pytań z trafnością 90%, +9 pkt przy 0,55 czasu. Rywal: myślenie do 8192 z zatrzymaniem przy pierwszym wyniku.
+Wspólny test (2 min GPU, tylko gdy literatura nie zajmie obu): 60 pytań train o dozwolony układ, jeden token na parę (opcja, reguła). Obie odpadają, gdy opcja z
+najwyższą najsłabszą oceną jest złotą w < 70% pytań. Runda 60 potrzebuje ponadto, by wśród układów uznanych za zgodne z wszystkimi regułami (próg wybrany
+na połowie pytań, liczony na drugiej) >= 85% było naprawdę zgodnych, bo jedno fałszywe „zgodne" psuje pytanie.
+Czekają na `prior-art`. Skrypt testu: `scratch/verdict59.py`, wiersze `output/explore/loop3/verdict59.jsonl`.
+
+Literatura rundy 59: WĄSKO (L*LM 2402.07051, CAPAL ICLR 2026, VERUS-LM). Wolne: dopasowanie jednotokenowych ocen do biblioteki szablonów, obronne tylko, gdy
+bije zapisanie reguły wprost jako kod; w CAPAL kod miał błąd 0,013, a oceny jednym słowem 0,156 (GPT-4o). Test kosztuje 2 min i dotyczy też rundy 60, więc biegnie:
+tmux `v59`, `logs/v59.sh` -> `scratch/verdict59.py`, log `logs/v59.log`.
+
+Literatura rundy 60: WĄSKO (Logitext 2602.18095, CORE 2609.39069). Wolne: ruch CPU wybrany z jednotokenowej oceny i wspólna pula układów. Dopisane przed
+liczbami (wiersze testu jeszcze nieoglądane): spacer pyta o jedną opcję do 40 razy, więc runda 60 odpada także, gdy na drugiej połowie pytań > 5% złych
+układów przechodzi jako zgodne; przy 2% fałszywych zgód na krok już ok. 55% niemożliwych opcji dostaje fałszywy dowód.
+
+Bramka rundy 58 (20 sytuacji strojenia, 116 pytań, `scratch/replay58.py`, koszt modelowany): myślenie do 4096 71,6% / 25,0 s; C0 78,4 / 21,5; C1 (1 poprawka)
+76,7 / 19,4; C2 (1 poprawka, potem drugi program) 84,5 / 21,4; C2 bez poprawek 85,3 / 22,3; zawsze dwa programy 84,5 / 23,0; ŁĄCZENIE (drugi program, gdy <= 50%
+pytań sytuacji ma jedną opcję; 1 poprawka) 84,5 / 19,5. Przy równym koszcie +7,8 pkt nad najlepszą kontrolą, przy równej trafności 9% taniej od C2. Bramka
+PRZECHODZI warunkiem punktowym, ale przewaga własnego elementu to głównie 9% kosztu, a próg był wybrany na tych samych 20 sytuacjach. Pierwsze poprawki
+mają niższą trafność (9 z 12 i 7 z 8), drugie są bezwartościowe (1 z 3): ponawianie aż do skutku wybiera fałszywe jednoznaczności.
+ZAMROŻONE przed testem dymnym: łączenie z progiem 0,50 i jedną poprawką, reszta do myślenia do 4096. Test dymny na dev 20-40 (nieużywane), kryteria z góry:
+(a) metoda >= 8 pkt nad linią ramion stałych (myślenie 4096 / 8192, też z zatrzymaniem przy pierwszym wyniku, grupa 8192 / 16384) przy równym koszcie, przedział
+95% z losowania całych sytuacji powyżej zera; (b) element własny: wobec C2 z jedną poprawką koszt niższy o >= 5% i trafność nie gorsza niż o 1 pkt. Gdy (a) tak, a
+(b) nie, wynik to znana technika i runda odpada.
+Biegnie: tmux `m58b`, `logs/m58b.sh` -> `scratch/method58.py dev 20 40`, wiersze `output/explore/loop3/m58-dev-20-40.jsonl`.
+
+Rundy 59 i 60, wynik: obie ODPADAJĄ (60 pytań train, 1678 ocen jednym tokenem). Opcja z najwyższą najsłabszą oceną jest złotą w 41,7% [28,3; 55,0] pytań
+(wymagane 70%). Na drugiej połowie wśród układów uznanych za zgodne tylko 26,8% jest zgodnych (wymagane 85%), a 52 ze 117 złych układów przechodzi (44%,
+dopuszczalne 5%). 24% ocen poprawnych układów to fałszywe „łamie regułę". Runda 58 trwa, dlatego pętla nie jest skończona.
+Skrypt oceny rundy 58 napisany przed liczbami testu dymnego: `scratch/eval58.py dev-20-40` (linia ramion stałych z interpolacją, losowanie całych sytuacji).
+
+Runda 58, wynik testu dymnego (dev 20-40, 115 nowych pytań, metoda zamrożona): ODPADA. Metoda 85,2% / 25,1 s; ten sam potok bez własnego elementu
+85,2% / 23,4 s (0,0 pkt [-2,6; +2,6], nasza wersja 7% droższa); C2 84,3 / 25,4; myślenie do 4096 80,9 / 28,3; zatrzymane przy pierwszym wyniku 78,3 / 23,9;
+grupa 16384 70,4 / 13,5. Kryterium (a): +6,3 pkt [+1,1; +12,2] nad linią ramion stałych, wymagane 8 - nie. Kryterium (b): 1,4% taniej [-2,3; +6,3],
+wymagane 5% - nie. Oszczędność 9% ze zbioru strojenia nie powtórzyła się. Przyczyna: mało jednoznacznych pytań to zwykle złe tłumaczenia, nie zły program
+(11 z 20 sytuacji pod progiem). Zostaje znana technika: +4,3 pkt [+0,9; +8,5] i 17% taniej [0; 36] od myślenia, koszt modelowany. Myślenie do 8192 było
+jeszcze niepełne (108 ze 115), nie ma go w linii; nie zmienia to porównania z kontrolą. Pełnego przebiegu nie ma.
+
+Po limicie rund kończą się pomiary odłożone w rundzie 58 (nie są rundami): tmux `gap` (LiveCodeBench, `output/explore/loop3/lcb.jsonl`), potem `reads2`
+(powtórka układu serwera i `fork44`), potem `bridge`. Startują po `base58`. `reads2` zmienia serwer 8101 na NP=48 i na końcu przywraca NP=12.
+
+SPROSTOWANIE rundy 58 po domknięciu ramienia „myślenie do 8192" (115 ze 115): 90,4% / 35,8 s, a zatrzymane przy pierwszym podanym wyniku 88,7% / 26,3 s
+(zatrzymanie odtworzone wyrażeniem regularnym, nie uruchomione). Wobec pełnej linii metoda ma -1,8 pkt [-8,8; +8,7], a znana technika bez naszego elementu
++0,6 [-8,6; +11,0]. Wcześniejsze +6,3 było liczone na niepełnej linii, a +4,3 pkt dotyczy tylko myślenia do 4096. Zdanie „zostaje znana technika, lepsza od
+myślenia" jest więc nieprawdziwe wobec wyższego limitu. Werdykt bez zmian: runda 58 ODPADA, teraz także wyraźnie na kryterium (a).
+
+# Status po 60 rundach
+
+Data: 2026-12-28. Limit rund osiągnięty, wszystkie 60 rund zamkniętych: 29 zajętych, 31 odpadło, metody brak. Rundy 41-60: 8 zajętych, 12 odpadło, 96 min GPU.
+
+Lejek z `rounds.csv` (rundy 1-60; „bez" = bez sprawdzenia literatury, odpadły w rachunku):
+| soczewka | wybrane | zajęte | wąsko | wolne | bez | testowane | przeszły | GPU min |
+|---|---|---|---|---|---|---|---|---|
+| main | 39 | 19 | 17 | 0 | 3 | 13 | 1 (runda 8; padła w pełnym przebiegu) | 1173 |
+| obciążenie | 7 | 2 | 5 | 0 | 0 | 3 | 0 | 24 |
+| analogia | 5 | 0 | 3 | 0 | 2 | 0 | 0 | 3 |
+| anomalia | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 0 |
+| odwrócenie | 3 | 1 | 0 | 0 | 2 | 0 | 0 | 0 |
+| silnik | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| wynik | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 69 |
+
+Trzy sygnały:
+1. Werdykty „wolne": 0 z 53 sprawdzeń.
+2. Testy dymne z przedziałem wyraźnie powyżej zera: 0.
+3. Najlepszy trop: runda 20, +0,7 pkt [-0,2; +1,7]. Runda 58 (AR-LSAT): -1,8 pkt [-8,8; +8,7] wobec pełnej linii.
+Pomiary: przegląd czytania (powtórka w toku), zapas na AR-LSAT (duży: krótko 30%, myślenie do 8192 90%). Kontynuacje: jedna (58 po 41), odpadła w teście dymnym.
+
+Przegląd procesu: `ideas/review-60.md` (raport bez zmian). Część A naniesiona w `.claude/agents/ideator.md` (blok wzorców, soczewki bez zmian).
+Część B CZEKA NA WŁAŚCICIELA: do `CLAUDE.md` zasada, że przewagi nad linią ramion stałych nie liczy się, zanim każde ramię skończy na pytaniach testu,
+a najdroższe nie jest ucinane limitem tokenów (runda 58: +6,3 na niepełnej linii, -1,8 na pełnej).
+
+Rekomendacja: zmiana kierunku, nie kolejne rundy w tej samej przestrzeni. Zgodna z decyzją właściciela z 2026-12-28 (commit 8517dd6): (1) własne łaty silnika,
+(2) pomysły z pomiarów i anomalii oraz z publicznie zgłoszonych problemów, (3) zadania o dużym zapasie, z pełną i nieuciętą linią odniesienia.
+
+W toku (pomiary, nie rundy; do odczytania w nowej sesji, silnik niezmieniony `latest`):
+* tmux `gap`: LiveCodeBench, `output/explore/loop3/lcb.jsonl` (95 zadań x bez myślenia / myślenie 8192), ocena `lcb.judge`. Decyduje, czy zapas >= 8 pkt.
+* potem tmux `reads2`: powtórka układu serwera (`rep*` w `readsweep.jsonl`) i `fork44.py`; decyduje, czy 1,72 s krótkiej odpowiedzi trzeba obniżyć. Przestawia
+  serwer 8101 na NP=48 i na końcu przywraca NP=12.
+* potem tmux `bridge`: `bridge54.py`, ramiona odniesienia dla długich dokumentów.

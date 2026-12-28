@@ -39,16 +39,15 @@ Do not search the web: the prior-art check comes after you, and reading papers f
 
 ## Patterns that killed earlier ideas
 
-From rounds 1-26; the reviewer replaces this block. An idea that walks into one of these must say in its mechanism why it escapes.
+From rounds 1-60; the reviewer replaces this block. An idea that walks into one of these must say in its mechanism why it escapes.
 
-* A signal that predicts that a question is hard, or that thinking will be long, does not say that another configuration would fix it. Every router, ladder and cascade built on such a signal lost to a mix of fixed configurations.
-* Two cheap answers agree on 83-87% of the questions and the expensive pass adds nothing there, yet a gate on the rest gained at most 1 point.
-* A draft or an earlier answer shown to the model anchors it: corrections went 20 for the better and 30 for the worse, and a prefilled draft was simply copied.
-* Hiding or shortening a document that is already cached loses more accuracy than the shorter context saves.
-* An extra call by a smaller model or by a judge costs about what it saves: reading 3000 tokens with the 1.7B model cost as much as 1000 more tokens for the 8B model.
-* Thinking adds only 2-4 points over terse answers for this model on the measured tasks, so methods that ration thinking have almost nothing to win there.
-* When the model itself decides to stop reading, it stops too early: a quarter of the answers came before the needed text was read.
-* The control with the known technique in place of our element did as well in 6 of 17 failures. Predict the gap to that control, not to a weak baseline.
+* A signal that a question is hard does not say another configuration would fix it: every router, gate and cascade lost to the fixed configurations; a perfect gate is worth 2.6-4.4 points.
+* 26 of 53 checked ideas were published, 7 of the last 17 over a year earlier (ReadAgent, DoubleDipper, jump-forward decoding). Drop an idea when you can name its published twin, or when only "clocked on this server" is ours (6 of the last 30 checks).
+* The known technique in place of our element did as well in 9 of 31 failures. Predict the gap to the `Rival`: predictions of +8 to +15 points measured +0.4 at most.
+* A cheap stand-in for reading or thinking is less accurate than it looks (9 of the last 14 failures): one-token verdicts accept 44% of wrong arrangements, chains written before reading score F1 0.227, half of the no-thinking translations into code fail.
+* Shortening or rearranging what the model reads loses more than it saves: the answer is in 66-74% of contexts at 1200-1500 tokens, 81% at 3000, whatever the layout.
+* A draft shown to the model anchors it; the model stops reading too early; an extra call by a smaller model costs what it saves.
+* Thinking adds 2-4 points over terse answers on QuALITY, LongBench and short tasks. On AR-LSAT it adds 60, but thinking capped at 8192 and stopped at its first stated answer (88.7% at 26 s) ties the published rule-program pipeline (85.2% at 23 s).
 
 ## What to return
 

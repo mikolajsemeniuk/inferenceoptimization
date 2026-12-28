@@ -25,3 +25,37 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 24,2026-12-27,main,Same questions over many documents,TAKEN,prior-art,occupied,published,0,,,
 25,2026-12-27,main,A new question joins a running thinking pass,NARROW,smoke,failed,control,128,-4.9,-9.4,-0.5
 26,2026-12-28,main,One thinking pass as a warm-up for later questions,NARROW,smoke,failed,control,125,-0.4,-2.9,2.1
+27,2026-12-28,main,Agreement of a worked answer and a program as the thinking gate,TAKEN,prior-art,occupied,published,0,,,
+29,2026-12-28,main,Repeat the retrieved passages after the cached document,TAKEN,prior-art,occupied,published,0,,,
+30,2026-12-28,main,Think only at the first divergence of two cheap solutions,NARROW,offline,failed,headroom,0,,,
+31,2026-12-28,main,Q8 weights read and Q4 weights think,TAKEN,prior-art,occupied,published,0,,,
+32,2026-12-28,main,Decoy companion question,NARROW,prior-art,occupied,incremental,0,,,
+33,2026-12-28,main,Second hop in a small reranker,TAKEN,prior-art,occupied,published,0,,,
+34,2026-12-28,main,Lazy translation index,TAKEN,prior-art,occupied,published,0,,,
+35,2026-12-28,main,Romanised reading of token-taxed languages,TAKEN,smoke,occupied,published,6,,,
+36,2026-12-28,main,Word-completion drafts for token-taxed languages,TAKEN,prior-art,occupied,published,0,,,
+37,2026-12-28,main,Passages in token-taxed scripts as images,TAKEN,prior-art,occupied,published,0,,,
+38,2026-12-28,main,Refreshing stored answers by speculative replay,TAKEN,prior-art,occupied,published,0,,,
+39,2026-12-28,main,Racing of serving configurations,TAKEN,prior-art,occupied,published,0,,,
+40,2026-12-28,workload,Sandbox in the thought,TAKEN,prior-art,occupied,published,0,,,
+42,2026-12-28,anomaly,Index-first reading,TAKEN,prior-art,occupied,published,0,,,
+43,2026-12-28,engine,Coarse-activation reading,TAKEN,prior-art,occupied,published,0,,,
+44,2026-12-28,engine,Forked terse plurality,TAKEN,prior-art,occupied,published,0,,,
+45,2026-12-28,inversion,Thought-keyed semantic cache,none,offline,failed,headroom,0,,,
+46,2026-12-28,analogy,Pilot questions at ingest for a reading budget per document,none,offline,failed,headroom,0,0.4,,
+47,2026-12-28,analogy,Wave coalescing at low load,NARROW,offline,failed,control,0,,,
+49,2026-12-28,inversion,Gateway-side jump-forward for schema-bound output,TAKEN,prior-art,occupied,published,0,,,
+48,2026-12-28,inversion,Fovea and periphery context,none,offline,failed,headroom,0,0.0,-3.3,3.3
+52,2026-12-28,workload,Materialised scan over saved prefix states,TAKEN,prior-art,occupied,published,0,,,
+51,2026-12-28,workload,Tool schemas only in the sampler,NARROW,prior-art,occupied,incremental,0,,,
+50,2026-12-28,workload,Co-access shards as cached prefixes,NARROW,offline,failed,control,0,-24.8,-27.7,-22.0
+28,2026-12-28,main,Grammar-bounded line length in thinking,NARROW,smoke,failed,worse,75,-6.0,-10.5,-1.5
+53,2026-12-28,anomaly,Cache-or-shed for static prefixes,NARROW,prior-art,occupied,incremental,0,,,
+54,2026-12-28,anomaly,Passage labels instead of terse reasoning,TAKEN,prior-art,occupied,published,0,,,
+57,2026-12-28,analogy,Checksum-aided choice among terse chains,none,offline,failed,worse,0,-3.4,-7.4,0.6
+55,2026-12-28,analogy,Closed-book chain as retrieval queries with entity match,NARROW,offline,failed,small,3,-13.3,-17.7,-9.3
+56,2026-12-28,analogy,Serve the closed-book answer when the document supports it,NARROW,offline,failed,worse,0,-26.6,-39.3,-14.5
+41,2026-12-28,workload,Compile the rule sheet once with a sibling certificate,NARROW,smoke,failed,worse,19,,,
+59,2026-12-28,workload,Rules induced from one-token verdicts on cases,NARROW,smoke,failed,worse,5,,,
+60,2026-12-28,workload,Local search driven by one-token rule verdicts,NARROW,smoke,failed,worse,0,,,
+58,2026-12-28,result,Shared rule program repaired by sibling uniqueness,NARROW,smoke,failed,control,69,0.0,-2.6,2.6
