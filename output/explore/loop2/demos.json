@@ -1,0 +1,38 @@
+[
+ {
+  "id": "longbench-hotpotqa-56dbceaf2e826fbb177035f03d7a263d62365856f21f39da",
+  "q": "The Red Queen's Race is a science fiction short story that uses the Red Queen's race from a novel by Lewis Carroll that is the sequel to what?",
+  "steps": "\"The Red Queen's Race\" uses the Red Queen's race from Lewis Carroll's \"Through the Looking-Glass\"; \"Through the Looking-Glass\" is the sequel to \"Alice's Adventures in Wonderland\"; the answer is \"Alice's Adventures in Wonderland\"",
+  "a": "Alice's Adventures in Wonderland"
+ },
+ {
+  "id": "longbench-hotpotqa-f536646dd72a8a4f5ebddec61a67b8319dc9187d47bb7fc6",
+  "q": "The winner of the the London Riders' Championship in 1953 scored how many points in the 1952 Individual Speedway World Championship?",
+  "steps": "Jack Young won the London Riders' Championship in 1953; Jack Young scored 14 points in the 1952 Individual Speedway World Championship; Passage 4 lists Jack Young as first with 14 points in the 1952 World Championship.",
+  "a": "14"
+ },
+ {
+  "id": "longbench-2wikimqa-58301315eaee3256c8f5ddefb03de59d55a75d3a37aab88a",
+  "q": "Which film came out earlier, Closely Watched Trains or Det Sande Ansigt?",
+  "steps": "Det Sande Ansigt was released in 1951; Closely Watched Trains was released in 1967; 1951 is earlier than 1967.",
+  "a": "Det Sande Ansigt"
+ },
+ {
+  "id": "longbench-2wikimqa-aec83da1f2faf6ec8badfd53d632f525c9ef2090d99d1c6c",
+  "q": "Do both Beauty And The Bad Man and Wild Child (Film) films have the directors from the same country?",
+  "steps": "William Worthington directed \"Beauty and the Bad Man\" and was American; Nick Moore directed \"Wild Child\" and was British.",
+  "a": "No."
+ },
+ {
+  "id": "longbench-musique-fd437e73a2d708b551e27a13db723a6aa13ca01f70d63cd1",
+  "q": "Who played the monarch at the end of WW2 in The King's Speech?",
+  "steps": "Colin Firth played King George VI in The King's Speech; the film depicts the monarch during the end of WWII; the monarch in the film is King George VI.",
+  "a": "Colin Firth"
+ },
+ {
+  "id": "longbench-musique-554fd0d8696f182e7802bf42d669102e4227ba40f8a6bd4f",
+  "q": "Who sings Home Alone Tonight with the Rain is a Good Thing singer?",
+  "steps": "\"Rain Is a Good Thing\" is sung by Luke Bryan; \"Home Alone Tonight\" is a duet featuring Luke Bryan and Karen Fairchild; Karen Fairchild is a member of Little Big Town.",
+  "a": "Karen Fairchild"
+ }
+]

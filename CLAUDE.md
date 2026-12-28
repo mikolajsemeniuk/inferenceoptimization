@@ -8,6 +8,8 @@ The method is a composition of existing techniques plus an element of our own. I
 
 A win of 1-2% does not count: a reviewer will call it noise. A result counts when its 95% interval excludes zero on questions that were not used for tuning and the size is worth reporting. As a guide: at least 3 accuracy points at equal server cost, or at least 10-15% of time or cost at accuracy within the noise band.
 
+These sizes are a guide, not a gate (owner's decision, 2026-12-26). A candidate below them may still be tested and kept as a lead when its effect is above the noise (95% interval excludes zero on questions not used for tuning) and you judge that the method is interesting and defensible in review. Say plainly that it is below the guide and why it is still worth it. The noise rule itself is not relaxed, and criteria are still written before the numbers.
+
 Measurements, decision rules and negative results already exist (`changelog.md`, `paper/`). They are not the goal. The goal is a method.
 
 ## Step 0: read the project (once, before the first round)
@@ -33,7 +35,7 @@ One round is one candidate composition. Number the rounds and write one entry pe
 
 Repeat until a method is found.
 
-After every 10 rounds, stop and give the user a very short status (rounds done, how many occupied, how many failed, the best lead), ask whether to continue with the next iteration, and wait for the answer.
+After every 20 rounds, stop and give the user a very short status (rounds done, how many occupied, how many failed, the best lead), ask whether to continue with the next iteration, and wait for the answer.
 
 ## The two memory files
 

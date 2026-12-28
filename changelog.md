@@ -1292,3 +1292,562 @@ Wszystkie kolejki skończone (etap 2: 22:25, etap 3: 23:14, etap 4: 06:52 UTC). 
 9. Szkice n-gramowe na wspólnych komórkach: +22% (12 sekwencji) i +31% (4) tokenów na sekundę dla identycznych
    promptów dzięki przyjętym szkicom (ok. 27%), ale krok nie spada do poziomu „czytaj raz" (67 ms), więc hipoteza
    „szkice jako przełącznik" odrzucona. Jeden przebieg.
+
+# Pętla v2 (od 2026-12-26)
+
+Krok 0 (czytanie projektu) zrobiony. Uwaga uboczna: serwer embeddingów odrzuca fragmenty dłuższe niż 2048 tokenów, a
+`ScoreEmbedding` pomija ten błąd po cichu; dotyczy 2 z 600 dokumentów, więc wcześniejszych wyników to nie zmienia.
+
+## Runda 1: „drugie spojrzenie przy limicie myślenia" - odpada (offline)
+
+Myślenie dobija do limitu -> jego treść jest zapytaniem -> nowe fragmenty -> odpowiedź bez myślenia. Literatura: części
+zajęte, wolny tylko moment uruchomienia. Test offline na 107 obciętych pytaniach: złota odpowiedź w kontekście 68,2%;
+z 1500 nowymi tokenami wg pytania 73,8%; wg śladu myślenia 78,5%. Górne oszacowanie zysku +1,7 pkt na całości wobec
+potrzebnych ok. 2,6. Wpis w `failedcompositions.md`.
+
+## Runda 2: „najpierw przytnij, potem spekuluj" - zajęte
+
+TurboSpec (2406.14066) ma to samo prawo kroku i dobór długości szkicu; AsymSpec (2608.26004) nazywa złożenie trywialnym.
+Wpis w `occupiedideas.md`.
+
+## Runda 3: „cytuj, potem odpowiedz" (rozumowanie tanie do spekulacji)
+
+Pomysł: bez myślenia model najpierw przepisuje dosłownie potrzebne zdania, potem odpowiada; przepisywane tokeny zgaduje
+z promptu `ngram-simple`, więc koszt liczy się w krokach, nie w tokenach. Oś: trafność przy równym czasie serwera.
+Fakt: powtórka offline daje 1,4-1,6 słowa na krok nawet na zwykłym myśleniu nad dokumentem (na GSM8K 1,0x).
+Literatura: zasada opublikowana dla naprawy kodu (QiMeng-PRepair 2604.05963), dla pytań do dokumentu wolna w wąskiej wersji.
+
+Kryteria testu dymnego (zapisane PRZED liczbami): siatka 300 pytań, kontekst 3000, bez myślenia, dwa ramiona: odpowiedź
+wprost i cytaty. Przechodzi, gdy (a) cytaty - wprost >= +5 pkt F1 i przedział 95% powyżej zera, (b) powtórka szkiców daje
+>= 2 słowa na krok, (c) punkt leży >= 3 pkt nad linią „wprost - limit 350" przy równej liczbie kroków. Inaczej odpada.
+
+Wynik (300 pytań siatki): wprost 0,508, cytaty 0,542 (+3,4 [-0,3; +7,2]), limit 350 0,620, bez limitu 0,659. Cytaty 143
+tokeny w ok. 41 krokach (3,5 słowa na krok, powtórka offline). Nad linią stałych konfiguracji +2,2 [-1,4; +5,8]. Warunki
+(a) i (c) niespełnione -> odpada, wpis w `failedcompositions.md`. Zostaje fakt: wskazanie dowodów kosztuje ok. 41 kroków.
+
+## Runda 4: cytaty jako wskaźniki, potem myślenie na wąskim kontekście
+
+Pomysł: wyszukiwanie do 3000 tokenów -> model bez myślenia cytuje potrzebne zdania (tanie szkice) -> bramka zamienia
+cytaty na fragmenty źródłowe z sąsiadami -> myślenie tylko na nich. Oś: czas serwera przy równej trafności.
+Fakty: notatki z pełnego dokumentu skracały myślenie do 320 tokenów (F1 0,634), ale kosztowały zimne czytanie całości.
+Offline (243 pytania, gdzie odpowiedź jest w 3000 tokenów): fragmenty wskazane cytatami trzymają ją w 76,5% przy 422
+tokenach, wyszukiwanie tej samej wielkości w 53,9%; z sąsiadami 84,4% wobec 74,5% przy 909 tokenach.
+
+Kryteria (PRZED liczbami): ramiona `q` (same cytaty) i `n` (fragmenty z sąsiadami), 300 pytań siatki, myślenie bez
+limitu. Koszt w sekundach serwera z prawa kroku przy 12 slotach, cytowanie liczone bez szkiców i ze szkicami (powtórka).
+Przechodzi, gdy któreś ramię leży >= 3 pkt nad linią „limit 350 - bez limitu" przy równym koszcie i przedział 95% jest
+powyżej zera. Najpierw literatura.
+
+Wynik: zajęte, bez testu na GPU. ParSer (2609.06702): czytelnicy bez myślenia zwracają dosłowne cytaty, model myślący
+widzi tylko je, także bez treningu i z pomiarem przy 1/16/32 równoległych. Wpis w `occupiedideas.md`.
+
+## Runda 5: „potwierdź i skończ" na dokumentach (stop, gdy ślad myślenia dojdzie do odpowiedzi bez myślenia)
+
+Pomysł: odpowiedź bez myślenia (ok. 7 tokenów, ten sam przeczytany prompt), potem myślenie; gdy tekst myślenia sam
+stwierdzi tę odpowiedź, przerwij i ją podaj. Na krótkich zadaniach odpadło (kaskada zgodności tańsza), na dokumentach
+nieliczone. Fakt: złota odpowiedź pada w śladzie w medianie przy tokenie 149, a myślenie trwa średnio ok. 710.
+Oś: czas przy równej trafności. Test: symulacja na zapisanych śladach, kontekst 3000.
+
+Kryteria (PRZED liczbami): reguła wybrana na siatce (300), oceniona na świeżych (300). Przechodzi do literatury i GPU,
+gdy na świeżych leży >= 3 pkt nad linią stałych konfiguracji (wprost, limit 350 / 500 / 700, bez limitu) przy równej
+liczbie tokenów i przedział 95% jest powyżej zera. Inaczej odpada.
+
+Wynik: najlepsza reguła (zdanie ze słowem „answer" + limit 350) siatka +0,6 [-0,7; +1,8], świeże +1,1 [+0,2; +1,9] pkt nad
+linią; luźniejsze reguły -2 do -6. Próg 3 pkt niespełniony -> odpada, wpis w `failedcompositions.md`.
+
+## Runda 6: tryb bez myślenia uczony w prompcie na skrótach własnego myślenia
+
+Pomysł: kilka własnych śladów myślenia (z innych pytań, wybranych bez etykiet: krótkie i zgodne między przebiegami) model
+skraca do 2-3 kroków; te przykłady są stałym prefiksem w pamięci podręcznej, a model odpowiada BEZ myślenia, naśladując
+krótkie rozumowanie. Oś: czas serwera przy trafności limitu 350. Fakt: przy 12 slotach i 3000 tokenów czytanie kosztuje
+ok. 2,2 s serwera, a token ok. 5,6 ms, więc 80 tokenów zamiast 327 to ok. 2,65 s wobec 4,0 s (z prawa kroku, nie z zegara).
+Najpierw literatura.
+
+Literatura: części zajęte (2608.00437 własne ślady -> stały prompt trybu bez myślenia; 2608.21265 skróty śladów i rachunek
+czytanie/generowanie; Chain of Draft 2502.18600; COSP 2305.14106). Wolne wąsko: własne skróty bez etykiet w trybie bez
+myślenia na pytaniach wieloskokowych wobec pełnej linii limitów. Liczby z literatury raczej przeciw.
+
+Kryteria testu dymnego rundy 6 (PRZED liczbami): siatka 300, przykłady z pytań świeżych, ramiona `cot0` (sama prośba o
+krótkie kroki) i `cotd` (z przykładami). Koszt = czytanie + tokeny z prawa kroku przy 12 slotach. Przechodzi, gdy `cotd`
+leży >= 3 pkt nad linią stałych konfiguracji przy równym koszcie z przedziałem 95% powyżej zera ORAZ `cotd` - `cot0` >= 2
+pkt. Gdy działa samo `cot0`, to jest znane zwięzłe rozumowanie, a nie nasza metoda.
+
+## Runda 7: szerokość zamiast głębokości na wspólnych komórkach
+
+Pomysł: `n_cmpl` na niezmienionym serwerze współdzieli prompt między k próbkami, więc k krótkich odpowiedzi bez myślenia
+i głos kosztują jedno czytanie i dzielony odczyt KV. Oś: trafność przy równym czasie. Najpierw literatura.
+
+Wynik: zajęte, bez testu. Kinetics (2506.05333) ma rachunek wspólnego odczytu promptu, NoThinking (2504.09858) głos
+krótkich odpowiedzi bez myślenia. Wpis w `occupiedideas.md`.
+
+## Wynik rundy 6 i korekta linii odniesienia
+
+Siatka 300, kontekst 3000 (F1 / tokeny / s serwera z modelu): wprost 0,509 / 7 / 2,24; `cot0` 0,624 / 50 / 2,47; `cotd`
+0,635 / 49 / 2,48; limit 350 0,620 / 327 / 3,98; bez limitu 0,659 / 722 / 6,14. `cotd` - `cot0` +1,1 [-1,7; +4,2] < 2 pkt ->
+runda 6 odpada, wpis w `failedcompositions.md`.
+
+KOREKTA: dotychczasowa „pełna" linia stałych konfiguracji nie miała krótkiego rozumowania bez myślenia. Jedno zdanie w
+prompcie leży +10,0 [+6,1; +14,1] pkt nad nią i dorównuje limitowi 350 przy 6,5 raza mniejszej liczbie tokenów. Zegar:
+średnie opóźnienie 21,9 s wobec 42,0 s przy 12 pracownikach (osobne przebiegi). To znana technika, ale od teraz każdy test
+musi ją mieć w linii odniesienia. Przewaga myślenia nad brakiem myślenia (+14 pkt) dotyczyła odpowiedzi WPROST.
+Do potwierdzenia na świeżych pytaniach (skrypt `logs/r8-base.sh`), razem z `cot0` na 1000 i 2000 tokenach siatki.
+
+## Runda 8: czytanie na raty
+
+Fakt: przy krótkim rozumowaniu ok. 90% kosztu to czytanie 3000 tokenów, a w 19% pytań tych 3000 tokenów nie zawiera odpowiedzi.
+Pomysł: przeczytaj ok. 1000 tokenów, napisz jeden krótki krok (co wiem, czego brakuje), krok jest zapytaniem o następną
+porcję, porcje są tylko DOKLEJANE, więc pamięć podręczna prefiksu liczy każdy token raz; koniec, gdy model poda odpowiedź.
+Oś: czas (mniej czytania) i trafność (drugi skok wyszukiwania). Najpierw literatura (IRCoT, Search-o1, FLARE).
+
+Literatura rundy 8: mechanizm prawie zajęty. PECAN (2410.04790) dokleja węzły, aż model powie „dość", i liczy stany raz;
+TASR (2606.13814) po akapicie na rundę z pamięcią prefiksu; IRCoT (2212.10509) krok jako zapytanie. Wolne: wielkość porcji
+i próg stopu z ceny czytania do pisania oraz pomiar przy równym czasie serwera. Przeciw: małe modele źle oceniają, kiedy
+przestać (2502.01025).
+
+Kryteria testu dymnego (PRZED liczbami): siatka 300, porcje 1000 + 700 + 700 + 700, najwyżej 4 rundy, bez myślenia. Koszt =
+tokeny niewzięte z pamięci + tokeny pisane, prawo kroku przy 12 slotach. Linia odniesienia: krótkie kroki na 1000 / 2000 /
+3000, limity 350 / 500 / 700, pełne myślenie. Przechodzi, gdy (a) >= 3 pkt nad linią przy równym koszcie, przedział 95%
+powyżej zera, albo (b) koszt <= 0,85 krótkich kroków na 3000 przy różnicy F1 nie gorszej niż -1 pkt. Odpada też, gdy > 40%
+odpowiedzi pada, zanim złota odpowiedź jest w kontekście.
+
+Uzupełnienie linii odniesienia (300 świeżych pytań, 3000 tokenów): krótkie kroki bez myślenia 0,574 przy 54 tokenach; wprost
+0,460 (+11,4 [+7,0; +15,9]); limit 350 0,573 (+0,1 [-3,0; +3,4]) przy 312; limit 700 0,587 (-1,3 [-4,4; +1,9]); pełne
+myślenie 0,596 (-2,2 [-5,4; +0,9]) przy 781. Korekta potwierdzona na drugim zbiorze: krótkie kroki dorównują limitom 350-700,
+koszt z modelu 2,52 s wobec 3,87-4,66 s i 6,39 s. Siatka, krótkie kroki na mniejszym kontekście: 1000 tokenów 0,538
+(-8,6 [-12,8; -4,4]), 2000 tokenów 0,593 (-3,2 [-7,0; +0,8]), 3000 tokenów 0,624.
+
+Wynik testu dymnego rundy 8 (siatka 300): na raty F1 0,608 przy 1,40 s z modelu; krótkie kroki 1000 / 2000 / 3000: 0,538 /
+0,593 / 0,624 przy 1,01 / 1,76 / 2,49 s. Nad linią +4,1 [+0,2; +7,5]; koszt 0,56 [0,53; 0,60] krótkich kroków na 3000 przy
+-1,7 [-5,3; +2,2] pkt. Rundy 1/2/3/4: 229/39/10/22. 19% odpowiedzi pada bez złotej odpowiedzi w przeczytanym tekście. Warunek
+(a) spełniony, (b) nie (-1,7 < -1) -> przechodzi. Zastrzeżenia: koszt z modelu, dolny kraniec tuż nad zerem, porcje wzięte z
+głowy (1000 + 700), a nie z ceny czytania.
+
+Pełny przebieg (kryteria PRZED liczbami): 300 świeżych pytań, ustawienia bez zmian, 12 pracowników, każde ramię osobno, pół
+pytań w kolejności ramion A..F, pół F..A, w prompcie znacznik ramienia, żeby pamięć prefiksu nie mieszała ramion. Ramiona:
+`inst`; `instq` (następna porcja wg samego pytania, czyli kontrola w stylu TASR); krótkie kroki na 1000 / 1500 / 2000 / 3000.
+Koszt = zegar (opóźnienie / 12). Potwierdza, gdy `inst` leży >= 3 pkt nad linią krótkich kroków przy równym czasie z przedziałem
+95% powyżej zera. Własny element (krok jako zapytanie) liczy się tylko, gdy `inst` jest lepsze od `instq`.
+
+Wynik pełnego przebiegu rundy 8 (300 świeżych, zegar): na raty F1 0,542 przy 1,07 s; krótkie kroki 1000 / 1500 / 2000 / 3000:
+0,497 / 0,529 / 0,536 / 0,589 przy 0,68 / 0,91 / 1,19 / 1,72 s. Nad linią +0,1 [-4,3; +3,8] -> NIE potwierdzone, wpis w
+`failedcompositions.md`. Krok jako zapytanie wobec samego pytania +1,1 [-2,3; +4,4]. Zysk z siatki (+4,1) był szumem na
+granicy. Przyczyna: 24% odpowiedzi pada bez potrzebnego tekstu. Zegar jest ok. 1,45 raza szybszy od modelu przy krótkich
+odpowiedziach (stała 1500 tokenów/s czytania była za niska dla promptów 1-3 tys.).
+
+Decyzja właściciela (2026-12-26): progi 3 pkt i 10-15% są wskazówką, nie bramką; zasada szumu zostaje (zapisane w CLAUDE.md).
+
+## Runda 9: stop w punkcie stałym wyszukiwania
+
+Pomysł: o końcu czytania decyduje wyszukiwarka, nie model. Po krótkiej odpowiedzi osadź (pytanie + kroki + odpowiedź) i
+uszereguj fragmenty; jeśli najlepsze są już przeczytane, koniec; jeśli nie, doklej nieprzeczytane i zapytaj znowu. Koszt
+decyzji to jedno osadzenie, bez wywołania modelu. Fakt: runda 8 przegrywa na przedwczesnym stopie, a dodatkowa porcja działa.
+
+Kryteria etapu offline (PRZED liczbami), siatka, pierwsza runda z `inst.jsonl`, pytania z odpowiedzią po 1. porcji i złotą
+odpowiedzią w dokumencie: sygnał rozpoznaje brak złotej odpowiedzi w przeczytanym tekście z AUC >= 0,70, a przy wyzwoleniu
+na <= 40% pytań łapie >= 60% braków. Inaczej odpada przed literaturą i GPU.
+
+Wynik (203 pytania, 42 braki): najlepszy sygnał AUC 0,710 i 57% złapanych braków, wariant „sama odpowiedź" 0,707 i 60%, reszta
+0,59-0,69. Na granicy, i to po wyborze z siedmiu; szacowany zysk ok. +2,4 pkt za 0,25 s wobec ok. +1,8 pkt za zwykłe dłuższe
+czytanie -> odpada bez GPU, wpis w `failedcompositions.md`. Zostaje fakt: następne 700 tokenów wg pytania + kroków + odpowiedzi
+zawiera brakującą odpowiedź w 71% braków, wg samego pytania w 33%.
+
+## Runda 10: drugi skok w samym wyszukiwaniu, bez modelu językowego
+
+Pomysł: osadź (pytanie + każdy z K najlepszych fragmentów) i część budżetu oddaj fragmentom bliskim tym zapytaniom. Koszt to
+kilka osadzeń, czytanie spada. Oś: czas serwera przy trafności krótkich kroków na 3000 (cel: 1500 tokenów, zegar 0,91 zamiast
+1,72 s). Kontrole: samo pytanie, pytanie + BM25, fragmenty z tytułem dokumentu.
+
+Kryteria etapu offline (PRZED liczbami): wariant wybrany na siatce, sprawdzony na świeżych; odsetek pytań ze złotą odpowiedzią
+w tekście przy 1500 tokenach nie gorszy niż samo pytanie przy 3000 minus 2 pkt, i lepszy od najlepszej kontroli przy 1500 o
+>= 3 pkt. Wtedy literatura i GPU, inaczej odpada.
+
+Wynik rundy 10 (269 pytań siatki / 261 świeżych, złota odpowiedź w 1500 tokenach): samo pytanie 0,803 / 0,739; najlepszy
+drugi skok 0,810 / 0,762; pytanie + BM25 0,803 / 0,755; z tytułem 0,747 (siatka); samo pytanie na 3000 tokenów 0,903 / 0,874.
+Oba warunki niespełnione -> odpada bez GPU, wpis w `failedcompositions.md`.
+
+## Stan po 10 rundach pętli v2 (2026-12-26)
+
+Zajęte 3 (rundy 2, 4, 7), odpadły 7 (rundy 1, 3, 5, 6, 8, 9, 10), metody brak. Najcenniejszy wynik: krótkie kroki bez
+myślenia dorównują limitom myślenia 350-700 na dwóch zbiorach; każda metoda musi teraz bić tę linię. Surowe wiersze:
+`output/explore/loop2/`.
+
+# Rundy 11-20: wiele pytań do jednego dokumentu (od 2026-12-26, zgoda właściciela)
+
+Fakt wyjściowy: przy krótkich krokach ok. 90% kosztu to czytanie, a dokument w pamięci prefiksu czyta się raz.
+
+## Runda 11: leniwe czytanie (kontekst slotu rośnie o nieprzeczytane fragmenty)
+
+Pomysł: kolejne pytania do dokumentu idą na ten sam slot; dla każdego wyszukiwarka wskazuje ok. 3000 tokenów, a doklejane są
+tylko fragmenty, których w slocie jeszcze nie ma. Przeczytane tokeny <= min(m x 3000, dokument), bez znajomości liczby pytań
+m. Oś: czas przy równej trafności wobec lepszego z dwojga: „cały dokument raz" i „3000 na pytanie". Najpierw literatura,
+równolegle symulacja przeczytanych tokenów bez GPU.
+
+## Runda 12: próba na dokumencie
+
+Pomysł: decyzje na poziomie pytania zawsze przegrywały z szumem; dokument ma wiele pytań, więc pierwsze 2-3 pytania (krótkie
+kroki i myślenie) mogą wybrać tryb dla reszty. Wymaga, żeby zysk z myślenia był wspólny dla pytań jednego dokumentu.
+
+## Runda 13: notatki rosnące z pytań
+
+Pomysł: krótkie kroki z poprzednich odpowiedzi to gęste fakty (ok. 15 tokenów wobec 130 we fragmencie); następne pytanie
+wyszukuje także wśród nich, więc wystarcza mniejszy kontekst.
+
+Zbiór: QuALITY v1.0.1 (dev 115 dokumentów, 2086 pytań; train 150 / 2523; ok. 6,2 tys. tokenów i 18 pytań wyboru na dokument),
+`datasets/nyu-mll/quality/`. Linia odniesienia (pomiar, nie test pomysłu): 40 dokumentów dev, wszystkie pytania, dokument
+przypięty do slotu, pytania po kolei, 12 dokumentów naraz; ramiona: cały dokument wprost / krótkie kroki / myślenie, oraz krótkie
+kroki na 1500 i 3000 wyszukanych tokenów. Decyzje na dev, potwierdzenie na train.
+
+Wynik rundy 11: zajęte, bez testu na GPU. ContextPilot (2511.03475) dokleja tylko nieprzeczytane fragmenty, LazySweep (2612.28038) ma
+regułę resetu. Symulacja (model kosztu, 40 dokumentów QuALITY, porcja 1500): 17 / 32 / 18 / 2% taniej od lepszego z „cały dokument
+raz" i „osobno na pytanie" przy 2 / 4 / 8 / 18 pytaniach. Wpis w `occupiedideas.md`.
+
+Wynik rundy 13: zajęte, bez testu. Thought-Retriever (2604.12231) wyszukuje w mieszance fragmentów i myśli z poprzednich pytań.
+Wpis w `occupiedideas.md`.
+
+Literatura rundy 12: wolne wąsko (tryb myślenia wybierany na dokument z 2-3 par próbnych, bez etykiet); składniki znane: Smoothie
+(2412.04692), LOTUS (2407.11418), CSV (2603.04799). Test offline na `quality.jsonl`, kryteria PRZED liczbami: zysk (myślenie -
+krótkie kroki) różni się między dokumentami bardziej niż przy losowym przemieszaniu pytań (p < 0,05), ORAZ reguła „3 pytania
+próbne z etykietami, reszta wg nich" (górna granica, bo etykiet w praktyce brak) leży nad linią stałych konfiguracji z
+przedziałem powyżej zera. Inaczej odpada.
+
+## Runda 14: jedno wspólne myślenie nad wątpliwymi pytaniami dokumentu
+
+Pomysł: dokument leży w pamięci prefiksu, więc odpowiedź wprost (ok. 4 tokeny) i krótkie kroki (ok. 50) są prawie darmowe. Pytania, w
+których się różnią, idą RAZEM do jednego przebiegu z myśleniem; jego koszt dzieli się na wszystkie. Dotąd routery przegrywały, bo
+myślenie płaciło się osobno za każde pytanie. Oś: trafność przy równym czasie. Najpierw literatura.
+
+Uwaga pomiarowa (b12444): domyślne `--cache-idle-slots` czyści slot, gdy ten czeka choć chwilę, a inny zaczyna zadanie; przy pytaniach
+po kolei do jednego dokumentu ok. połowa pytań czytała dokument od nowa. Linia odniesienia QuALITY puszczona ponownie z
+`--no-cache-idle-slots` (stare wiersze: `quality-idle-slots-cleared.jsonl`, ich czasy są nieważne). Teraz 0 powtórnych czytań.
+
+Literatura rundy 14: wolne wąsko. Znane: bramka zgodności (DART 2606.23181), kaskada z grupowaną eskalacją w dodatku (2310.03094),
+myślenie dzielone na wiele pytań (2511.04108). Przeciw: wspólne myślenie szkodzi pytaniom wymagającym długich śladów (2610.27190:
+66,7 -> 56,4%). Nikt nie mierzył tego na jednym wspólnym dokumencie z modelem myślącym.
+
+Kryteria testu dymnego rundy 14 (PRZED liczbami, 40 dokumentów dev): ramiona `gate5` (pytania, gdzie wprost i krótkie kroki się
+różnią, po najwyżej 5 w jednym myśleniu) i kontrola `all5` (wszystkie pytania po 5, bez bramki). Koszt = zegar, bramka płaci za obie
+tanie odpowiedzi. Przechodzi, gdy `gate5` leży nad linią stałych konfiguracji RAZEM z `all5`, z przedziałem 95% (losowanie
+dokumentów) powyżej zera; potem potwierdzenie na train. Gdy wygrywa samo `all5`, to znane grupowanie, a nie nasza metoda.
+
+Linia odniesienia QuALITY (dev, 40 dokumentów, 723 pytania, 12 dokumentów naraz, zegar; dokument w pamięci prefiksu):
+
+| ramię | trafność | tokeny wyjścia | s na pytanie |
+|---|---|---|---|
+| cały dokument, wprost | 0,755 | 5 | 0,22 |
+| cały dokument, krótkie kroki | 0,766 | 47 | 0,56 |
+| 1500 wyszukanych, krótkie kroki | 0,730 | 44 | 0,81 |
+| 3000 wyszukanych, krótkie kroki | 0,740 | 47 | 1,30 |
+| cały dokument, myślenie | 0,806 | 786 | 5,85 |
+
+Myślenie minus krótkie kroki +4,0 [+1,2, +6,8]. Wyszukiwanie na pytanie przegrywa tu z całym dokumentem w pamięci: jest i
+droższe, i nie lepsze (1500: -3,6 [-6,9, +0,1]; 3000: -2,6 [-5,6, +0,3]).
+
+Wynik rundy 12: odpada offline. Zysk z myślenia różni się między dokumentami ledwo ponad los (p = 0,045), ale reguła z 3 pytaniami
+próbnymi, nawet z prawdziwymi etykietami, daje 0,779 przy 2,63 s, czyli -0,3 pkt [-1,9, +1,3] względem linii. Wpis w
+`failedcompositions.md`.
+
+## Runda 15: myśl na małym kontekście, odpowiedz na całym
+
+Pomysł: token myślenia płaci za cały kontekst (prawo kroku: przy 12 slotach ok. 80 ms na krok przy 5,5 tys. tokenów, ok. 52 ms przy
+1,5 tys.), a sama odpowiedź to ok. 5 tokenów. Tani przebieg na całym dokumencie z pamięci (krótkie kroki) wskazuje fragmenty, długie
+myślenie idzie na ok. 1500 tokenach, a ostateczną odpowiedź wybiera slot z całym dokumentem, który dostaje wniosek z myślenia. Oś:
+czas myślenia przy równej trafności. Fakt z danych: zapytanie z krótkimi krokami znajduje brakujący tekst w 71% przypadków wobec 33%
+dla samego pytania. Najpierw literatura.
+
+Kryteria testu dymnego rundy 15 (PRZED liczbami, 40 dokumentów dev, tylko jeśli literatura wolna): ramiona `b1500-think` (samo
+pytanie jako zapytanie, znana technika, wchodzi do linii odniesienia), `d1500-think` (zapytanie z krótkimi krokami) i `d1500-commit`
+(jak wyżej, ostatnia litera z całego dokumentu). Koszt = zegar, metoda płaci za tani przebieg, czytanie fragmentów i odpowiedź.
+Przechodzi, gdy `d1500-commit` leży nad linią stałych konfiguracji RAZEM z `b1500-think`, z przedziałem 95% powyżej zera, albo ma
+trafność w granicach 1,5 pkt od myślenia na całym dokumencie przy czasie krótszym o co najmniej 15% i lepszą niż `b1500-think`.
+
+Wynik rundy 15: zajęte, bez testu na GPU. Closed-Book Thinking (2612.28085, 17.12.2026) robi notatki na całym dokumencie, chowa go na
+czas myślenia i uzasadnia to tak samo: ruchem pamięci przy każdym tokenie. Declarative Attention (2609.02737) przełącza widok
+dokumentu bez treningu. Została tylko ostatnia litera z całego dokumentu, za mało na metodę. Wpis w `occupiedideas.md`.
+
+Sprawdzone offline przy okazji (bramki zgodności, znane jako DART, myślenie osobno na pytanie): wprost ≠ krótkie kroki +0,7 [-0,6,
++2,1] ponad linię; krótkie kroki na całym dokumencie ≠ na 1500 tokenach +1,0 [-0,1, +2,2]. Czyli sama bramka nie wystarcza;
+runda 14 może zyskać tylko na wspólnym koszcie myślenia.
+
+## Runda 16: korekta całego arkusza odpowiedzi
+
+Pomysł: najpierw krótkie kroki dla wszystkich ok. 18 pytań dokumentu (0,56 s na pytanie). Potem JEDEN przebieg z myśleniem dostaje
+cały dokument z pamięci i cały arkusz (pytania, szkice odpowiedzi, krótkie fakty, znacznik „szybkie odpowiedzi się różnią") i
+wypisuje tylko poprawki. Myślenie dzieli się na 18 pytań, a model sam wybiera, czemu się przyjrzeć. Szacunek (model kosztu): ok. 1,5 s
+na pytanie wobec 5,85 s; linia w tym miejscu to 0,773. Najpierw literatura.
+
+Literatura rundy 16: rdzeń zajęty, skład wolny wąsko. Batch-of-Thought (2601.02950, EMNLP 2026) ma wspólną ocenę wielu szkiców jednym
+wywołaniem i ponowne odpowiadanie na oznaczone. Thinking Hard, Not Smart (2608.07968, m.in. Qwen3-8B): przy 20 pytaniach w jednym
+myśleniu wysiłek idzie wg pozycji, 51% pytań dostaje zero tokenów. Do obrony zostaje jedno twierdzenie: szkice z faktami i znaczniki
+wątpliwości naprawiają ten podział wysiłku na wspólnym dokumencie. Test jest tani, więc go robię.
+
+Kryteria testu dymnego rundy 16 (PRZED liczbami, 40 dokumentów dev, zegar, metoda płaci za krótkie kroki i odpowiedź wprost): ramiona
+`sheet` (cały arkusz), `sheet9` (grupy po najwyżej 10 pytań), `nodraft9` (te same grupy bez szkiców i znaczników, znane grupowanie).
+Przechodzi, gdy `sheet` albo `sheet9` leży nad linią stałych konfiguracji RAZEM z `all5` i `nodraft9`, z przedziałem 95% powyżej zera
+(losowanie dokumentów); potem potwierdzenie jednego wybranego ramienia na train. Zapisuję też poprawki dobre i złe wg pozycji.
+
+Wynik rundy 14: odpada w teście dymnym. `gate5` 0,780 przy 1,37 s, `all5` 0,779 przy 1,74 s, bramka z osobnym myśleniem 0,784 przy
+2,04 s. Nad linią +0,5 pkt [-1,6, +1,9], czyli szum. Wspólne myślenie jest 2,6x krótsze na wątpliwe pytanie (489 wobec 1262
+tokenów) i traci tam ok. 3 pkt (0,557 wobec 0,588). Powód: szybkie odpowiedzi różnią się tylko w 13% pytań, a myślenie pomaga też tam,
+gdzie są zgodne. Wpis w `failedcompositions.md`.
+
+Wniosek z rund 12-16 na QuALITY: krótkie kroki (0,766) dzielą od pełnego myślenia (0,806) tylko 4 pkt, więc bramki i grupowanie mogą
+dać najwyżej ok. 1-2 pkt nad linią, a przedział ma ±2 pkt. Kolejne rundy muszą brać zadania, gdzie jest więcej do zyskania.
+
+## Runda 17: krawędzie skoków z ruchu
+
+Pomysł: przy pytaniach wieloskokowych do wspólnego korpusu drugi fragment trudno znaleźć po samym pytaniu (33% wobec 71% z krótkimi
+krokami i odpowiedzią). Każda odpowiedź modelu i tak pokazuje, które dwa fragmenty połączyła. Zapisujemy tę parę jako krawędź w
+indeksie, bez dodatkowych wywołań; następne pytanie, które trafi w pierwszy fragment, dostaje drugi od razu. Oś: mniej czytanych
+tokenów i brak drugiej rundy przy równej trafności. Wymaga, żeby pytania w ruchu dzieliły skoki. Najpierw literatura i sprawdzenie
+offline, jak często pytania dzielą pary fragmentów.
+
+Wynik rundy 17: zajęte, bez testu na GPU. LivingRAG (2608.25960) ma indeks, który uczy się z odpowiedzi bez dodatkowych wywołań. Do tego
+policzone na MuSiQue dev (2417 pytań, 21 100 fragmentów, złote pary): po 1000 pytań wszystkie potrzebne pary były widziane w 6%
+przypadków, choć jedna w 32%. Wpis w `occupiedideas.md`.
+
+## Runda 18: myślenie na krokach sąsiednich pytań zamiast na dokumencie
+
+Pomysł: tani przebieg z krótkimi krokami przechodzi wszystkie ok. 18 pytań na dokumencie z pamięci (0,56 s na pytanie). Same kroki
+wszystkich pytań to ok. 800 tokenów faktów, czyli streszczenie dokumentu ułożone pod pytania, bez żadnego dodatkowego generowania.
+Potem myślenie na każde pytanie idzie na tym arkuszu, wspólnym prefiksie dla całego dokumentu, a dokument jest schowany. Closed-Book
+Thinking płaci za osobne notatki na każde pytanie. Szacunek (prawo kroku): 49 zamiast 89 ms na krok, razem 2,2-3,8 s wobec 5,85 s.
+Ryzyko: fakty są dobrane pod odpowiedź, którą model już wybrał, więc myślenie może ją tylko powtórzyć. Najpierw literatura.
+
+Literatura rundy 18: wolne wąsko. Closed-Book Thinking (2612.28085) robi notatki osobno na pytanie, Chain of Summaries (2511.15719)
+jedno streszczenie z pytań syntetycznych, Log-Augmented Generation (2505.14398) używa rozumowań innych pytań, ale dokument widać.
+Ostrzeżenie: błędny szkic w kontekście mocno ciągnie Qwen3-8B w dół (2602.04288), więc arkusz nie zawiera liter odpowiedzi.
+
+Kryteria testu dymnego rundy 18 (PRZED liczbami, 40 dokumentów dev, zegar, metoda płaci za przebieg z krótkimi krokami): ramiona
+`sib` (kroki wszystkich pytań), `own` (tylko własne kroki), `notes` (notatki po ok. 150 słów na pytanie, znana technika) i
+`b1500-think` (wyszukiwanie po pytaniu, znane). Przechodzi, gdy `sib` leży nad linią stałych konfiguracji RAZEM z `all5`,
+`nodraft9`, `notes` i `b1500-think`, z przedziałem 95% powyżej zera, ORAZ `sib` jest lepsze od `own` (przedział różnicy powyżej zera).
+Potem potwierdzenie na train.
+
+Wynik rundy 16: odpada. Cały arkusz 0,752 przy 1,73 s, grupy po najwyżej 10 pytań 0,758 przy 2,03 s; nad linią -4,5 [-7,4, -2,0] i -4,0
+[-6,7, -1,4]. Szkice kotwiczą model: w całym arkuszu 20 poprawek na dobre, 30 na złe. Kontrola bez szkiców (`nodraft9`, znane
+grupowanie) wypadła najlepiej ze wszystkiego: 0,797 przy 1,34 s, wobec 0,806 przy 5,85 s dla osobnego myślenia (różnica -1,0
+[-3,6, +1,5]), +2,2 [+0,1, +4,0] nad linią pozostałych ramion. To jeden przebieg i ramię kontrolne, więc wymaga powtórzenia.
+
+Wynik rundy 18: odpada. Kroki wszystkich pytań 0,759 przy 3,93 s, własne kroki 0,736 przy 3,39 s, notatki na pytanie 0,768 przy 3,47 s,
+myślenie na 1500 wyszukanych tokenach 0,758 przy 4,85 s. Kroki sąsiadów pomagają względem własnych (+2,4 [+0,8, +4,0]), ale żadne
+ramię bez pełnego dokumentu nie bije zwykłych krótkich kroków. Wpisy obu rund w `failedcompositions.md`.
+
+## Runda 19: grupowanie pytań według miejsca dowodu
+
+Pomysł: jedno myślenie nad grupą pytań jest 4x tańsze przy podobnej trafności, a grupy były składane po kolei. Zamiast tego układamy
+pytania według miejsca w dokumencie, na które wskazuje wyszukiwanie (embedding pytania, bez dodatkowych wywołań modelu), i łączymy
+sąsiadów: pytania w grupie korzystają wtedy z tych samych fragmentów, więc myślenie może je przeczytać raz. Najpierw literatura.
+
+Równolegle (pomiar linii odniesienia, nie test pomysłu): grupa z całym dokumentem naraz na dev, a na świeżych 40 dokumentach train
+krótkie kroki, odpowiedź wprost, grupy po 5 i po najwyżej 10 oraz osobne myślenie.
+
+Literatura rundy 19: wolne wąsko i cienko. APT-RAG (2609.04981) łączy podpytania ze wspólnym fragmentem w jedno wywołanie, Batch-of-Thought
+testuje grupy z klastrów embeddingów (+4,83 wobec +3,87%), Batch Prompting nie widziało zysku z podobieństwa. Nikt nie podał trafności
+i liczby tokenów dla wspólnego myślenia nad pytaniami do jednego dokumentu ani wpływu składu grupy na tokeny myślenia.
+
+Kryteria testu dymnego rundy 19 (PRZED liczbami, 40 dokumentów dev, zegar, grupy po najwyżej 10): `g10s` (według miejsca dowodu),
+`g10r` (losowo), `g10` (kolejność zbioru, powtórzenie `nodraft9`). Przechodzi, gdy `g10s` względem `g10r` ma trafność wyższą z
+przedziałem 95% powyżej zera, ALBO czas krótszy o co najmniej 10% z przedziałem poniżej zera i trafność niegorszą niż -1,5 pkt.
+Potem to samo na train. Rozrzut między `nodraft9` i `g10` pokaże szum samego powtórzenia.
+
+Powtórzenie zwykłego grupowania na świeżych dokumentach (QuALITY train, 40 dokumentów, 680 pytań, zegar):
+
+| ramię | trafność | tokeny | s na pytanie | minus osobne myślenie |
+|---|---|---|---|---|
+| wprost | 0,709 | 5 | 0,26 | -6,3 [-8,8, -3,8] |
+| krótkie kroki | 0,732 | 48 | 0,58 | -4,0 [-5,7, -2,0] |
+| grupy do 10 pytań | 0,747 | 173 | 1,50 | -2,5 [-4,7, -0,1] |
+| grupy do 5 pytań | 0,747 | 230 | 1,88 | -2,5 [-4,5, -0,4] |
+| osobne myślenie | 0,772 | 822 | 6,05 | |
+
+Korekta: „ok. 4x taniej przy podobnej trafności" z dev (-1,0 [-3,6, +1,5]) nie potwierdziło się w całości. Czas 0,25x [0,23, 0,27]
+tak, ale trafność spada o 2,5 pkt. Cały dokument w jednej grupie (dev, ok. 18 pytań): 0,759 przy 0,91 s, -4,7 [-7,6, -1,8].
+
+## Runda 20: wspólne myślenie jako tani sprawdzający
+
+Pomysł: wspólne myślenie nad grupą do 10 pytań kosztuje 0,25x osobnego i czyta dokument naprawdę, więc jest lepszym drugim głosem niż
+odpowiedź wprost. Krótkie kroki i wspólne myślenie zgodne: koniec. Niezgodne: osobne myślenie nad tym pytaniem. Dane już są, więc
+najpierw rachunek offline na obu zbiorach (dev z `nodraft9`, train z `g10`), literatura tylko gdy przejdzie.
+
+Kryteria (PRZED liczbami): reguła leży nad linią stałych konfiguracji (wprost, krótkie kroki, grupy, osobne myślenie) z przedziałem 95%
+powyżej zera na dev i train razem ORAZ punktowo powyżej zera na każdym z nich. Koszt = suma zegarów wszystkich użytych przebiegów.
+
+Wynik rundy 20: kryterium niespełnione, ale to najlepszy trop. Reguła 0,788 przy 3,61 s wobec 0,790 przy 5,95 s dla osobnego myślenia:
+-0,1 pkt [-1,4, +1,1] przy czasie 0,61x [0,57, 0,64]. Nad linią stałych konfiguracji +0,7 pkt [-0,2, +1,7] (dev +0,4, train +1,2),
+więc przedział obejmuje zero. Oba tanie głosy są zgodne w 83% pytań i tam osobne myślenie nic nie dodaje (0,832 wobec 0,830).
+Rachunek offline na zmierzonych przebiegach, nie puszczony na żywo. Wpis w `failedcompositions.md`.
+
+Literatura rundy 20 (po rachunku): cały łańcuch wolny wąsko, wszystkie części znane. 2310.03094 (dodatek H) ma słaby model odpowiadający na
+4 pytania naraz i zgodność dwóch promptów jako bramkę; Batch-of-Thought osądza grupę i ponawia oznaczone; 2309.00384 zdejmuje pewne
+pytania z kolejnych grup. DART podaje 0,44x czasu na MATH-500 dla Qwen3-8B, więc 0,61x samo w sobie nie jest wynikiem na nagłówek.
+Na naszych danych (1403 pytania) bramka z dwóch szkiców w stylu DART daje 0,775 przy 2,14 s, -0,1 [-1,6, +1,5] nad linią; reguła
+rundy 20 nad linią razem z tą bramką +0,7 [-0,4, +1,5].
+
+Wynik rundy 19: odpada w teście dymnym. Według miejsca dowodu 0,791 przy 1,39 s, losowo 0,787 przy 1,41 s, kolejność zbioru 0,787 przy
+1,36 s; różnica +0,4 pkt [-1,9, +2,6], czas 0,99x [0,86, 1,16]. Skład grupy nie ma znaczenia, całą oszczędność daje samo grupowanie.
+Powtórzenie `nodraft9` jako `g10`: 0,787 zamiast 0,797, czyli wcześniejszy wynik był na górnym skraju szumu.
+
+Stabilność reguły z rundy 20 (dev z trzema innymi przebiegami grup, train bez zmian, razem 1403 pytania): nad linią +1,1 [+0,3, +2,0]
+(`g10`), +0,8 [-0,2, +1,7] (`g10r`), +1,3 [+0,4, +2,2] (`g10s`), wobec +0,7 [-0,2, +1,7] w przebiegu z kryterium. Względem osobnego
+myślenia od -0,4 do +0,3 pkt przy czasie 0,59-0,61x. Znak jest stały, wielkość ok. 1 pkt. To sprawdzenie po fakcie na tych samych
+pytaniach, więc nie zmienia wyniku rundy; rozstrzygnęłyby świeże dokumenty.
+
+# Status po 20 rundach
+
+Rundy 11-20: zajęte 4 (11, 13, 15, 17), odpadło 6 (12, 14, 16, 18, 19, 20). Razem 20 rund: 7 zajętych, 13 odpadło, metody brak.
+Najlepszy trop: runda 20 (krótkie kroki + wspólne myślenie, osobne myślenie tylko przy niezgodności). Niewykorzystane w QuALITY: 75
+dokumentów dev i 110 train, ok. 3200 pytań. Pętla zatrzymana, czeka na decyzję właściciela.
+
+# Rundy 21-40
+
+Właściciel: „szukamy dalej" (2026-12-27). Od tej pory postój co 20 rund (decyzja właściciela), więc następny po rundzie 40. Długi test rundy 20 (ok. 8 h) odłożony; najpierw szukam zadań, gdzie myślenie daje dużo więcej
+niż krótkie kroki, bo na QuALITY różnica to tylko 4 pkt.
+
+Przegląd własnych danych: na zadaniach krótkich myślenie też daje mało (GSM-Symbolic 0,92 wobec 0,90 bez myślenia, MMLU-Pro 0,71 wobec
+0,67, przy 6-8x więcej tokenów; MATH-500 obcięte na 4096, więc nieporównywalne). Największy zmierzony zapas jest gdzie indziej: przy
+zimnych długich dokumentach ok. 90% czasu odpowiedzi z krótkimi krokami to CZYTANIE, a 1000 zamiast 3000 wyszukanych tokenów jest 2,5x
+tańsze i traci 9 pkt F1 (0,497 wobec 0,589). Lepszy wybór tego, co czyta duży model, wygrywa więc na obu osiach naraz.
+
+## Runda 21: mały model czyta szeroko, jego krótkie kroki wybierają, co przeczyta duży
+
+Pomysł: Qwen3-1.7B czyta 3000 wyszukanych tokenów (czytanie kilka razy tańsze) i pisze 2-3 krótkie kroki z odpowiedzią. Kroki stają się
+zapytaniem, które wybiera z całego dokumentu 1000-1500 tokenów dla Qwen3-8B. Fakt z danych: takie zapytanie znajduje brakujący tekst w
+71% przypadków wobec 33% dla samego pytania (kroki pisał wtedy model 8B). Oś: czas przy równej trafności. Najpierw literatura.
+
+Kryteria testu dymnego rundy 21 (PRZED liczbami, 300 pytań siatki, 12 równocześnie, zegar, oba modele na tym samym GPU, metoda płaci za
+czytanie i kroki małego modelu oraz za embedding zapytania): ramiona 8B na 1000, 1500, 2000 i 3000 tokenów wybranych samym pytaniem
+(linia odniesienia), `d1000` i `d1500` (zapytanie z krokami i odpowiedzią modelu 1,7B po przeczytaniu 3000 tokenów) oraz sam 1,7B na
+3000. Przechodzi, gdy `d1000` albo `d1500` leży nad linią wszystkich ramion bez metody z przedziałem 95% powyżej zera. Potem dochodzi
+znany mocny punkt odniesienia (reranker cross-encoder) i świeże pytania.
+
+Literatura rundy 21: wolne wąsko, nowość słaba. Grounded-Bridge Reranking (2612.06892) czyta ok. 3200 tokenów, pisze łańcuch skoków i nim
+wybiera 5 fragmentów, ale tym samym modelem i bez pomiaru czasu; SlimPLM (2402.12052) używa szkicu 7B jako zapytania dla 70B.
+Liczby do pobicia na Qwen3-8B: AtFree (2612.14279), ok. 3,2 tys. tokenów bez straty. Zostaje układ mały czyta, duży odpowiada,
+mierzony zegarem. Test jest tani, więc go robię.
+
+Wynik rundy 21: odpada w teście dymnym. `d1000` 0,588 przy 1,26 s, `d1500` 0,612 przy 1,51 s; sam 8B na 1500 tokenach 0,602 przy 0,94 s,
+na 3000 0,610 przy 1,73 s. Względem linii -1,7 [-5,6, +1,5] i +0,5 [-3,3, +3,3]. Wybór się poprawia (tekst odpowiedzi w 1000 tokenach:
+73 wobec 63%), ale czytanie małym modelem kosztuje 0,55 s, tyle co 1000 tokenów więcej dla dużego. Wpis w `failedcompositions.md`.
+
+## Runda 22: prompt dopisywany jak dziennik (log-structured prompt)
+
+Pomysł: gdy dokument w pamięci prefiksu się zmienia (edycja w środku), silnik czyta od nowa wszystko od miejsca zmiany. Zamiast
+tego stary dokument zostaje, a na końcu dopisujemy krótką łatkę: „akapit 12 brzmi teraz: ...". Pytania czytają tylko łatkę. Gdy łatek
+jest dużo, dokument składamy na nowo w momencie, który wynika ze zmierzonego kosztu (czytanie całości wobec doczytywania łatek przy
+każdym kroku i spadku trafności). Oś: czas do odpowiedzi po zmianie przy równej trafności. Najpierw literatura.
+
+Wynik rundy 22: zajęte, bez testu na GPU. 2606.17107 dopisuje erratę po starym prefiksie i mierzy to także na Qwen3-8B (czas do pierwszego
+tokenu 53-398x krótszy), 2611.22238 ma regułę opłacalności przepisania. Wpis w `occupiedideas.md`.
+
+## Runda 23: odświeżanie zapamiętanych odpowiedzi po zmianie dokumentu
+
+Pomysł: serwer pamięta odpowiedzi na pytania do dokumentu. Po edycji zwykle wyrzuca wszystkie i liczy od nowa. Przy każdej odpowiedzi
+są już krótkie kroki, czyli fakty, na których stoi. Po edycji jeden krótki przebieg dostaje samą zmianę oraz listę pytań z faktami i
+odpowiedziami (bez dokumentu) i wypisuje, które odpowiedzi mogą się zmienić. Tylko te liczymy od nowa. Wzór z baz danych:
+przyrostowe odświeżanie widoków zmaterializowanych. Oś: czas serwera na utrzymanie świeżych odpowiedzi, przy równej trafności.
+Szacunek: 1-3 zamiast 18 pytań liczonych od nowa po małej edycji. Najpierw literatura.
+
+Literatura rundy 23: wolne wąsko. Impact Is Not Invalidation (2609.25130) pyta model „czy to stwierdzenie nadal obowiązuje po zmianie",
+ale dla kodu, po jednym stwierdzeniu na wywołanie, i przepuszcza 28% nieaktualnych; FinCacheServe (2607.26076) unieważnia po skrótach
+fragmentów; SemMV (2612.05260) odświeża wiersze widoków. Nasze: cała lista odpowiedzi osądzona jednym wywołaniem z samej zmiany, na
+podstawie zapisanych kroków.
+
+Test dymny rundy 23: QuALITY dev, 40 dokumentów. Edycje: dla 4 pytań na dokument, na które krótkie kroki odpowiadają dobrze, model 8B
+przepisuje akapit z dowodem tak, żeby poprawna stała się inna wskazana opcja; zostają edycje, po których ponowna odpowiedź z całego
+dokumentu daje tę opcję. Do tego jedna edycja obojętna na dokument (parafraza losowego akapitu). Kryteria (PRZED liczbami): osąd z
+krokami (`facts`) wyłapuje co najmniej 90% zmienionych odpowiedzi, każe liczyć od nowa najwyżej 25% pytań, ORAZ wyłapuje więcej niż
+podobieństwo embeddingów (zmieniony akapit do pytania z krokami) przy tej samej liczbie pytań liczonych od nowa, przedział 95%
+(losowanie dokumentów) powyżej zera. Kontrola `nofacts`: ta sama lista bez kroków. Czas wszystkich wywołań z zegara.
+
+Wynik rundy 23 (dev, 40 dokumentów, 57 ważnych edycji celowanych i 40 obojętnych; zegar): NIE przechodzi. Osąd z krokami wyłapuje
+94,7% [89,1; 100] zmienionych odpowiedzi, ale każe liczyć od nowa 43,6% pytań (próg 25%), a nad podobieństwem ma +5,3 [-3,8; +16,4].
+Osąd bez kroków: 100% przy 43,4%. Osąd z myśleniem: 91,2% przy 8,1%, ale kosztuje 13,5 s na edycję, a policzenie wszystkiego od nowa
+6,3 s. Samo podobieństwo (5 najbliższych pytań, bez wywołania modelu) daje 94,7% przy ok. 28%. Przyczyna: bez myślenia model nie
+odróżnia parafrazy od zmiany faktu (po parafrazie wskazuje 70% pytań), a z myśleniem osąd jest droższy niż to, co oszczędza. Zapisane
+kroki nic nie dają. Zastrzeżenie: ważnych edycji było 57, nie ok. 100, jak planowałem. Wpis w `failedcompositions.md`.
+
+## Runda 24: te same pytania do wielu dokumentów, dowody z poprzednich jako zapytanie do następnych
+
+Pomysł: przy przeglądzie umów czy raportów ten sam zestaw pytań (np. 41 pól) idzie do setek zimnych dokumentów. Pierwsze dokumenty
+czytamy w całości i zapisujemy zdania, na których stanęła odpowiedź. Dla następnych dokumentów szukamy fragmentów podobnych do tych
+zdań, a nie do samego pytania, a z pozycji dowodu w rankingu na poprzednich dokumentach wyznaczamy dla każdego pytania osobno, ile
+fragmentów trzeba przeczytać. Suma fragmentów dla wszystkich pytań idzie w jednym przebiegu. Oś: czas serwera na dokument przy równej
+trafności. Podstawa: na zimnym dokumencie ok. 90% kosztu to czytanie (runda 21, LongBench), a poniżej ok. 2000 tokenów wybranych samym
+pytaniem trafność spada. Najpierw literatura; główne ryzyko: systemy analizy dokumentów, które już używają dowodów z próbki.
+
+Literatura rundy 24: ZAJĘTE. QUEST (2507.06515) robi oba główne kroki: zdania z dowodami z ok. 5% dokumentów są zapytaniami do reszty, a
+próg odległości jest liczony osobno dla każdego pola. Wolny zostaje tylko dokładny przepis, recenzent nazwałby go drobną zmianą. Bez
+testu na GPU. Wpis w `occupiedideas.md`.
+
+## Runda 25: pytanie dołącza do myślenia, które już trwa
+
+Pomysł: do jednego dokumentu pytania przychodzą w różnym czasie. Wspólne myślenie nad grupą kosztuje ok. 0,25x osobnego (zmierzone:
+rundy 14-20), ale trzeba czekać, aż grupa się zbierze. Zamiast czekać, nowe pytanie wchodzi do trwającego przebiegu: serwer przerywa
+generowanie na końcu akapitu, dopisuje „przyszło jeszcze pytanie 7: ..." i wznawia; dokument i dotychczasowe myślenie są w pamięci
+prefiksu, więc doczytuje się tylko nowe pytanie. To ciągłe grupowanie na poziomie myśli zamiast na poziomie kroków. Oś: czas serwera
+przy opóźnieniu nie gorszym niż osobne myślenie i trafności w granicach szumu. Najsilniejszy prosty rywal: grupuj to, co zebrało się w
+kolejce, gdy poprzednia grupa się liczyła (bez przerywania). Najpierw literatura.
+
+Literatura rundy 25: wolne wąsko. Dopisywanie do trwającego myślenia jest znane, ale dla jednego zadania (AsyncReasoning 2512.10931,
+AsyncLLM 2609.35427, 2510.11713: spadek do 60%, gdy dopisek przychodzi późno). Oszczędność wspólnego myślenia jest znana (2511.04108,
+tylko zbiory gotowe z góry), a zbieranie zapytań w oknie czasu opisuje zgłoszenie EP 4571531. Nikt nie dołącza niezależnych pytań do
+trwającego przebiegu, żeby oszczędzić czas serwera.
+
+Górna granica bez GPU (symulacja z prawem kroku i zmierzonymi długościami grup; zakłada, że dołączone pytanie kosztuje i trafia jak
+pytanie obecne od początku): przebieg kosztuje ok. 910 tokenów + 48 na pytanie, a osobne pytanie 803. Przy 12 dokumentach i pytaniu co
+25 s na dokument średnie czekanie 56 s wobec 126-131 s dla najlepszego zbierania kolejki, tokenów 256 wobec 270-293. Jest o co grać.
+
+Próby składni (12 dokumentów dev, pytania co 3-4 s, tylko czy mechanizm działa): dopisek wstawiony jako własny tekst modelu sprawia, że
+model sam wymyśla kolejne „nadeszłe" pytania; dopisek jako nowa wiadomość użytkownika tego nie robi, ale po kilku przerwaniach model
+gubi miejsce i pomija pytania. Wersja do testu: serwer przerywa tylko wtedy, gdy model zaczyna nagłówek kolejnego pytania („Question 4:")
+albo zamyka myślenie, dopisuje nowe pytania jako wiadomość i sam zaczyna wznowienie od „Question 4:".
+
+Test dymny rundy 25: QuALITY dev, 36 dokumentów, 12 naraz, każde pytanie przychodzi średnio 25 s po poprzednim (ten sam rozkład
+przyjść w obu ramionach), na dokument jeden przebieg naraz, najwyżej 10 pytań w przebiegu. Ramiona: `one` (następna grupa bierze to, co
+zebrało się w kolejce) i `join`. Kryteria (PRZED liczbami), wszystkie naraz: (1) średnie czekanie od przyjścia do odpowiedzi co najmniej
+25% krótsze niż `one`, przedział 95% (losowanie dokumentów) poza zerem, p95 nie dłuższe; (2) tokeny i zajęty czas slotu na pytanie nie
+większe niż 1,05x `one`; (3) trafność co najwyżej 2 pkt niżej niż `one`, a dołączone pytania co najwyżej 3 pkt niżej niż te same pytania w
+`one`; (4) trafność co najmniej 0,78, czyli powyżej krótkich kroków bez myślenia (0,766 przy 0,56 s), które są znacznie tańsze i szybsze.
+
+Próba działania (12 dokumentów dev, pytania co 8 s, 215 pytań): dopisywanie dopiero tam, gdzie model chce zamknąć myślenie (`tail`), daje
+0,749, tyle co grupy do 10 gotowe z góry na tych samych pytaniach (0,749); dołączone pytania 0,752 wobec 0,752. Przerywanie między
+pytaniami (`join`) dało 0,702, z czego większość to jeden przebieg, który się zapętlił. Myślenie i tak idzie pytanie po pytaniu, więc
+przerywanie wcześniej nic nie przyspiesza. Czasy z tej próby są nieważne: dwie wcześniejsze próby działały dalej w tle (`nohup` ignoruje
+zamknięcie sesji tmux), więc serwer liczył trzy naraz. Od teraz zatrzymuję proces, nie sesję.
+Zmiana przed testem dymnym: metodą jest `tail`, a kryteria zostają te same. Dochodzi rywal `chat`: przebieg się zamyka i odpowiada, a
+czekające pytania są następną wiadomością w tej samej rozmowie, z zachowanym myśleniem. Jeśli `chat` jest nie gorszy, to dołączanie nie
+wnosi nic ponad zwykłą rozmowę i runda odpada.
+
+Wynik rundy 25 (dev, 36 dokumentów, 657 pytań; zegar): NIE przechodzi. `tail` 0,758 wobec 0,807 dla `one` (-4,9 [-9,4; -0,5]), średnie
+czekanie 134 s wobec 159 s (0,84x [0,63; 1,16]), czas slotu 0,88x. Zwykła rozmowa (`chat`) wygrywa z dołączaniem na każdej osi: 0,784,
+czekanie 81 s (0,51x [0,38; 0,70]), czas slotu 0,79x [0,73; 0,88]. Dwa przebiegi `tail` się zapętliły (25 straconych odpowiedzi).
+Przyczyna: model rozważa pytania po kolei, więc dołączenie nie przyspiesza odpowiedzi, a wstrzymuje te już gotowe. Wpis w
+`failedcompositions.md`.
+
+Obserwacja z tych danych (po fakcie, 98 pytań): gdy w rozmowie zostaje myślenie nad wcześniejszym pytaniem do tego samego dokumentu,
+następne pojedyncze pytanie zużywa średnio 168 tokenów, a te same pytania myślane osobno 708, przy tej samej trafności 0,837 (krótkie
+kroki 0,806). Przy kilku nowych pytaniach naraz trafność spada (4 i więcej: 0,691 wobec 0,782).
+
+## Runda 26: jedno myślenie jako rozgrzewka dla wszystkich następnych pytań
+
+Pomysł: pierwsze pytanie do dokumentu dostaje zwykłe myślenie. Dokument razem z tym pytaniem, myśleniem i odpowiedzią zostaje w pamięci
+prefiksu jako wspólny pień. Każde następne pytanie startuje od razu, równolegle, jako osobna gałąź od pnia i samo z siebie myśli
+krótko, bo ma przed sobą przykład i dokument już „omówiony". Bez czekania na grupę i bez kolejności. Oś: czas serwera i opóźnienie przy
+trafności myślenia. Podstawa: obserwacja wyżej (168 zamiast 708 tokenów). Główne pytania: czy działa sam pień z tego samego dokumentu,
+czy wystarczy dowolny przykład krótkiego myślenia albo samo rozpoczęcie myślenia od „Question 2:" (wtedy to znane sztuczki).
+Najpierw literatura.
+
+Literatura rundy 26: wolne wąsko, a resztę recenzent nazwałby drobną zmianą. Samo skracanie myślenia przez wcześniejsze tury lub pytania
+jest znane (Reasoning Shift 2604.01161, ConPress 2602.01472, 2511.04108), zostawianie myślenia w rozmowie też (Qwen3.6
+`preserve_thinking`, 2611.10982). Wolne: jedno pełne myślenie nad dokumentem jako wspólny pień równoległych gałęzi, z zegarem. Do obrony
+tylko wtedy, gdy ślad niesie wiedzę o tym dokumencie, a nie samą zwięzłość.
+
+Test dymny rundy 26: QuALITY dev, 40 dokumentów, pytania od drugiego wzwyż (683), 12 dokumentów naraz, zegar; koszt pnia (myślenie nad
+pytaniem 1) wliczony i rozłożony na pytania dokumentu. Ramiona: `prime` (pień z tego samego dokumentu), `other` (pytanie, myślenie i
+odpowiedź z innego dokumentu), `noth` (pytanie 1 i odpowiedź bez myślenia), `pre` (bez pnia, tylko myślenie zaczęte od „Question 1:").
+Kryteria (PRZED liczbami), wszystkie naraz: (1) `prime` najwyżej 0,5x czasu osobnego myślenia, trafność najwyżej 1,5 pkt niżej; (2) nad
+linią ramion stałych (direct, terse, myślenie) z przedziałem 95% powyżej zera; (3) wobec wspólnego myślenia w grupach (`g10`) trafność
+najwyżej 1 pkt niżej przy czasie do 1,15x, bo zysk to brak czekania; (4) lepszy od KAŻDEJ z trzech kontroli: co najmniej 2 pkt więcej
+albo co najwyżej 0,8x tokenów, z przedziałem poza zerem. Gdy zawiedzie tylko (4), efekt jest znany i runda odpada.
+Rozliczenie czasu w rundzie 26: wczytanie zimnego dokumentu pomijam we wszystkich ramionach (dokument jest w pamięci prefiksu), a czas
+myślenia nad pytaniem 1 doliczam do pnia.
