@@ -1873,3 +1873,202 @@ ok. 340 tys. tokenów i kończył się kompakcją, po której pliki pamięci trz
 Stan do podjęcia: test dymny rundy 26 skończył się 2026-12-28 10:07 (`logs/r26.log` kończy się słowem `finished`, wiersze w
 `output/explore/loop2/prime.jsonl`). Wynik NIE jest policzony ani zapisany. Skrypt: `scratch/loop2/r26.py`. Kontenery `llm` i `embed`
 działają, na GPU nic nie liczy.
+
+Wynik rundy 26 (dev, 40 dokumentów, 683 pytania; zegar; policzony 2026-12-28 po południu): NIE przechodzi, zawodzą cztery kryteria.
+`prime` 78,0 przy 2,48 s na pytanie, osobne myślenie 81,1 przy 5,74 s (-3,1 [-6,0; -0,1], czas 0,43x), wspólne myślenie w grupach po 10
+79,2 przy 1,34 s. Nad linią ramion stałych -0,4 [-2,9; +2,1]. Kontrole: pień z innego dokumentu 76,1 (różnica +1,9 [-0,7; +4,7]), samo
+„Question 1:" na początku myślenia 77,3 (+0,7 [-2,3; +3,9]). Przyczyna: krótsze myślenie bierze się z formatu, nie z wiedzy o dokumencie, a
+skrócone myślenie traci zysk z myślenia. Wpis w `failedcompositions.md`.
+
+# Rundy 27-31: partia 1 (2026-12-28), każda z innego sąsiedztwa
+
+Kandydaci czekają na literaturę (pięć subagentów `prior-art` równolegle); na GPU nic nie liczy.
+
+* Runda 27 (zadania krótkie, matematyka): bramka „słowa i program". Bez myślenia model rozwiązuje zadanie raz słowami i raz programem, który
+  wykonuje interpreter. Zgodne wyniki podajemy od razu, przy niezgodnych dopiero myślimy. Fakt: dwie próbki tego samego rodzaju mylą się razem
+  (phi 0,51-0,79), a program myli się inaczej. Oś: czas przy trafności myślenia. Rywal: ta sama bramka na dwóch próbkach słownych.
+* Runda 28 (sterowanie myśleniem): gramatyka GBNF, która ogranicza długość linii w myśleniu (np. 12 słów), a nie liczbę linii. Fakt: każde
+  ucięcie głębokości traci ok. 3 pkt, a nikt nie sprawdził u nas cięcia rozwlekłości. Oś: tokeny. Rywal: limit myślenia, prośba o zwięzłość.
+* Runda 29 (pytania do dokumentu w pamięci): cały dokument zostaje w prefiksie, a przy pytaniu powtarzamy kilka wyszukanych fragmentów. Fakt:
+  każde ukrycie dokumentu traci (runda 18), a tu nic nie znika. Oś: trafność krótkich kroków za ok. 0,3 s. Rywal: grupy po 10, samo powtórzenie
+  pytania.
+* Runda 30 (zadania krótkie): dwa tanie rozwiązania się różnią, więc bramka znajduje pierwszy krok, w którym się rozchodzą, i myśli tylko nad
+  nim. Fakt: osąd całych odpowiedzi nie pomaga i kosztuje tyle co myślenie. Rywal: myślenie od zera przy niezgodności.
+* Runda 31 (precyzja wag): Q8 czyta kontekst, stan slotu przechodzi do serwera Q4, który myśli. Fakt: Q4 traci 3,7 pkt na 3000 tokenów, a
+  czytanie jest ograniczone obliczeniami, więc Q4 nic tam nie daje. Oś: czas. Rywal: całe Q4 i całe Q8.
+
+## Runda 27: bramka „słowa i program" - rachunek bez GPU
+
+Górna granica z nagranych wierszy (200 pytań na zadanie, linia: bez myślenia, limity 0-2048 i pełne myślenie, koszt w tokenach;
+`scratch/r27bound.py`). Doskonała bramka, która podaje tanią odpowiedź dokładnie wtedy, gdy jest dobra, i płaci za dwa szkice, leży nad linią
+o +2,6 [-0,1; +4,4] (MATH-500), +4,4 [+1,6; +6,6] (MMLU-Pro) i do +2,0 (GSM8K). Bardzo dobra bramka (podaje 80% dobrych i 10% złych) ma już
+tylko +0,7 [-1,9; +1,9] i +1,9 [-0,5; +3,7]. Przyczyna: samo ograniczenie myślenia do 128-512 tokenów jest mocnym punktem stałym (MATH-500 83,0
+przy 2554 tokenach wobec 84,5 przy 4943; MMLU-Pro 71,0 przy 1485 wobec 74,5 przy 3359). Zysk mieści się w szumie, więc rundy 27 nie puszczam na GPU.
+
+## Runda 29: powtórzenie fragmentów przy pytaniu - ZAJĘTE
+
+ReContext (2607.02509) robi dokładnie to, także na Qwen3-8B bez myślenia. Wpis w `occupiedideas.md`, bez testu na GPU.
+
+Poboczny rachunek (powtórka na 24 nagranych śladach na ramię, `scratch/ngram.py`): szkice n-gramowe z dokumentu, pytań i własnego tekstu dają
+najwyżej 1,44 tokena na krok przy wspólnym myśleniu, 1,34 przy osobnym i 1,14 przy krótkich krokach (dopasowanie 2, szkic 4). Za mało na metodę.
+
+## Runda 31: Q8 czyta, Q4 myśli - ZAJĘTE
+
+PMPD (2410.13461) ma ten podział i to samo uzasadnienie, a w llama.cpp ktoś już przeniósł stan slotu z Q8 do Q5-Q2. Na Qwen3-8B odzyskuje to
+tylko połowę straty (Mix-Quant 2605.20315). Wpis w `occupiedideas.md`, bez testu na GPU.
+
+Poboczny rachunek: stop wspólnego myślenia po omówieniu ostatniego pytania grupy oszczędziłby ok. 2% (dev) i 3-5% (train) śladu
+(`scratch/cover.py`, 511 śladów), więc nie jest kandydatem.
+
+Literatura rundy 27: ZAJĘTE (Yue i in. 2310.03094, DART 2606.23181). Zgadza się z rachunkiem. Runda 27 zamknięta.
+
+## Runda 30: myślenie tylko nad pierwszym rozjazdem - wolne wąsko, bez GPU
+
+LMAD (2608.01463) lokalizuje pierwszy konflikt i naprawia tylko ten odcinek, także na Qwen3-8B; wolne zostaje samo „rozstrzyga tryb myślenia".
+Rachunek dla MATH-500: przy zgodności 78% z trafnością 90,8% (liczby DART) i przy tym, że pełne myślenie trafia u nas 48% pytań, na których
+tania odpowiedź jest zła, wychodzi najwyżej 81,4 przy 1592 + 0,22·X tokenach (X = długość myślenia lokalnego). Linia stałych ramion ma tam
+78,6, więc zapas to +2,8 przy X = 0 i +1,8 przy X = 1000, czyli w szumie dla 200-500 pytań. Nie idzie na GPU.
+
+Poboczny rachunek (QuALITY, zegarowane wiersze, `scratch/gvote.py`): głosowanie 3-4 wspólnych przebiegów w różnej kolejności i przekazanie
+niezgodnych do osobnego myślenia daje od -1,3 do +1,2 pkt nad linią, każdy przedział obejmuje zero. To sąsiedztwo jest wyczerpane.
+
+## Runda 28: krótkie linie w myśleniu (gramatyka) - test dymny
+
+Literatura: wolne wąsko (structured-cot ma gramatykę w myśleniu, Chain of Draft prosi o krótkie kroki). Puszczam, bo teza „tnij rozwlekłość, nie
+głębokość" da się obronić, jeśli zysk będzie duży, rachunku offline nie da się zrobić, a GPU stoi puste.
+Test: MMLU-Pro, te same 200 pytań co ramiona stałe (bez myślenia 62,5 przy 600 tokenach, limit 512 71,0 przy 1485, limit 2048 71,5 przy 2156,
+myślenie 74,5 przy 3359), Qwen3-8B Q8_0, 12 slotów. Ramiona: `line12` (gramatyka: linia najwyżej 80 znaków, liczba linii dowolna), `ask12`
+(ta sama prośba słowami, bez gramatyki; kontrola, która usuwa nasz element) i nowe `think` (ta sama sesja, zegar).
+Kryteria (PRZED liczbami): `line12` co najmniej 3 pkt nad linią ramion stałych przy równych tokenach, przedział 95% powyżej zera, ORAZ nad linią
+z dołączonym `ask12`. Odpada, gdy tokenów myślenia ubywa mniej niż 20% albo gdy `ask12` daje to samo.
+
+# Rundy 32-33: dołożone do partii (2026-12-28)
+
+* Runda 32: „pytanie-wabik". Model myśli krócej, gdy w prompcie jest kilka pytań; dla jednego pytania dokładamy sztuczne, banalne drugie. Oś:
+  tokeny przy trafności myślenia. Rywale: limit myślenia, prośba o zwięzłość, prawdziwe grupowanie. Literatura w toku.
+* Runda 33: drugi skok w małym rerankerze (Qwen3-Reranker-0.6B ocenia fragmenty jeszcze raz, znając najlepszy fragment z pierwszego
+  przebiegu), żeby duży model czytał 1000-1500 zamiast 3000 tokenów. ZAJĘTE: SAG2 (2610.22588), wpis w `occupiedideas.md`.
+
+# Rundy 34-35: nowe sąsiedztwo - podatek tokenowy języków (2026-12-28)
+
+Pomiar tokenizera Qwen3 na równoległych tekstach Belebele (488 fragmentów), wielokrotność tokenów angielskich: bengalski 4,99, grecki 4,94, hindi
+4,45, ukraiński 2,51, suahili 1,93, polski 1,76, arabski 1,63, turecki 1,61, wietnamski 1,42. Przy krótkich odpowiedziach czytanie to ok. 90%
+czasu serwera, więc podatek płaci się przy każdym pytaniu. Romanizacja tabelą liter (bez modelu, `scratch/roman.py`): grecki 2,16, hindi 2,26,
+bengalski 2,26, ukraiński 2,23; samo usunięcie znaków diakrytycznych pogarsza polski (1,83), turecki i wietnamski.
+
+* Runda 34: leniwe tłumaczenie fragmentów na angielski w indeksie, dopiero po n-tym wyszukaniu (n z kosztu pisania do czytania). Literatura w toku.
+* Runda 35: czytanie romanizowanych fragmentów (darmowe), pytanie w piśmie oryginalnym, ew. najlepsze fragmenty w oryginale. Literatura w toku.
+
+Test rozpoznawczy (tmux `bele2`, `scratch/bele.py`, log `logs/bele.log`, wiersze `output/explore/loop3/bele.jsonl`): Belebele, 300 pytań na
+język, odpowiedź jedną literą bez myślenia; tekst w oryginale, romanizowany, po angielsku i brak tekstu. Decyduje, czy romanizacja ma sens:
+odpada, gdy traci ponad 5 pkt do oryginału w greckim, hindi i bengalskim.
+
+Runda 28, stan: limit w znakach tylko zawija wiersze, więc potrzebna jest gramatyka na słowach zakończona kropką (`scratch/gram2.py`); próba
+przerwana na rzecz powyższego testu, wraca po nim.
+
+Literatura rundy 34: ZAJĘTE (LLM Proxy Babylon, 2608.26175, CrossRAG). Wolny zostaje tylko próg „po n-tym wyszukaniu", za mało. Bez GPU.
+
+Runda 35: ZAJĘTE (Nag i in., EMNLP Findings 2024) i u nas nie działa: Belebele, 300 pytań na język, tekst w oryginale / romanizowany / po
+angielsku z pytaniem w języku oryginału / bez tekstu: grecki 75,7 / 59,7 / 71,0 / 40,3; hindi 69,3 / 57,7 / - / - (test przerwany po tych
+ramionach). Romanizacja traci 12-16 pkt, a angielski fragment nie pomaga greckiemu pytaniu.
+
+## Runda 36: bezstratne szkice „do końca słowa" dla języków z podatkiem - ZAJĘTE
+
+Pomysł: po pierwszym tokenie słowa reszta jest prawie pewna, więc statyczny słownik zgaduje ją za darmo, a model potwierdza. Rachunek (tekst ludzki
+Belebele, tabela z 7 mln tokenów Wikipedii, `scratch/wordspec.py`): grecki 2,01 i hindi 2,02 tokena na krok przy 4 zgadywanych tokenach,
+sam kontekst 1,15-1,18. Zajęte: DictSpec (UNLP 2026) robi dokładnie to, zegar u nich 1,06x sam słownik. Bez GPU.
+
+Poboczny rachunek (`scratch/workload.py`): konfiguracja dobrana do zadania (GSM8K, MATH-500, MMLU-Pro) na połowie pytań i oceniona na drugiej
+leży od -1,1 do 0,0 pkt względem linii jednej konfiguracji dla całego ruchu. Rozdzielanie obliczeń nie działa ani na poziomie pytania, ani zadania.
+
+Teraz na GPU: przegląd czasu czytania (`scratch/readsweep.py`, tmux `reads`, log `logs/reads.log`, `output/explore/loop3/readsweep.jsonl`):
+3000 tokenów + krótkie kroki przy różnych ustawieniach serwera (z i bez `--kv-unified`, 2-12 równoczesnych, `-ub` 512 i 2048). Rozstrzyga,
+czy linia odniesienia dla długich dokumentów jest tańsza niż zmierzone 1,72 s na pytanie; to nie jest runda.
+
+# Rundy 37-39: partia 3 (2026-12-28), literatura w toku
+
+Soczewki wpisane po fakcie (partię ułożyłem jeszcze sam, przed zmianą zasad): 37 obciążenie, 38 silnik, 39 odwrócenie założenia.
+
+* Runda 37: fragmenty w językach z podatkiem tokenowym podane jako OBRAZ (token obrazu zależy od pikseli, nie od alfabetu), model
+  wizyjno-językowy na zwykłym serwerze. Podstawa: 4,5-5,0x tokenów dla hindi, bengalskiego i greckiego. Oś: czas czytania. Rywal: tekst
+  w oryginale i tłumaczenie. Wymaga pobrania innego modelu (np. Qwen3-VL-8B).
+* Runda 38: odświeżanie odpowiedzi po edycji dokumentu przez „odtworzenie": stara odpowiedź jest szkicem spekulatywnym, więc wynik jest taki sam
+  jak przy liczeniu od nowa, a niezmienione odpowiedzi kosztują kilka kroków. Rywal: 5 najbliższych pytań (runda 23), liczenie od nowa.
+* Runda 39: wyścig konfiguracji serwera - najtańsza nie gorsza niż o epsilon, sekwencyjny test na parach z szumem powtórzeń. Oś: godziny GPU
+  na dobór konfiguracji. Można sprawdzić bez GPU na nagranych wierszach.
+
+Od następnej partii pomysły podają podagenci „ideator" (pięć soczewek; w tej sesji typ nie jest załadowany, więc uruchomiłem ich jako agentów
+ogólnych z instrukcją z `.claude/agents/ideator.md`). Na GPU: przegląd czytania `logs/reads.sh`.
+
+Literatura rundy 37: ZAJĘTE (The Pixel Tax 2612.35654, 21.12.2026: Qwen3-VL-8B, Belebele, 30 wariantów językowych; w hindi obraz traci 19 pkt, w
+bengalskim 27, w greckim 13). Bez pobierania modelu i bez GPU.
+
+Literatura rundy 39: ZAJĘTE (Pairwise Elimination, ICLR 2025, i test nie-gorszości kwantyzacji Qwen3-8B na llama-server, listopad 2026). Bez
+rachunku i bez GPU.
+
+Literatura rundy 38: ZAJĘTE (LiveDraft 2612.40183, 24.12.2026, i SSBD na llama.cpp). Partia 3 (rundy 37-39) w całości zajęta, bez GPU.
+
+# Rundy 40-42 (partia 4, pomysły podagentów „ideator", 2026-12-28): literatura w toku
+
+* Runda 40 (soczewka: obciążenie): „piaskownica w myśleniu". Zadania programistyczne z przykładami (LiveCodeBench): brama uruchamia każdy
+  kompletny blok kodu z TOKU MYŚLENIA na przykładach z zadania; przechodzi - przerwij i podaj, nie przechodzi - dopisz prawdziwy błąd i kontynuuj.
+  Podstawa: wyjścia bez dokładnego sprawdzenia tracą 0,8-2,5 pkt, a odpowiedź pada w śladzie wcześnie (token 149 z 639-764, dane QA). Oś: czas;
+  prognoza -40% przy stracie do 2 pkt. Rywal: kod bez myślenia + 3 poprawki po błędzie. Przedtem pomiar zapasu (szacunek 15-25 pkt).
+* Runda 41 (soczewka: obciążenie): „skompiluj arkusz raz". AR-LSAT (jedna sytuacja, 5-7 pytań): jedno myślenie zapisuje reguły jako program,
+  przyjęty tylko gdy dokładnie jedna opcja pytania o dopuszczalny układ przechodzi; każde pytanie to krótki JSON bez myślenia. Oś: trafność i czas;
+  prognoza +15 pkt przy 0,3x czasu. Rywal: formalizacja osobno na pytanie (Logic-LM, SatLM). Podstawa: tylko koszt (0,22-0,56 s bez myślenia
+  wobec 5,85 s). Test: 20 sytuacji, 5 min; odpada, gdy mniej niż połowa programów przechodzi sprawdzenie.
+* Runda 42 (soczewka: anomalia): „najpierw spis". Spis fragmentów bez modelu, model wskazuje do 3 fragmentów, potem krótka odpowiedź. Podstawa:
+  fragmenty nazwane do 300. tokenu myślenia zawierają odpowiedź w 94,8%. Oś: czas; prognoza F1 >= 0,58 przy <= 1,0 s (3000 tokenów: 0,589 przy
+  1,72 s). Rywal: 2000 tokenów z wyszukiwarki. Zapas: 0,497 -> 0,589, ok. 9 pkt.
+Kolejne rundy partii dojdą z soczewek analogia, odwrócenie i silnik. Na GPU: `logs/reads.sh`, po nim `logs/r28b.sh` (próba gramatyk rundy 28).
+
+Pomiar zapasu dla rund 40 i 41: tmux `gap`, `logs/gap.sh` -> `scratch/gap.py`, wiersze `output/explore/loop3/{lsat,lcb}.jsonl` (rusza po
+`reads.sh` i `r28b.sh`). AR-LSAT dev, 20 sytuacji: krótko, krok po kroku, myślenie do 4096 tokenów. LiveCodeBench test6, 95 zadań łatwych i średnich:
+bez myślenia i myślenie do 8192. Ocena kodu: `scratch/lcb.py` + `scratch/judge/judge.py` (kontener bez sieci). Kryterium: zapas poniżej
+8 pkt - runda odpada bez dalszych testów. Dla rundy 40 dodatkowo, z zapisanych myśli: odpada, gdy pierwszy przechodzący blok leży (mediana) za
+75% tokenów myślenia albo gdy blok przechodzący przykłady za często nie przechodzi testów ukrytych (strata ponad 2 pkt).
+
+Literatura rundy 41: WĄSKO, blisko zajęte (VERUS-LM 2501.14540: jedna formalizacja na wiele pytań, AR-LSAT; Draft-and-Prune 2603.17233: test
+„dokładnie jedna opcja" na pytanie). Wolne: pytanie-siostra jako jednorazowe świadectwo programu i zmierzony czas serwera. Ostrzeżenie:
+Qwen3-8B z Logic-LM ma na AR-LSAT 26,0. Decyzja: tylko tani test (ok. 10 min GPU), i tylko gdy zapas terse -> myślenie na AR-LSAT wyjdzie >= 8 pkt.
+Odpada, gdy mniej niż połowa programów przechodzi świadectwo albo gdy przyjęte programy odpowiadają na pozostałe pytania poniżej 80%.
+Ramię kontrolne: ten sam program przyjęty bez świadectwa (wystarczy, że się uruchamia i ma rozwiązanie).
+
+Literatura rundy 40: ZAJĘTE (interwhen 2602.11202; Babbling Suppression 2604.06755). Bez testu. Pomiar LiveCodeBench zostaje na końcu kolejki tylko
+jako zapas nowego zadania dla dalszych rund. Kolejka `gap`: AR-LSAT -> (zapas >= 8 pkt) test rundy 41 `scratch/sheet41.py`, wiersze
+`output/explore/loop3/sheet41*.jsonl` -> LiveCodeBench.
+
+Literatura rundy 42: ZAJĘTE (ReadAgent 2402.09727, A-RAG 2602.03442 na tych samych zbiorach). Bez testu.
+
+Rozstrzygnięcia zaległe. Runda 32 (pytanie-wabik): WĄSKO, blisko zajęte (2610.27190 ma już liczby dla Qwen3-8B: MATH-500 -49% tokenów przy
+-0,3 pkt, MMLU-Redux -67% przy -3,2 pkt); wolny element nie do obrony, bez testu. Runda 30: bez testu, rachunek daje najwyżej +2,8 pkt.
+
+Przegląd czytania (`logs/reads.sh`, sekundy serwera na pytanie, 3000 tokenów + krótkie kroki, 1/2/4/8/12 zapytań naraz): `--kv-unified`
+3,57 / 2,49 / 1,98 / 1,78 / 1,80; bez tej flagi 3,57 / 3,20 / 3,10 / 2,46 / 1,78; z `-ub 2048` 2,29 (2), 1,89 (4), 2,12 (12). Domyślne
+ustawienie jest najlepsze, linia odniesienia (1,72 s) stoi. Hipoteza „mniej czytających naraz = taniej" nie potwierdza się dla całych zapytań.
+
+# Status po 40 rundach
+
+Data: 2026-12-28. Rundy 21-40: zajęte 13 (22, 24, 27, 29, 31, 33-40), odpadły w teście 4 (21, 23, 25, 26), wąsko wolne bez udanego testu 3
+(28 - próba na GPU w kolejce, 30 - odpadła w rachunku, 32 - nie do obrony). Razem 40 rund: 20 zajętych, 17 odpadło, 3 wąskie, metody brak.
+Rundy 41 (wąsko, test warunkowy) i 42 (zajęta) są już otwarte w partii 4.
+
+Soczewki (wprowadzone 2026-12-28; rundy 21-36 ich nie mają, 37-39 przypisane po fakcie), sprawdzone pomysły z rund 37-42:
+| soczewka | wybrane | zajęte | wąsko | wolne | testy |
+|---|---|---|---|---|---|
+| obciążenie | 3 (37, 40, 41) | 2 | 1 | 0 | 0 |
+| silnik | 1 (38) | 1 | 0 | 0 | 0 |
+| odwrócenie | 1 (39) | 1 | 0 | 0 | 0 |
+| anomalia | 1 (42) | 1 | 0 | 0 | 0 |
+| analogia | 0 | 0 | 0 | 0 | 0 |
+
+Trzy sygnały:
+1. Werdykty „wolne": 0.
+2. Testy dymne z przedziałem wyraźnie powyżej zera: 0.
+3. Najlepszy trop: runda 20, +0,7 pkt [-0,2; +1,7] ponad linię stałych konfiguracji. Runda 26: -0,4 [-2,9; +2,1].
+
+W toku (dla nowej sesji):
+* GPU, kolejno: `logs/reads.sh` (końcówka) -> `logs/r28b.sh` (24 pytania MMLU-Pro, wybór gramatyki rundy 28, `output/explore/loop3/gram-try3.jsonl`)
+  -> `logs/gap.sh` (zapas na AR-LSAT, przy >= 8 pkt test rundy 41, potem zapas na LiveCodeBench). Kryteria wyżej, w rundach 28, 40 i 41.
+* Pomysły: podagenci z soczewkami analogia, odwrócenie i silnik; z nich rundy od 43.
