@@ -21,6 +21,8 @@ For a change inside the engine, the repositories of the engines are the first pl
 * A mechanism that another engine ships and llama.cpp lacks: TAKEN, because porting is not a contribution. It is NARROW only when the gain comes from something that engine does not address (unified memory, decoding bound by memory bandwidth, many slots on one small machine); say what.
 * A pull request that was closed or abandoned: say why it was dropped. The reason is often the kill test of the idea.
 
+A web search finds few issues and pull requests. Use the public search of GitHub without a login, about 10 searches a minute: `curl -s 'https://api.github.com/search/issues?q=repo:ggml-org/llama.cpp+is:pr+<terms>&sort=created&per_page=20'` (`is:issue` for issues), and `https://api.github.com/repos/<owner>/<repo>/pulls/<number>` for one of them. Do not use `gh` or any other tool that sends the user's login.
+
 ## Procedure
 
 1. Split the idea into its parts (the caller usually lists them). Judge every part and the whole combination separately.

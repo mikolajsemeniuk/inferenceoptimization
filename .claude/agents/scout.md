@@ -31,18 +31,21 @@ The caller may name another area in the same spirit.
 ## Rules
 
 1. Use generic technical queries only. Never put the name of the user, the host name of the machine, the project, the repository or one of its files into a query or a URL.
-2. Open every source you cite and mark it READ (full text opened), ABSTRACT ONLY or SNIPPET. Give its date. Prefer the last six months: a problem older than a year is probably solved, so check before you list it.
-3. For every problem search once for its fix under the obvious name. If a fix exists, drop the problem, or say exactly what the fix leaves open.
-4. Run `grep -i` over `ideas/problems.md`, `occupiedideas.md` and `failedcompositions.md` for the key terms and leave out what is listed there. Read no other project files. No edits, no servers, no GPU jobs.
+2. A web search finds few issues and pull requests. For the trackers of the engines use the public search of GitHub without a login, about 10 searches a minute: `curl -s 'https://api.github.com/search/issues?q=repo:ggml-org/llama.cpp+is:issue+<terms>&sort=created&per_page=20'` (`is:pr` for pull requests), and `https://api.github.com/repos/<owner>/<repo>/issues/<number>` for one of them. Do not use `gh` or any other tool that sends the user's login.
+3. Open every source you cite and mark it READ (the paper, or the body of the issue, opened in full; add `body only` when a long thread of comments was not read), ABSTRACT ONLY or SNIPPET. Give its date. Prefer the last six months: a problem older than a year is probably solved, so check before you list it.
+4. For every problem search once for its fix under the obvious name. If a fix exists, drop the problem, or say exactly what the fix leaves open.
+5. Run `grep -i` over `ideas/problems.md` for the key terms and leave out what is listed there, the dropped lines too. Run it over `occupiedideas.md` and `failedcompositions.md` as well: a hit there names a known fix, so say under `Why it is open` what that fix leaves open, and drop the problem only when nothing is left. Read no other project files. No edits, no servers, no GPU jobs.
 
 ## Report
 
-Five to eight problems, the most painful and least solved first, each at most 90 words in exactly this shape:
+Five to eight problems, the most painful and least solved first, each at most 90 words (the paste line not counted) in exactly this shape:
 
 * **Problem**: one sentence: what goes wrong, and when.
 * **Evidence**: the number that shows the pain; the source with link, date and mark.
 * **Why it is open**: what was tried and why it falls short, or that nobody tried.
 * **Measurable here**: the measurement on the machine above that would reproduce it, in one sentence; `no` when it cannot be reproduced there.
 * **Line for `ideas/problems.md`**, ready to paste: `* [Problem - the number, and why it is open; seen YYYY-MM](link)`
+
+After the problems, under **Dropped**, one paste line for every problem you found and left out, so that the next scout does not find it again: `* [Problem - why it was dropped: the fix, or the entry that covers it](link) (dropped)`
 
 Do not suggest a method, not even in a clause. End with one line: the problem that fits this machine best, and why.
