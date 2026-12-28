@@ -23,7 +23,8 @@ The search for a new method is run by an agent. Its rules are in `CLAUDE.md`, it
 * `make agent` starts it inside tmux, so a dropped ssh connection does not stop it; `make agent AGENT_MODEL=fable` picks another model
 * `make agent-attach` opens its terminal; detach with Ctrl-b d
 * state between sessions: `changelog.md` (log, in Polish), `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md`
-* the literature check of every candidate is done by the subagent in `.claude/agents/prior-art.md`
+* candidates are proposed by `ideator` subagents (one lens each) and checked against the literature by the `prior-art` subagent; both are defined in `.claude/agents/`
+* every 20 rounds the agent writes a status block, commits the state files and pushes the current branch
 
 ## Bibliography
 * [GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings](https://aclanthology.org/2023.nlposs-1.24/)

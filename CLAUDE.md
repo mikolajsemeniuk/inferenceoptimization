@@ -37,16 +37,19 @@ Read nothing else in advance. Reading the whole project costs about 340 thousand
 
 One round is one candidate composition. Number the rounds and write one entry per round in `changelog.md` (in Polish, heading `## Runda N: <name>`), so the count survives a restart of the session. Before you start a job or end a turn, the entry must say what is running (tmux session, script, log, output file) and what its result decides, so that a new session can pick the round up.
 
-1. **Plan a batch.** Propose 3-5 candidates that are in neither memory file. For each: the mechanism in a few lines, the measured fact that makes it plausible, the axis it should win on, and the known rival most likely to tie it (a fixed configuration or a published technique; it becomes a control arm). Take the candidates of one batch from different neighbourhoods (workload, lever). When a batch comes back mostly taken, change the neighbourhood instead of varying the same idea.
-2. **Offline bound.** If rows already in `output/` can bound the gain of a candidate, compute the bound first: it needs no GPU and no literature. Drop the candidate when the bound is inside the noise.
-3. **Prior-art check.** Start one `prior-art` subagent per remaining candidate, all in one message, so they run in parallel and in the background. Do not search the literature in the main session. The verdict is one of:
+1. **Ideas.** Start 4-5 `ideator` subagents in one message, each with a different lens (anomaly, analogy, inversion, workload, engine). They work in a fresh context that holds the facts and only the titles of what was tried. Do not invent the batch in the main session: it has read every failure in full and tends to propose variants of them. A candidate that comes straight out of the result of an earlier round may join.
+2. **Pick a batch.** From their ideas keep 3-5 that are in neither memory file, come from different lenses and carry a prediction with a number. Each one gets a round number, and its changelog entry names its lens. For each: the mechanism in a few lines, the measured fact that makes it plausible, the axis it should win on, and the known rival most likely to tie it (a fixed configuration or a published technique; it becomes a control arm). Ideas that are not picked are not recorded.
+3. **Headroom and offline bound.** A method cannot gain more than the accuracy gap between the cheap fixed configuration it starts from and the expensive one it tries to match. Measure or look up that gap before the first round on a workload; below about 8 points do not start rounds there. If rows already in `output/` can bound the gain of a candidate, compute the bound first: it needs no GPU and no literature. Drop the candidate when the bound is inside the noise.
+4. **Prior-art check.** Start one `prior-art` subagent per remaining candidate, all in one message, so they run in parallel and in the background. Do not search the literature in the main session. The verdict is one of:
    * TAKEN: add the idea to `occupiedideas.md`.
    * NARROW (the parts are published, a small element is free): add it to `occupiedideas.md` with a `Left:` note. Test it on the GPU only if the free element would be defensible in review when it works, and an offline bound on existing rows, where one can be computed, leaves that element room above the noise; say why in the changelog entry. A test that needs no GPU may always run.
    * FREE: go on.
-4. **Smoke test.** Release RAM and GPU, then plan and run smoke tests. Their job is to save GPU hours: the smallest experiment that can kill the idea. Write the success and kill criteria in the changelog before looking at the numbers. The arms include the complete line of fixed configurations and the rival from step 1.
-5. **Smoke test fails.** Add the idea to `failedcompositions.md` with the reason.
-6. **Smoke test passes.** Release RAM and GPU again and run the full experiment on real data (this may take hours). If the data confirm the claim, the loop is over: report `METHOD CONFIRMED`.
-7. **Full run fails.** Add the idea to `failedcompositions.md`.
+5. **Smoke test.** Release RAM and GPU, then plan and run smoke tests. Their job is to save GPU hours: the smallest experiment that can kill the idea. Write the success and kill criteria in the changelog before looking at the numbers. The arms include the complete line of fixed configurations and the rival from step 2.
+6. **Smoke test fails.** Add the idea to `failedcompositions.md` with the reason.
+7. **Smoke test passes.** Release RAM and GPU again and run the full experiment on real data (this may take hours). If the data confirm the claim, the loop is over: report `METHOD CONFIRMED`.
+8. **Full run fails.** Add the idea to `failedcompositions.md`.
+
+Keep a tally per lens: ideas picked, TAKEN, NARROW, FREE, tested. A lens with no FREE and no defensible NARROW verdict after about 15 checked ideas is replaced by a new lens; say which in the status block.
 
 The GPU is the only serial resource: clocked runs need the server to themselves, one job at a time. Everything else runs beside it. While a job runs, do not idle and do not poll: start a background waiter (see Running things), then plan the next batch, compute its offline bounds, run its prior-art checks and write the next smoke test, so that a cleared candidate is ready when the GPU is free.
 
@@ -60,7 +63,15 @@ The session runs unattended under `/goal` (the text is in `goal.md`). After ever
 * `STOP: round N` - the round limit named in the goal is reached and the entry of round N is written.
 * `BLOCKED: <reason>` - only the owner can decide: an engine change, a process that is not ours holding the GPU or the memory, a password.
 
-Nothing else ends the work: not the end of a round, not a running job, not a pending subagent. After every 20 rounds append a `# Status po N rundach` block to `changelog.md` (rounds done, how many occupied, how many failed, the best lead), send the same lines with the `PushNotification` tool if it is available, and go on without waiting for an answer. The status heading is also the point from which Step 0 reads the log.
+Nothing else ends the work: not the end of a round, not a running job, not a pending subagent. After every 20 rounds:
+
+* append a `# Status po N rundach` block to `changelog.md`: rounds done, how many occupied, how many failed, the tally per lens, and three signals: the number of FREE verdicts, the smoke tests whose interval lies clearly above zero, the best lead with its interval;
+* commit and push the state (see Repository rules), so that the work survives a failure of the machine;
+* send the status lines with the `PushNotification` tool if it is available, and go on without waiting for an answer.
+
+The status heading is also the point from which Step 0 reads the log.
+
+At the round limit the last message gives the three signals and a recommendation. If all three are empty (no FREE verdict, no smoke test clearly above zero, the best lead still at about 1 point), recommend a change of direction instead of more rounds: another composition in the same space will not help, a constraint has to change (the workload, the model, the rule about the engine). Name the two or three changes the data point to.
 
 ## The two memory files
 
@@ -114,13 +125,14 @@ Servers (llama.cpp `llama-server` build b12444 in Docker; `Makefile` and `docker
 * Every benchmark writes `output/<method>/*.jsonl` (one row per request, with as much per-request data as possible) and a summary `*.json`. The `.jsonl` files are git-ignored and exist only on this machine.
 * No training and no fine-tuning. The engine is stock llama.cpp in Docker. A change to the engine or a newer engine build is the user's decision; ask before relying on one.
 * The repository holds the blueprint only: methods, benchmarks, `output/`, `articles/`, `ideas/`, `paper/` and the memory files. One-off analysis may use Python with the standard library (`python3 -I`), but such scripts are not kept in the repository (they stay in `scratch/`); record the result in `changelog.md`.
-* Commit and push only when the user asks.
+* Commit and push only when the user asks. Standing exception (owner's decision, 2026-12-28): with every status block (every 20 rounds) and when the loop ends, commit the state and push the current branch. Stage only `changelog.md`, `failedcompositions.md`, `occupiedideas.md`, `ideas/`, summary `.json` files under `output/`, and code under `pkg/` and `cmd/` that a round added. Message: `Research loop: rounds A-B (x occupied, y failed)`. Never force-push, never push another branch, never rewrite history. If the push is refused, say so in the status and go on.
 
 ## Rules of evidence
 
 Five rounds of search and 26 rounds of this loop tried about 200 ideas and found no method. These rules come from how they died.
 
 * Literature before GPU. Ideas derived from first principles kept turning out to be published weeks earlier, or merged into the engine days earlier. The rules of the check are in `.claude/agents/prior-art.md`.
+* Headroom before rounds. On QuALITY terse answers score 0.766 and separate thinking 0.806: a gap of 4 points, so no method between them could reach the 3-point guide, and six tests (rounds 12-20) were spent there. The floor of about 8 points is a judgement, not a measurement.
 * A NARROW verdict is a warning, not a licence. Of 22 prior-art checks in rounds 1-26, 9 came back taken, 13 narrow and none clearly free; none of the 12 narrow ideas that were then tested held up.
 * With 300 questions, differences under about 3 accuracy points are noise. The same greedy configuration run twice changes 1-2% of answers on GSM8K and 5-10% on MATH-500 and MMLU-Pro.
 * Choose every threshold and configuration on one half of the questions and score it on the other half. Keep fresh questions for the final confirmation. Give paired bootstrap 95% intervals.
