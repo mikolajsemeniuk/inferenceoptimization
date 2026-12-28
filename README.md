@@ -25,6 +25,7 @@ The search for a new method is run by an agent. Its rules are in `CLAUDE.md`, it
 * state between sessions: `changelog.md` (log, in Polish), `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md`
 * candidates are proposed by `ideator` subagents (one lens each) and checked against the literature by the `prior-art` subagent; both are defined in `.claude/agents/`
 * every 20 rounds the agent writes a status block, commits the state files and pushes the current branch
+* `rounds.csv` holds one row per round; every 100 rounds and at the round limit the `retro` subagent reviews the process from it and writes `ideas/review-<N>.md`; the agent applies only the part about `ideator.md`, the rest waits for the owner
 
 ## Bibliography
 * [GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings](https://aclanthology.org/2023.nlposs-1.24/)

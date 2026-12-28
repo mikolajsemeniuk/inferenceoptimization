@@ -32,6 +32,7 @@ Read nothing else in advance. Reading the whole project costs about 340 thousand
 | `paper/` | findings and aggregated tables as of 2026-12-26; its ledger repeats the two memory files | a number is missing from `ideas/leads-and-facts.md` |
 | `changelog.md` before the last status | research log in Polish, newest entries at the bottom; later entries correct earlier ones | the history of one idea: `grep -n` its name |
 | `scratch/` | one-off scripts of earlier rounds (this machine only) | a helper can be reused or a run repeated |
+| `rounds.csv` | one row per closed round: lens, verdict, stage, reason, GPU minutes, gain | counting the numbers of a status block |
 
 ## The loop
 
@@ -49,7 +50,14 @@ One round is one candidate composition. Number the rounds and write one entry pe
 7. **Smoke test passes.** Release RAM and GPU again and run the full experiment on real data (this may take hours). If the data confirm the claim, the loop is over: report `METHOD CONFIRMED`.
 8. **Full run fails.** Add the idea to `failedcompositions.md`.
 
-Keep a tally per lens: ideas picked, TAKEN, NARROW, FREE, tested. A lens with no FREE and no defensible NARROW verdict after about 15 checked ideas is replaced by a new lens; say which in the status block.
+Close every round with one row in `rounds.csv`; the numbers of a status block are counted from this file, not from memory. Columns `round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi`, no commas inside a field:
+
+* `lens`: anomaly, analogy, inversion, workload, engine, `result` (the idea came out of an earlier round) or `main`
+* `verdict`: TAKEN, NARROW, FREE, or `none` when no check was run; `stage`, the last one reached: offline, prior-art, smoke, full
+* `outcome`: occupied, failed, confirmed; `reason`: published, engine, incremental, headroom, noise, small, control, cost, worse
+* `gpu_min`: minutes of the GPU jobs of the round; `gain,lo,hi`: points above the best rival in the deciding comparison with its 95% interval, empty when there is none
+
+A round that still waits for a test has no row yet. A lens with no FREE and no defensible NARROW verdict after about 15 checked ideas is replaced by a new lens; say which in the status block.
 
 The GPU is the only serial resource: clocked runs need the server to themselves, one job at a time. Everything else runs beside it. While a job runs, do not idle and do not poll: start a background waiter (see Running things), then plan the next batch, compute its offline bounds, run its prior-art checks and write the next smoke test, so that a cleared candidate is ready when the GPU is free.
 
@@ -65,11 +73,13 @@ The session runs unattended under `/goal` (the text is in `goal.md`). After ever
 
 Nothing else ends the work: not the end of a round, not a running job, not a pending subagent. After every 20 rounds:
 
-* append a `# Status po N rundach` block to `changelog.md`: rounds done, how many occupied, how many failed, the tally per lens, and three signals: the number of FREE verdicts, the smoke tests whose interval lies clearly above zero, the best lead with its interval;
+* append a `# Status po N rundach` block to `changelog.md`: rounds done, how many occupied, how many failed, the funnel per lens from `rounds.csv` (picked, TAKEN, NARROW, FREE, tested, passed, GPU minutes), and three signals: the number of FREE verdicts, the smoke tests whose interval lies clearly above zero, the best lead with its interval;
 * commit and push the state (see Repository rules), so that the work survives a failure of the machine;
 * send the status lines with the `PushNotification` tool if it is available, and go on without waiting for an answer.
 
 The status heading is also the point from which Step 0 reads the log.
+
+Every 100 rounds, and at the round limit, start the `retro` subagent: it reviews the process from `rounds.csv`. Save its report unchanged as `ideas/review-<N>.md` (N is the last round) and name it in the status block. Apply only its part A, which touches `.claude/agents/ideator.md` (lenses, number of ideas, the block of patterns). Its part B waits for the owner; say in the status notification that proposals are waiting. Do not edit `CLAUDE.md`, `.claude/agents/prior-art.md` or `.claude/agents/retro.md` yourself: they are the rules the loop is judged by.
 
 At the round limit the last message gives the three signals and a recommendation. If all three are empty (no FREE verdict, no smoke test clearly above zero, the best lead still at about 1 point), recommend a change of direction instead of more rounds: another composition in the same space will not help, a constraint has to change (the workload, the model, the rule about the engine). Name the two or three changes the data point to.
 
@@ -125,7 +135,7 @@ Servers (llama.cpp `llama-server` build b12444 in Docker; `Makefile` and `docker
 * Every benchmark writes `output/<method>/*.jsonl` (one row per request, with as much per-request data as possible) and a summary `*.json`. The `.jsonl` files are git-ignored and exist only on this machine.
 * No training and no fine-tuning. The engine is stock llama.cpp in Docker. A change to the engine or a newer engine build is the user's decision; ask before relying on one.
 * The repository holds the blueprint only: methods, benchmarks, `output/`, `articles/`, `ideas/`, `paper/` and the memory files. One-off analysis may use Python with the standard library (`python3 -I`), but such scripts are not kept in the repository (they stay in `scratch/`); record the result in `changelog.md`.
-* Commit and push only when the user asks. Standing exception (owner's decision, 2026-12-28): with every status block (every 20 rounds) and when the loop ends, commit the state and push the current branch. Stage only `changelog.md`, `failedcompositions.md`, `occupiedideas.md`, `ideas/`, summary `.json` files under `output/`, and code under `pkg/` and `cmd/` that a round added. Message: `Research loop: rounds A-B (x occupied, y failed)`. Never force-push, never push another branch, never rewrite history. If the push is refused, say so in the status and go on.
+* Commit and push only when the user asks. Standing exception (owner's decision, 2026-12-28): with every status block (every 20 rounds) and when the loop ends, commit the state and push the current branch. Stage only `changelog.md`, `failedcompositions.md`, `occupiedideas.md`, `rounds.csv`, `ideas/`, `.claude/agents/ideator.md`, summary `.json` files under `output/`, and code under `pkg/` and `cmd/` that a round added. Message: `Research loop: rounds A-B (x occupied, y failed)`. Never force-push, never push another branch, never rewrite history. If the push is refused, say so in the status and go on.
 
 ## Rules of evidence
 
@@ -133,7 +143,7 @@ Five rounds of search and 26 rounds of this loop tried about 200 ideas and found
 
 * Literature before GPU. Ideas derived from first principles kept turning out to be published weeks earlier, or merged into the engine days earlier. The rules of the check are in `.claude/agents/prior-art.md`.
 * Headroom before rounds. On QuALITY terse answers score 0.766 and separate thinking 0.806: a gap of 4 points, so no method between them could reach the 3-point guide, and six tests (rounds 12-20) were spent there. The floor of about 8 points is a judgement, not a measurement.
-* A NARROW verdict is a warning, not a licence. Of 22 prior-art checks in rounds 1-26, 9 came back taken, 13 narrow and none clearly free; none of the 12 narrow ideas that were then tested held up.
+* A NARROW verdict is a warning, not a licence. Of 23 prior-art verdicts in rounds 1-26, 9 were taken, 14 narrow and none free; none of the 14 narrow ideas held up when it was tested (`rounds.csv`).
 * With 300 questions, differences under about 3 accuracy points are noise. The same greedy configuration run twice changes 1-2% of answers on GSM8K and 5-10% on MATH-500 and MMLU-Pro.
 * Choose every threshold and configuration on one half of the questions and score it on the other half. Keep fresh questions for the final confirmation. Give paired bootstrap 95% intervals.
 * A smoke-test gain whose interval only just clears zero shrinks on fresh questions: round 8 passed at +4.1 [+0.2, +7.5] and scored +0.1 [-4.3, +3.8] in the full run.

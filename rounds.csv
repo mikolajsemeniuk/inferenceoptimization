@@ -1,0 +1,27 @@
+round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
+1,2026-12-26,main,Second look at the thinking cap,NARROW,offline,failed,headroom,0,,,
+2,2026-12-26,main,Cut the context first then speculate,TAKEN,prior-art,occupied,published,0,,,
+3,2026-12-26,main,Quote then answer,NARROW,smoke,failed,noise,14,2.2,-1.4,5.8
+4,2026-12-26,main,Quotes as pointers then think on a narrow context,TAKEN,prior-art,occupied,published,0,,,
+5,2026-12-26,main,Confirm and stop on documents,none,offline,failed,small,0,1.1,0.2,1.9
+6,2026-12-26,main,No-thinking mode taught by digests of own traces,NARROW,smoke,failed,control,21,1.1,-1.7,4.2
+7,2026-12-26,main,Width instead of depth on shared prompt cells,TAKEN,prior-art,occupied,published,0,,,
+8,2026-12-26,main,Reading in instalments,NARROW,full,failed,noise,58,0.1,-4.3,3.8
+9,2026-12-26,main,Stop at the retrieval fixed point,none,offline,failed,headroom,0,,,
+10,2026-12-26,main,Second hop inside retrieval without a language model,none,offline,failed,control,0,0.7,,
+11,2026-12-26,main,Lazy reading of a document across questions,TAKEN,prior-art,occupied,published,0,,,
+12,2026-12-26,main,Probe on the document commit for the rest,NARROW,offline,failed,noise,0,-0.3,-1.9,1.3
+13,2026-12-26,main,Notes that grow from questions,TAKEN,prior-art,occupied,published,0,,,
+14,2026-12-26,main,One joint thinking pass over doubtful questions,NARROW,smoke,failed,noise,150,0.5,-1.6,1.9
+15,2026-12-26,main,Think on a small context answer on the full document,TAKEN,prior-art,occupied,published,0,,,
+16,2026-12-26,main,Review of the whole answer sheet in one thinking pass,NARROW,smoke,failed,worse,49,-4.5,-7.4,-2.0
+17,2026-12-26,main,Hop edges mined from answered traffic,TAKEN,prior-art,occupied,published,0,,,
+18,2026-12-27,main,Thinking on sibling steps with the document hidden,NARROW,smoke,failed,worse,200,,,
+19,2026-12-27,main,Grouping questions by evidence position,NARROW,smoke,failed,control,203,0.4,-1.9,2.6
+20,2026-12-27,main,Batch thinking as the cheap checker,NARROW,offline,failed,noise,0,0.7,-0.2,1.7
+21,2026-12-27,main,Small model reads widely and steers the reading of the large one,NARROW,smoke,failed,cost,40,0.5,-3.3,3.3
+22,2026-12-27,main,Log-structured prompt,TAKEN,prior-art,occupied,published,0,,,
+23,2026-12-27,main,Refreshing cached answers after a document edit,NARROW,smoke,failed,control,104,5.3,-3.8,16.4
+24,2026-12-27,main,Same questions over many documents,TAKEN,prior-art,occupied,published,0,,,
+25,2026-12-27,main,A new question joins a running thinking pass,NARROW,smoke,failed,control,128,-4.9,-9.4,-0.5
+26,2026-12-28,main,One thinking pass as a warm-up for later questions,NARROW,smoke,failed,control,125,-0.4,-2.9,2.1
