@@ -18,6 +18,13 @@
 * early exit/layer
 
 
+## Research loop
+The search for a new method is run by an agent. Its rules are in `CLAUDE.md`, its stop condition (with the round limit) in `goal.md`.
+* `make agent` starts it inside tmux, so a dropped ssh connection does not stop it; `make agent AGENT_MODEL=fable` picks another model
+* `make agent-attach` opens its terminal; detach with Ctrl-b d
+* state between sessions: `changelog.md` (log, in Polish), `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md`
+* the literature check of every candidate is done by the subagent in `.claude/agents/prior-art.md`
+
 ## Bibliography
 * [GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings](https://aclanthology.org/2023.nlposs-1.24/)
 * [MeanCache: User-Centric Semantic Caching for LLM Web Services](https://arxiv.org/abs/2403.02694)

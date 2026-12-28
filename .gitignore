@@ -8,3 +8,7 @@ output/**/*.jsonl
 output/baseline/plumbing/
 output/*/smoke/
 __pycache__/
+# one-off scripts of the search loop: kept on this machine, not in the repository
+scratch/
+# output of a headless agent run
+agent.log

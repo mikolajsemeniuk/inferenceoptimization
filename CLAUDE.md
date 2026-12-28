@@ -12,30 +12,55 @@ These sizes are a guide, not a gate (owner's decision, 2026-12-26). A candidate 
 
 Measurements, decision rules and negative results already exist (`changelog.md`, `paper/`). They are not the goal. The goal is a method.
 
-## Step 0: read the project (once, before the first round)
+## Step 0: load the state (at the start of a session and after every context compaction)
 
-Read all of these in full before planning anything:
+Read exactly these, about 40 thousand tokens together:
 
-* every file in `articles/` (summaries of the baseline papers)
-* every file in `pkg/` (the implemented methods and the shared harness)
-* every file in `ideas/`
-* every file in `paper/` (findings, aggregated tables, ledger of tried ideas)
-* `changelog.md` (research log in Polish, newest entries at the bottom; later entries correct earlier ones)
+* `failedcompositions.md` and `occupiedideas.md` in full
+* `ideas/leads-and-facts.md` in full (measured facts with their strength, leads never tested)
+* the end of `changelog.md` only: `grep -n '^# Status' changelog.md | tail -1` gives the line of the last status heading; read from there to the end
+
+Then look at what is running or waiting: `tmux ls`, `docker ps`, `nvidia-smi`, `ls -t logs | head`. A job may have finished while no session was alive; its round is waiting for analysis and comes first.
+
+Read nothing else in advance. Reading the whole project costs about 340 thousand tokens, forces a context compaction before the first round, and the memory files then have to be read a second time (measured on 2026-12-26). Everything else is reference; open the part a task needs with `grep` or a line range:
+
+| where | what it holds | open it when |
+|---|---|---|
+| `pkg/llm`, `pkg/bench`, `pkg/dataset`, `pkg/metrics` | the harness: server client, runner, tasks, scoring | before writing a benchmark |
+| other `pkg/<method>/`, `cmd/` | the implemented baseline methods and the research tools | a candidate builds on one of them or must beat it |
+| `articles/` | summaries of the 50 baseline papers behind `pkg/` | writing related work; it is not a prior-art check |
+| `paper/` | findings and aggregated tables as of 2026-12-26; its ledger repeats the two memory files | a number is missing from `ideas/leads-and-facts.md` |
+| `changelog.md` before the last status | research log in Polish, newest entries at the bottom; later entries correct earlier ones | the history of one idea: `grep -n` its name |
+| `scratch/` | one-off scripts of earlier rounds (this machine only) | a helper can be reused or a run repeated |
 
 ## The loop
 
-One round is one candidate composition. Number the rounds and write one entry per round in `changelog.md`, so the count survives a restart of the session.
+One round is one candidate composition. Number the rounds and write one entry per round in `changelog.md` (in Polish, heading `## Runda N: <name>`), so the count survives a restart of the session. Before you start a job or end a turn, the entry must say what is running (tmux session, script, log, output file) and what its result decides, so that a new session can pick the round up.
 
-1. **Plan.** Read `failedcompositions.md` and `occupiedideas.md`. Propose a composition that is in neither file and that the measured data suggest can work. Say which measured fact makes it plausible and on which axis it should win.
-2. **Prior-art check.** Start a subagent that tries to show the idea is already published or already built into an engine. If it is taken, add it to `occupiedideas.md` and go back to step 1.
-3. **Smoke test.** If the idea is free, release RAM and GPU, then plan and run smoke tests. Their job is to save GPU hours: the smallest experiment that can kill the idea. Write the success and kill criteria before looking at the numbers.
-4. **Smoke test fails.** Add the idea to `failedcompositions.md` with the reason, go back to step 1.
-5. **Smoke test passes.** Release RAM and GPU again and run the full experiment on real data (this may take hours). If the data confirm the claim, stop the loop and report to the user that a new method is found.
-6. **Full run fails.** Add the idea to `failedcompositions.md`, go back to step 1.
+1. **Plan a batch.** Propose 3-5 candidates that are in neither memory file. For each: the mechanism in a few lines, the measured fact that makes it plausible, the axis it should win on, and the known rival most likely to tie it (a fixed configuration or a published technique; it becomes a control arm). Take the candidates of one batch from different neighbourhoods (workload, lever). When a batch comes back mostly taken, change the neighbourhood instead of varying the same idea.
+2. **Offline bound.** If rows already in `output/` can bound the gain of a candidate, compute the bound first: it needs no GPU and no literature. Drop the candidate when the bound is inside the noise.
+3. **Prior-art check.** Start one `prior-art` subagent per remaining candidate, all in one message, so they run in parallel and in the background. Do not search the literature in the main session. The verdict is one of:
+   * TAKEN: add the idea to `occupiedideas.md`.
+   * NARROW (the parts are published, a small element is free): add it to `occupiedideas.md` with a `Left:` note. Test it on the GPU only if the free element would be defensible in review when it works, and an offline bound on existing rows, where one can be computed, leaves that element room above the noise; say why in the changelog entry. A test that needs no GPU may always run.
+   * FREE: go on.
+4. **Smoke test.** Release RAM and GPU, then plan and run smoke tests. Their job is to save GPU hours: the smallest experiment that can kill the idea. Write the success and kill criteria in the changelog before looking at the numbers. The arms include the complete line of fixed configurations and the rival from step 1.
+5. **Smoke test fails.** Add the idea to `failedcompositions.md` with the reason.
+6. **Smoke test passes.** Release RAM and GPU again and run the full experiment on real data (this may take hours). If the data confirm the claim, the loop is over: report `METHOD CONFIRMED`.
+7. **Full run fails.** Add the idea to `failedcompositions.md`.
 
-Repeat until a method is found.
+The GPU is the only serial resource: clocked runs need the server to themselves, one job at a time. Everything else runs beside it. While a job runs, do not idle and do not poll: start a background waiter (see Running things), then plan the next batch, compute its offline bounds, run its prior-art checks and write the next smoke test, so that a cleared candidate is ready when the GPU is free.
 
-After every 20 rounds, stop and give the user a very short status (rounds done, how many occupied, how many failed, the best lead), ask whether to continue with the next iteration, and wait for the answer.
+A fact that later rounds must respect (a new baseline arm, a corrected number, a server flag) goes into `ideas/leads-and-facts.md` in the same turn: Step 0 reads that file, not the log.
+
+## When to stop
+
+The session runs unattended under `/goal` (the text is in `goal.md`). After every turn an evaluator that sees only the conversation decides whether the work goes on, so write these phrases literally, and only when they are true:
+
+* `METHOD CONFIRMED` - a full run on fresh questions confirms the claim; give the 95% interval.
+* `STOP: round N` - the round limit named in the goal is reached and the entry of round N is written.
+* `BLOCKED: <reason>` - only the owner can decide: an engine change, a process that is not ours holding the GPU or the memory, a password.
+
+Nothing else ends the work: not the end of a round, not a running job, not a pending subagent. After every 20 rounds append a `# Status po N rundach` block to `changelog.md` (rounds done, how many occupied, how many failed, the best lead), send the same lines with the `PushNotification` tool if it is available, and go on without waiting for an answer. The status heading is also the point from which Step 0 reads the log.
 
 ## The two memory files
 
@@ -61,9 +86,13 @@ A failed entry must let a model with no memory of the work understand it: the me
 
 The user works over ssh and sessions drop.
 
+* The agent itself runs inside tmux: `make agent` starts it under the goal from `goal.md`, `make agent-attach` opens it (detach with Ctrl-b d). A session started straight from an ssh shell dies with the connection, and its background waiters die with it. The tmux session `agent` is you: never kill it or the tmux server.
 * Run every command that matters through tmux, so a dropped connection does not kill it: `tmux new-session -d -s <name> "nohup ./logs/<script>.sh > logs/<script>.log 2>&1"`.
+* Right after starting a tmux job, start a waiter with the Bash tool in the background, for example `until ! pgrep -f 'bash ./logs/x.sh' >/dev/null; do sleep 30; done; tail -5 logs/x.log`. Its end wakes the session; without a waiter nobody notices that the job has finished.
 * Check whether a job has finished with `pgrep`. Match the worker process, not the script name: the tmux server keeps the script name in its own command line for as long as any session lives, so `pgrep -f logs/x.sh` can stay true forever. Use for example `pgrep -f 'bash ./logs/x.sh'` or the name of the binary.
+* To stop a job, kill the worker process, not the tmux session: `nohup` ignores the session being closed, and a job left behind shares the server with the next one and spoils its clock (round 25).
 * Background waiters started from the assistant session die when the session restarts. The tmux jobs survive; re-check them with `pgrep` and the log.
+* One-off scripts live in `scratch/` (git-ignored, survives a reboot), never under `/tmp`.
 
 Releasing resources before a test:
 
@@ -74,6 +103,7 @@ Releasing resources before a test:
 Servers (llama.cpp `llama-server` build b12444 in Docker; `Makefile` and `docker-compose.yaml`):
 
 * `make up SERVICES="llm embed" MODEL=Qwen3-8B-Q8_0.gguf NP=12 CTX=288000 EXTRA="--kv-unified"` starts the chat model on port 8101 and the bge-m3 embedding model on 8103; `llm2` on 8102 is a second chat model. `make up` recreates the containers it names.
+* For several requests in turn to one cached document add `--no-cache-idle-slots`: by default the server clears a slot that waits while another slot starts a task, and about half of the questions then read the document again (round 14).
 * Models in `models/`: Qwen3-8B at Q8_0, Q6_K, Q4_K_M, Q3_K_M, Q2_K; Qwen3-1.7B and 0.6B at Q8_0; bge-m3.
 * Build the tools with `go build -o bin/ ./cmd/...`. Benchmarks are `cmd/bench/<method>`, research tools are `cmd/research/<tool>`.
 
@@ -83,18 +113,21 @@ Servers (llama.cpp `llama-server` build b12444 in Docker; `Makefile` and `docker
 * Code is minimal and functional in style (input to output); structs only for shared connections.
 * Every benchmark writes `output/<method>/*.jsonl` (one row per request, with as much per-request data as possible) and a summary `*.json`. The `.jsonl` files are git-ignored and exist only on this machine.
 * No training and no fine-tuning. The engine is stock llama.cpp in Docker. A change to the engine or a newer engine build is the user's decision; ask before relying on one.
-* The repository holds the blueprint only: methods, benchmarks, `output/`, `articles/`, `ideas/`, `paper/` and the memory files. One-off analysis may use Python with the standard library (`python3 -I`), but such scripts are not kept in the repository; record the result in `changelog.md`.
+* The repository holds the blueprint only: methods, benchmarks, `output/`, `articles/`, `ideas/`, `paper/` and the memory files. One-off analysis may use Python with the standard library (`python3 -I`), but such scripts are not kept in the repository (they stay in `scratch/`); record the result in `changelog.md`.
 * Commit and push only when the user asks.
 
 ## Rules of evidence
 
-Five rounds of search tried about 170 ideas and found no method. These rules come from how they died.
+Five rounds of search and 26 rounds of this loop tried about 200 ideas and found no method. These rules come from how they died.
 
-* Literature before GPU. Ideas derived from first principles kept turning out to be published weeks earlier, or merged into the engine days earlier. The prior-art subagent uses generic technical queries only (never the user's, the machine's or the project's name), verifies that every arXiv id it cites exists, and marks each source as read, abstract only or snippet.
+* Literature before GPU. Ideas derived from first principles kept turning out to be published weeks earlier, or merged into the engine days earlier. The rules of the check are in `.claude/agents/prior-art.md`.
+* A NARROW verdict is a warning, not a licence. Of 22 prior-art checks in rounds 1-26, 9 came back taken, 13 narrow and none clearly free; none of the 12 narrow ideas that were then tested held up.
 * With 300 questions, differences under about 3 accuracy points are noise. The same greedy configuration run twice changes 1-2% of answers on GSM8K and 5-10% on MATH-500 and MMLU-Pro.
 * Choose every threshold and configuration on one half of the questions and score it on the other half. Keep fresh questions for the final confirmation. Give paired bootstrap 95% intervals.
+* A smoke-test gain whose interval only just clears zero shrinks on fresh questions: round 8 passed at +4.1 [+0.2, +7.5] and scored +0.1 [-4.3, +3.8] in the full run.
 * An oracle over several noisy runs overstates the headroom: the best of two equal arms already gains about 6 points.
-* Compare a policy with the complete frontier of fixed configurations (weight precision, thinking cap, context budget), at equal server cost and at several load levels. Per-question routers, ladders and cascades beat a two-point frontier and lose to the complete one.
+* Compare a policy with the complete frontier of fixed configurations (weight precision, thinking cap, context budget, terse reasoning without thinking), at equal server cost and at several load levels. Per-question routers, ladders and cascades beat a two-point frontier and lose to the complete one.
+* Every test has a control arm that removes only our element: the same pipeline with the known technique in its place. When the control does as well, the result is the known technique; this ended rounds 6, 16, 19 and 25.
 * Count the full cost of every extra call a method makes, in server seconds at the real number of busy slots. Say whether a number was clocked or modelled.
 * A strong signal that predicts difficulty or thinking length is not a signal that another configuration would fix the question. Every router so far died on this.
 
@@ -105,16 +138,18 @@ Machine: ASUS Ascent GX10 (NVIDIA GB10, arm64, 128 GB unified memory). Reference
 * Step law with `--kv-unified` and f16 KV: `step_ms = 36.1 + 0.37*k + 0.611*k*C`, k generating slots, C mean context in thousands of tokens; measured twice three days apart. The context term is byte traffic at about 240 GB/s. Every generated token re-reads the prompt of every busy slot; a prefix cache removes only the first read.
 * Cold prompt reading of the whole server: about 2700 tokens/s at 1-2 busy slots, 2200 at 4, 1750 at 8, 1500 at 12.
 * KV quantisation on build b12444: with `--kv-unified` the context term is 2.4-2.6x larger (an engine regression fixed upstream on 2026-12-01); without `--kv-unified` it is smaller (0.684 for f16, 0.472 for q8_0, 0.384 for q4_0). Accuracy with q4_0 KV and thinking on long documents is not measured.
-* Long documents (LongBench HotpotQA, 2WikiMQA, MuSiQue; 300 grid and 300 fresh questions): about 3000 retrieved tokens match the full document for the thinking model (fresh questions 0.596 against 0.596) at 2.5x less wall time with 12 workers. Below about 2000 tokens accuracy falls. Thinking adds 14 points over no thinking. On NarrativeQA the 3000-token rule loses about 3 points.
+* Long documents (LongBench HotpotQA, 2WikiMQA, MuSiQue; 300 grid and 300 fresh questions): about 3000 retrieved tokens match the full document for the thinking model (fresh questions 0.596 against 0.596) at 2.5x less wall time with 12 workers. Below about 2000 tokens accuracy falls. Thinking adds 14 points over the direct answer without thinking. On NarrativeQA the 3000-token rule loses about 3 points.
 * A thinking cap of 350, 500 or 700 tokens on the 3000-token context costs about 3 points at any of the three values and cuts latency 1.45-1.78x.
+* Terse reasoning without thinking ("write 2 or 3 very short steps, then the answer") on the 3000-token context matches those caps: fresh questions 0.574 at 54 output tokens against 0.573 for the 350-token cap (312 tokens) and 0.596 for thinking without a cap (781 tokens; difference -2.2 [-5.4, +0.9]); +11.4 points over the direct answer. With terse answers about 90% of the server time is reading the prompt: clocked 0.68 / 0.91 / 1.19 / 1.72 server seconds per question at 1000 / 1500 / 2000 / 3000 retrieved tokens, F1 0.497 / 0.529 / 0.536 / 0.589.
 * Notes written by the model, then thinking on the notes: within 1.4 points of the full document on fresh questions, thinking half as long; slower than the 3000-token budget when the document is cold.
 * Q4_K_M weights: no loss on the full document, about 2-4 points on the 3000-token context; a long prompt cancels most of the speed gain of weight quantisation (+14% on the full document, +23% on 3000 tokens, +39% on a short prompt).
 * Several askers of one document: shared KV cells cut the decode step at 12 slots from 125 ms to 66 ms (51 ms with `LLAMA_KV_ROWS_DISABLE=1`); on stock b12444 only for identical prompts (`n_cmpl`). Sharing and per-question retrieval of 3000 tokens both halve the wall time and tie with each other.
+* Many questions about one cached document (QuALITY, about 6.2k tokens and 18 questions per document, 12 documents at once, clocked): direct answer 0.755 at 0.22 s per question, terse 0.766 at 0.56 s, separate thinking 0.806 at 5.85 s. One thinking pass over groups of up to 10 questions takes 0.25x of the time of separate thinking and loses about 2.5 points on fresh documents. Retrieval per question is slower and no better than the whole cached document. Thinking is worth only 4 points over terse answers here, so gates and grouping can gain 1-2 points at most.
 * GPU power while decoding is constant (35-43 W), so energy follows time.
 
 The full table of measured facts with their strength, and the leads that were proposed but never tested, are in `ideas/leads-and-facts.md`. A lead from that file still has to pass the prior-art check.
 
-Earlier analysis scripts and the full agent reports were removed from the working tree. They are in the git history of branch `research` under `scratch/explore/`.
+Earlier analysis scripts and the full agent reports were removed from the working tree. They are in the git history of branch `research` under `scratch/explore/`. The scripts of rounds 1-26 of this loop are in `scratch/loop2/`, on this machine only.
 
 ## Talking to the user
 

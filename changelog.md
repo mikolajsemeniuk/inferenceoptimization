@@ -1851,3 +1851,25 @@ najwyżej 1 pkt niżej przy czasie do 1,15x, bo zysk to brak czekania; (4) lepsz
 albo co najwyżej 0,8x tokenów, z przedziałem poza zerem. Gdy zawiedzie tylko (4), efekt jest znany i runda odpada.
 Rozliczenie czasu w rundzie 26: wczytanie zimnego dokumentu pomijam we wszystkich ramionach (dokument jest w pamięci prefiksu), a czas
 myślenia nad pytaniem 1 doliczam do pnia.
+
+# Pętla v3 (od 2026-12-28): zmiana sposobu pracy, nie badań
+
+Przegląd sesji 26-28.12 (39 h, rundy 1-26): agent stał 27 h w trzech przerwach, GPU było puste ok. 21 h. Dwa razy proces `claude`
+zginął razem z połączeniem ssh (joby w tmux przeżyły, ale nikt nie odebrał wyniku), raz czekał na zgodę po 20 rundach. Krok 0 czytał
+ok. 340 tys. tokenów i kończył się kompakcją, po której pliki pamięci trzeba było czytać drugi raz. Zmiany (gałąź `research-v3`):
+
+* Krok 0 czyta tylko `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md` i ten plik od ostatniego nagłówka
+  `# Status` (razem ok. 40 tys. tokenów). Reszta projektu jest materiałem do zaglądania przez `grep`.
+* Agent działa w tmux: `make agent` (cel w `goal.md`, limit rund tam), podgląd `make agent-attach`. Koniec joba budzi go przez proces
+  czekający w tle; po restarcie `make agent` zaczyna świeżą sesję, stan jest w plikach.
+* Postój co 20 rund zastąpiony blokiem `# Status po N rundach` tutaj i powiadomieniem, bez czekania na odpowiedź.
+* Literaturę sprawdza subagent `prior-art` (`.claude/agents/prior-art.md`) z werdyktem TAKEN / NARROW / FREE. Kandydaci idą partiami
+  po 3-5, sprawdzani równolegle, także wtedy, gdy GPU liczy poprzedni test.
+* NARROW idzie na GPU tylko wtedy, gdy wolny element obroni się w recenzji i rachunek offline zostawia mu zapas ponad szum. Powód: na 22
+  sprawdzenia w rundach 1-26 było 9 zajętych, 13 „wolne wąsko" i 0 czysto wolnych, a żaden z 12 rozstrzygniętych wąskich nie przeszedł.
+* Skrypty jednorazowe leżą w `scratch/` (poza repozytorium), nie w `/tmp`. Skrypty rund 1-26 skopiowane z katalogu tymczasowego sesji
+  do `scratch/loop2/`; pamięci embeddingów (`emb`, `emb1`, `hop`, `qemb`, ok. 800 MB) zostały w `/tmp` i w razie czego trzeba je policzyć od nowa.
+
+Stan do podjęcia: test dymny rundy 26 skończył się 2026-12-28 10:07 (`logs/r26.log` kończy się słowem `finished`, wiersze w
+`output/explore/loop2/prime.jsonl`). Wynik NIE jest policzony ani zapisany. Skrypt: `scratch/loop2/r26.py`. Kontenery `llm` i `embed`
+działają, na GPU nic nie liczy.

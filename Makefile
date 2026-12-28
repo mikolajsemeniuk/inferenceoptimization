@@ -213,3 +213,21 @@ bench-cachehint: build ## cached neighbour used as an in-context hint and as a s
 	./bin/cachehint -tag plain-1slot -workers 1 -n 40 -tasks gsm8k -modes nohint-nothink,hint-qa-nothink
 	$(MAKE) --no-print-directory up SERVICES="llm embed" MODEL=$(REF) NP=1 CTX=16384 EXTRA="--spec-type ngram-simple --spec-ngram-simple-size-n 4 --spec-ngram-simple-size-m 32"
 	./bin/cachehint -tag ngram-1slot -workers 1 -n 40 -tasks gsm8k -modes nohint-nothink,hint-qa-nothink
+
+# ---------------------------------------------------------------- research agent
+# The search loop of CLAUDE.md runs unattended inside tmux, so a dropped ssh connection stops neither the
+# agent nor its waiters. The stop condition is goal.md (the round limit is set there).
+#   make agent                      start a fresh session; it loads its state from the memory files
+#   make agent AGENT_MODEL=fable    the same with another model in the main session
+#   make agent-attach               open its terminal (detach with Ctrl-b d)
+AGENT_MODEL ?= opus
+AGENT_FLAGS ?= --remote-control --permission-mode auto
+
+.PHONY: agent agent-attach
+agent: ## start the research agent in tmux under the goal from goal.md
+	@if tmux has-session -t agent 2>/dev/null; then echo "tmux session 'agent' exists: make agent-attach (if claude has exited there, type exit first)"; exit 1; fi
+	tmux new-session -d -s agent -c $(CURDIR) 'claude $(AGENT_FLAGS) --model $(AGENT_MODEL) "/goal $$(cat goal.md)"; exec bash'
+	@echo "started; open it with: make agent-attach"
+
+agent-attach: ## open the agent's terminal; detach with Ctrl-b d
+	tmux attach -t agent
