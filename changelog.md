@@ -2351,3 +2351,17 @@ W toku (pomiary, nie rundy; do odczytania w nowej sesji, silnik niezmieniony `la
 * potem tmux `reads2`: powtórka układu serwera (`rep*` w `readsweep.jsonl`) i `fork44.py`; decyduje, czy 1,72 s krótkiej odpowiedzi trzeba obniżyć. Przestawia
   serwer 8101 na NP=48 i na końcu przywraca NP=12.
 * potem tmux `bridge`: `bridge54.py`, ramiona odniesienia dla długich dokumentów.
+
+# Po rundzie 60: decyzje właściciela (2026-12-28 wieczorem)
+
+Wpis sesji pomocniczej właściciela, nie rundy. Następna runda ma numer 61, limit w `goal.md` to 120.
+
+* Część B przeglądu przyjęta: zasada o pełnej linii ramion stałych jest już w `CLAUDE.md` (Rules of evidence).
+* Pomiary `gap` (LiveCodeBench) i `bridge` (`bridge54.py`) ZATRZYMANE na polecenie właściciela: należą do starego kierunku. Wiersze zostały:
+  `output/explore/loop3/lcb.jsonl` ma 95 z 95 zadań bez myślenia i 59 z 95 z myśleniem do 8192, bez oceny (`lcb.judge`); `bridge54.py` nie ruszył.
+  Wznawiać tylko, gdy potrzebuje tego nowa runda.
+* `reads2` BIEGNIE (tmux `reads2`, start 21:42 UTC, `logs/reads2.sh`, log `logs/reads2.log`): powtórka układu serwera NA ZEGAR (etykiety `rep*` w
+  `output/explore/loop3/readsweep.jsonl`), potem `fork44.py` na NP=48, na końcu przywraca NP=12. Decyduje, czy 1,72 s krótkiej odpowiedzi trzeba obniżyć.
+  Do jego końca żadnej budowy silnika i żadnego innego obciążenia serwera.
+* `scout` działa na Sonnecie (próba tańszego modelu tam, gdzie błąd jest tani). `ideas/problems.md` ma 7 problemów z próbnego przebiegu (obszar: silniki).
+* Budowa silnika z łatką sprawdzona na próbnej zmianie: pierwsza 315 s, kolejna 26 s; obraz `latest` nietknięty. Źródła wydania są w `engine/src`.
