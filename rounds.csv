@@ -131,3 +131,6 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 131,2026-12-29,wild,Amnesty: drop a thought still open at 700 tokens and answer tersely,none,smoke,failed,control,16,0.4,-1.1,1.9
 132,2026-12-29,wild,Fading print: passages lose words with their rank,none,smoke,failed,noise,9,0.5,-2.6,3.7
 134,2026-12-29,stack,Steps choose single sentences for the second portion,none,smoke,failed,control,15,1.2,-1.8,4.3
+133,2026-12-29,result,Second portion for every question with the first steps as the query,TAKEN,prior-art,arm,published,11,1.3,-2.1,4.6
+135,2026-12-29,wild,Skim of every article plus BM25 passages without an embedding model,none,smoke,failed,control,10,-2.1,-5.7,1.5
+137,2026-12-29,wild,Hop form with blanks before and after the passages,NARROW,smoke,arm,control,55,0.5,-1.9,2.9

@@ -40,6 +40,16 @@ The recipe is what the method consists of today. A change joins it by step 7 of 
 
 Total gain over the rule: 0 (the recipe is the rule). Elements of ours: none.
 
+Candidate recipe R under acceptance since 2026-12-29 17:28 UTC on 580 new questions (`b/a1`, `b/a2`); no embedding model, no thinking:
+
+| part | published or ours |
+|---|---|
+| 1. from the question alone one line of 2-3 sub-questions, kept in the prompt before and after the text (`form`) | published (2211.03277, 2602.04853, MAGNET 2612.16618); round 137 |
+| 2. card of 900 tokens: the opening of EVERY article; articles named in the question and their title-link neighbours get 3x the length | links published (DetouR 2611.19967); lengths by links with nothing dropped: ours, thin |
+| 3. terse steps over the card; question + sub-questions + steps are the BM25 query for 700 more tokens, appended to the same prefix; terse steps again | published (ITER-RETGEN 2305.15294) |
+
+On the tuning set `a1`: 0.670 at 0.95 s against 0.657 at 3.13 s for the rule with thinking (+1.3 [-3.0, +5.5] at 0.30x) and 0.666 at 1.24 s for the form on 3000 bge-m3 tokens. Chosen there as the best of nine arms.
+
 Measured candidates that are not in the recipe:
 
 * Terse steps instead of thinking ("write 2 or 3 very short steps, then the answer"): fresh 0.574 at 54 output tokens, -2.2 [-5.4, +0.9] against thinking, at 1.72 server seconds per question against about 7.2 (4.2x). Published (Chain of Draft). A fixed arm of the line.
@@ -74,6 +84,22 @@ Server seconds per question = wall time / questions at 12 workers.
 | terse, 3000 / 2000 selected tokens | 0.627 / 0.611 | 1.28 / 0.89 |
 | terse, openings of all articles, 2000 / 1000 tokens | 0.605 / 0.591 | 0.87 / 0.48 |
 | terse, 1000 tokens + 1000 more chosen by the first steps (round 133) | 0.640 | 1.05 |
+
+Second set (262 new questions `a2`, 100 / 100 / 62 per task, same server with `--cache-ram 0`), terse steps without thinking, F1 / server s per question:
+
+| arm | F1 | s |
+|---|---|---|
+| **question and a form of its hops before AND after 3000 bge-m3 tokens (`form-3000`, round 137)** | 0.715 | 1.26 |
+| question before and after 3000 bge-m3 tokens (`qboth-3000`, known) | 0.684 | 1.18 |
+| linked card 900 + steps + 700 fetched (`cards-900-700`, round 139) | 0.680 | 0.82 |
+| openings of all articles, 1600 / 2000 / 3000 tokens (`flat-1600`, `lead-N`) | 0.660 / 0.669 / 0.663 | 0.64 / 0.78 / 1.17 |
+| model names the articles to open (`pick-900-700`) | 0.656 | 0.71 |
+| two portions by bge-m3 / BM25 (`hops`, `bms`) | 0.643 / 0.647 | 0.87 / 0.83 |
+| BM25 passages 3000 / bge-m3 3000 / 2000 | 0.631 / 0.627 / 0.619 | 1.14 / 1.18 / 0.80 |
+
+Arms with bge-m3 pay another 0.42 s for a cold document; `flat`, `lead`, `card`, `bm` do not.
+
+On `a1` with `--cache-ram 0`: `form-3000` 0.666 at 1.24 s, `qboth-3000` 0.647 at 1.18, thinking 0.657 at 3.13, `terse-3000` 0.627 at 1.15, form + openings 1600 tokens 0.641 at 0.77, form + linked card 1600 tokens 0.653 at 0.76. Pooled over `a1` + `a2`: form over terse +6.2 [+3.5, +8.9], form over the question on both sides +2.5 [+0.4, +4.6]. **So the terse arm with a written decomposition now reaches the thinking rule at 0.40x of its time: any idea has to beat THIS arm.**
 
 Here thinking beats terse steps on 3000 tokens by 3.7 [0.8, 6.6], on 2WikiMQA by 6.4. With the head the thinking rule costs only 2.5x of the terse answer (4.2x without).
 
@@ -131,6 +157,12 @@ Patterns in our own rows. `used` says whether a round has started from the row. 
 | The Q4_K_M loss on the short context sits in answers that are not in the read text | Q8_0 is better by +12.5 [+2.4, +23.1] on the 60 of 300 questions where the Q4 answer is not in the text, +1.5 [-1.3, +4.6] elsewhere | grid, one run, ideator `signal` | no |
 | A model-written extract beats every selector without thinking | `llm-0.10` / `llm-0.03` (the model reads the whole document and writes the relevant part): F1 0.496 / 0.494 on 100-1000 tokens against 0.431 for the full document and 0.464 for a quarter chosen by bge-m3 | `output/promptcompress`, 150 questions, direct answer, one run | it is the published notes idea; it needs one full read |
 | **On these question sets the openings of all articles hold the answer as often as any selection, with the question ignored** | answer string in the text at 1000 / 1500 / 2000 / 3000 tokens (269 grid / 261 fresh questions): equal shares of every article's opening 0.80 / 0.86 / 0.89 / 0.94 and 0.77 / 0.84 / 0.88 / 0.93; bge-m3 0.70 / 0.80 / 0.83 / 0.90 and 0.67 / 0.74 / 0.83 / 0.88. The first occurrence of the answer is at character 115 / 111 of its article (median). It is a property of questions written from Wikipedia openings, not of long documents | `scratch/ss/skim.py`, `skim2.py`, offline, 2026-12-29 | round 135; `lead-N` is a control arm of the line on multi-hop from now on |
+| **The gain of thinking over terse steps on 3000 tokens sits in questions that name a family relation** | think-3000 minus terse-3000: +13.7 [5.6, 22.3] with the word, +1.6 [-1.4, 4.7] without (`a1`); +13.0 [6.9, 19.6] / +0.3 [-2.1, 2.9] (grid + fresh); 17-20% of questions, 63-90% of the gap; creator relations of the same form gain nothing; ABSENT at 2000 tokens (-1.2); mostly 2WikiMQA, so it may be a property of the data | `scratch/ss/ideas/miner1/p1.py`, `fin.py`, `kin2.py`; best of about 45 features, chosen on `a1`, scored unchanged on grid + fresh | round 140 |
+| Where terse answers on 2000 and 3000 tokens agree (67-73% of questions) thinking adds nothing | think-3000 minus terse-3000: agree +2.0 [-1.3, 5.4] / +0.1 [-2.0, 2.4], differ +8.3 [2.6, 14.6] / +8.4 [2.5, 14.3] (`a1` / grid + fresh); fresh alone weak; terse on openings against terse on bge passages (`a1` only): agree -0.2, differ +11.3 [4.7, 18.0] on 34% | `scratch/ss/ideas/miner1/p2b.py` | no (two extra answers cost as much as the thinking saved; agreement cascades are published) |
+| A decomposition written from the question alone repairs terse answers where thinking used to be needed | form-3000 minus terse-3000 in questions with a family relation / others: +20.5 [10.6, 31.5] / +6.0 [1.9, 10.1] (`a2`), +9.5 [1.6, 18.8] / +2.7 [-1.2, 6.6] (`a1`); against thinking on `a1` -6.0 [-15.0, +2.5] / +2.2 [-1.7, +6.2] | `scratch/ss/famform.py` | round 137 |
+| A second portion chosen by the steps brings the answer string mainly where the first answer is not in the text read | presence, steps minus question: +17.4 [7.2, 29.0] there, +2.7 elsewhere (`a1`); +16.8 [9.5, 24.8] / +5.9 (grid + fresh, offline); 23-26% of questions; fresh alone +10.7 / +8.6; F1 on `a1` not significant | `scratch/ss/ideas/miner1/p3.py` | no |
+| Openings and bge-m3 passages are read equally well; they differ in which answers they hold | `a1`, 3000 tokens: answer in both texts +1.2 [-2.4, 4.8]; in openings only +46.8 (19 questions), in bge only -21.2 (35); in either 96.3% against 84.7 / 90.0. Openings hold the answer MORE often than bge on grid / fresh (0.937 / 0.931 against 0.896 / 0.877) but LESS often on `a1` (0.864 against 0.918) | `scratch/ss/ideas/miner1/p2.py`; F1 part on one set | no |
+| With the gold string in the read text, a third to a half of the "wrong" answers are scorer or gold mismatches | F1 < 0.5 in 32 / 30% (terse) and 27 / 25% (think) of such questions (`a1` / grid + fresh); by hand right or defensible: terse 41 of 86 and 17 of a random 60, think 39 of 74 and 18 of 45; "not mentioned" only 5-10% | `scratch/ss/ideas/miner1/p4.txt`; one judge, not blind, diagnosis only | no; the ceiling of F1 on these sets is well below 1 |
 
 ### Looked at, nothing found
 

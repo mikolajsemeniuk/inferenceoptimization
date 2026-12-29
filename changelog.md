@@ -3345,3 +3345,112 @@ Cztery sygnały:
 4. Najlepszy trop: runda 133, F1 +1,3 [-2,1; +4,6] wobec krótkich kroków na 3000 tokenach przy 0,82x czasu.
 
 Biegnie: tmux `runner`, `logs/runner.sh`, kolejka `logs/queue.txt`, log `logs/runner.log`; teraz zegar osadzeń (`EMBDONE`), potem flagi (`FLAGDONE`) i rundy 138/139 (`A2CARDDONE`).
+
+## Dopisek do rundy 139 przed biegiem (14:52 UTC, żadnej liczby z `a2` jeszcze nie ma)
+Dochodzą dwie rzeczy:
+* kontrola `flatq-900-700`: te same początki 900 tokenów, a 700 tokenów wybiera BM25 według PYTANIA, w jednym zapytaniu. To jedyna kontrola, która zabiera tylko nasz element (kroki). Wymóg bez zmian, liczony wobec najlepszej z trzech kontroli: `flat-1600`, `skim-1600`, `flatq-900-700`;
+* wersja z myśleniem na końcu (`flatst-900-700`, kontrola `flatqt-900-700`), liczona wobec reguły. Zalicza: `flatst` wobec `think-3000` cały przedział powyżej -3 pkt, co najmniej 15% mniej czasu i co najmniej +2 pkt nad `flatqt`. Przewidywanie: F1 równe regule przy ok. 0,75x czasu, bo prompt maleje z 3300 do 1900 tokenów.
+Dokumenty bardzo długie (`long30/a1`, 150 pytań, ok. 36 tys. tokenów, 30 artykułów), sam napis odpowiedzi w tekście przy 3000 tokenów: równe początki 0,840, z powiązaniami tytułów 0,873, BM25 0,820; przy 1500: 0,707 i 0,793.
+
+## Literatura do rund 133 i 139
+* Runda 133: TAKEN (ITER-RETGEN 2305.15294; dopisywanie zamiast podmiany to konfiguracja). Zamknięta jako stałe ramię (`arm`): `hop-1000-1000` i `hops-1000-700` należą odtąd do linii.
+* Runda 139: NARROW (najbliżej MemoRAG 2409.05591 oraz Inject or Navigate? 2607.05764). Wolne: przegląd bez modelu, który zostaje w prompcie jako dowód, a zapytaniem BM25 o resztę są kroki modelu, a nie wskazane numery. Zastrzeżenie: „raczej przyrostowe" dla jednego zimnego pytania, mocniejsze, gdy wspólny początek wygrywa zegarem także przy kilku pytaniach o dokument.
+* Dodane kontrole, zanim padła liczba z `a2`: `pick-900-700` (ten sam przegląd, model wskazuje tytuły do otwarcia) i `bms-900-700` (pierwsza porcja z BM25 według pytania, reszta jak w 139). Element własny wymaga co najmniej +2 pkt także nad każdą z nich; remis z `pick` znaczy, że wystarcza rzecz opublikowana.
+
+## Górnik na parach z `a1` (14:58 UTC) i nowa runda
+Pięć obserwacji w briefie (sekcja 6). Najważniejsza: zysk myślenia nad krótkimi krokami na 3000 tokenach siedzi w pytaniach z relacją rodzinną (ojciec, żona, babcia...): +13,7 [5,6; 22,3] wobec +1,6 bez niej na `a1` i +13,0 [6,9; 19,6] wobec +0,3 na siatce i świeżych. To 17-20% pytań i 63-90% całej różnicy.
+Poprawka: początki artykułów mają odpowiedź częściej niż bge-m3 na starych zestawach, ale rzadziej na `a1` (0,864 wobec 0,918).
+
+## Runda 140: Myśl tylko o rodzinie
+Soczewka: signal (obserwacja górnika). Mechanizm: wyrażenie regularne na tekście pytania (lista słów pokrewieństwa z `scratch/ss/ideas/miner1/p1.py`, zamrożona) wybiera myślenie na 3000 tokenach, reszta dostaje krótkie kroki na tych samych 3000. Oś: czas przy F1 reguły. Ściana 3: sygnał pokazuje, gdzie myślenie POMAGA (pytania o twórców tej samej trudności nie zyskują nic). Ściana 2: może to być sama nazwa zadania (2Wiki); kontrola: zysk wewnątrz 2Wiki i poza nim osobno oraz słowa o twórcach (reżyser, kompozytor) jako wyzwalacz.
+Przewidywanie: F1 -1,3 wobec reguły przy ok. 0,5x czasu; +1,7 do +2 pkt nad linią stałych ramion.
+Test: odtworzenie na zegarach `a2` (`think-3000`, `terse-3000`, `head0`), których jeszcze nie ma. Zalicza: wobec `think-3000` cały przedział powyżej -3 pkt, czas najwyżej 0,65x i nad linią dolny koniec powyżej 0. Zabija: poniżej +1 nad linią. Przy 262 pytaniach przedział ma ok. +-4 pkt, więc „nierozstrzygnięte" powiększam o `b/a1` i `b/a2` (580 pytań).
+Uczciwie: nawet po zaliczeniu to reguła dopasowana do jednego typu pytań, a nie metoda. Element do obrony wymagałby ogólniejszej cechy (składanie relacji) i drugiego zbioru.
+
+## Wynik pomiaru dwóch flag (15:20 UTC)
+* `--cache-ram 0`: krótkie kroki 1,28 -> 1,154 s (-10%, oczekiwane -9%), myślenie 3,177 -> 3,134 s (-1,4% przy dłuższych myślach, ok. -5% na token). Wchodzi na stałe do flag (`head0`).
+* Serwer osadzeń z `-np 32`: WOLNIEJ (0,75-0,83 s na dokument wobec 0,43), oczekiwanie 0,15 s było błędne. Zostaje `-np 4`.
+Biegnie (15:20 UTC): rundy 138 i 139 na `a2`, `head0`, 11 ramion, koniec `A2CARDDONE` ok. 16:00 UTC; czekacz w tle z limitem do 16:27.
+
+## Wynik rund 138 i 139 na `a2` (15:54 UTC, 262 pytania, `head0`)
+F1 / s na pytanie: `terse-3000` 0,627 / 1,18; `cards-900-700` 0,680 / 0,82; `flats-900-700` 0,653 / 0,83; `flat-1600` 0,660 / 0,64; `pick-900-700` 0,656 / 0,71; `bms-900-700` 0,647 / 0,83; `card-1150` 0,637 / 0,49; `bm-3000` 0,631 / 1,14; `flatq-900-700` 0,623 / 0,64; `skim-1600` 0,622 / 0,65; `flat-1150` 0,619 / 0,49. (Ramiona z bge-m3 płacą jeszcze 0,42 s za zimny dokument, `card`/`flat`/`bm` nie.)
+* Runda 139, `flats` (główna wersja): odpada, -0,8 [-4,7; +3,2] wobec `flat-1600`: równe początki w jednym czytaniu wystarczają.
+* Runda 139, `cards` (z powiązaniami): wobec `terse-3000` +5,3 [+1,0; +9,9] przy 0,69x czasu; nad `flat-1600` +1,98 [-2,2; +6,0], nad `pick` +2,4 [-1,9; +6,8], nad `bms` +3,3 [-1,2; +8,0]; nad całą linią +3,0 [-0,7; +6,5]. Próg to +2, a jest 1,98, i wersja jest lepszą z dwóch: NIEROZSTRZYGNIĘTE.
+* Runda 138: `card-1150` wobec `terse-3000` +0,9 [-3,4; +5,3] przy 0,42x czasu, nad `flat-1150` +1,7 [-1,6; +5,1]: NIEROZSTRZYGNIĘTE.
+* Fakt ważny sam w sobie: 1600 tokenów początków artykułów, bez pytania i bez osadzeń, daje F1 wyboru 3000 tokenów (+3,3 [-1,0; +7,7]) za 0,54x czasu. Nowe stałe ramię i nowy główny rywal.
+
+## Powiększenie rund 138 i 139: zestawy `b/a1` + `b/a2` (580 nowych pytań), kryteria zapisane 15:58 UTC przed biegiem
+Decydują WYŁĄCZNIE te pytania, nie łączę ich z `a2`. Dochodzą dwie kontrole: `card-1600` (ta sama karta z powiązaniami, jedno czytanie, ta sama długość) i `cardq-900-700` (drugą porcję wybiera pytanie zamiast kroków).
+* 139 zalicza: `cards-900-700` wobec `terse-3000` cały przedział powyżej -3 pkt i co najmniej 15% szybciej; nad każdą z kontroli `flat-1600`, `card-1600`, `cardq`, `pick` punkt co najmniej +2; nad pełną linią dolny koniec przedziału powyżej 0. Zabija: poniżej +1 nad `flat-1600` albo `card-1600`.
+* 138 zalicza: `card-1150` wobec `terse-3000` cały przedział powyżej -3 pkt i nad `flat-1150` co najmniej +2; zabija poniżej +1.
+* 140: `think-3000` na tych samych pytaniach (po `A2THINKDONE`).
+Kolejka: `BACCDONE` (ok. 17:25), `A2THINKDONE` (`cardst`, `cardt-1600`), `BTHINKDONE` (ok. 18:30), potem potwierdzenie albo runda 136 i mapy.
+
+## Literatura do karty z powiązaniami (rundy 138, 139): NARROW, element cienki
+Najbliżej DetouR (2611.19967): te same ziarna i powiązania tytułów, ale wybierają artykuły, a reszta wypada. Wolne: powiązania ustalają DŁUGOŚĆ początku, a żaden artykuł nie wypada. Zarzuty recenzenta: pytania z Wikipedii faworyzują pierwsze zdanie (2302.05963), więc podawać każde zadanie osobno i dodać zbiór bez Wikipedii.
+Przed biegiem na `b` dochodzą trzy kontrole (żadnej liczby z `b` jeszcze nie ma): `flats-900-700` (równe początki, to samo doczytanie), `detour-900-700` (powiązania wybierają artykuły, reszta wypada), `rank-900-700` (3x dłużej dla tylu samo artykułów, ale według BM25). Runda 139 zalicza tylko wtedy, gdy `cards-900-700` ma nad KAŻDĄ z nich co najmniej +2 pkt i dolny koniec nad linią powyżej 0; poniżej +1 nad którąkolwiek zabija element własny.
+
+## Wynik rund 135 i 137 na `a2` (16:25 UTC)
+F1 / s: `terse-3000` 0,627 / 1,18; `terse-2000` 0,619 / 0,80; `lead-2000` 0,669 / 0,78; `lead-3000` 0,663 / 1,17; `skim-2000` 0,648 / 0,78; `hops-1000-700` 0,643 / 0,87; `qboth-3000` 0,684 / 1,18; `form-3000` 0,715 / 1,26.
+* Runda 135 (rzut oka) odpada tak, jak przewidziano: -2,1 [-5,7; +1,5] wobec samych początków (`lead-2000`).
+* Runda 137 (formularz skoków) PRZECHODZI: nad `terse-3000` +8,8 [+5,0; +12,7] (próg +3 z przedziałem nad zerem), nad `qboth-3000` +3,2 [-0,2; +6,5] (próg +2 punktowo). Łagodniejsza ocena odpowiedzi daje to samo (+9,2 [+4,6; +13,7] i +3,8 [-0,4; +8,0]), 30 pytań wygranych, 4 przegrane. Przewidywałem +3. Przewaga nad samym powtórzeniem pytania nie jest jeszcze pewna.
+* `qboth-3000` (pytanie przed i po fragmentach, rzecz znana) nad `terse-3000` +5,7 [+1,4; +10,0] za darmo: nowe stałe ramię linii.
+* Karta (139) wobec `lead-2000` tylko +1,2 [-2,7; +5,1] przy 1,05x czasu: element coraz słabszy.
+
+## Nowy plan (16:28 UTC): przepis z formularzem
+Bieg rund 138/139 na `b` zatrzymany po ramieniu `terse-3000` na `b/a1` (`logs/stopb.sh`); pytania `b` zostają na odbiór przepisu, a karta wchodzi do niego tylko jako część do sprawdzenia.
+1. DOBÓR na `a1` (dane strojeniowe od rundy 130; `EXPLDONE`): `form-3000`, `fflat-1600` (formularz + równe początki), `fcard-1600` (formularz + karta z powiązaniami), `fcards-900-700` (formularz + karta + kroki + doczytanie), `sub-3000` (zwykłe podpytania bez pustych miejsc), `fend-3000` (formularz tylko PO fragmentach).
+   Reguła wyboru, zapisana przed liczbami: przepisem zostaje ramię o najwyższym F1; tańsze ramię, które traci do niego mniej niż 1 pkt, ma pierwszeństwo. Jeśli `sub` albo `fend` jest w granicach 1 pkt od `form`, element „puste miejsca" albo „przed fragmentami" nie jest nasz do obrony i mówię to.
+2. Myślenie na `a2` (`A2THINKDONE`): `think-3000` i `qbotht-3000` (pytanie przed i po, z myśleniem), czyli reguła w najlepszej znanej postaci. Rozstrzyga też rundę 140.
+3. ODBIÓR na `b/a1` + `b/a2` (580 nowych pytań): przepis, `terse-3000`, `qboth-3000`, `lead-2000`, przepis bez formularza. Kryterium: nad każdym z nich i nad linią dolny koniec przedziału powyżej 0.
+4. POTWIERDZENIE na `sealed` (750), start najpóźniej ok. 18:40 UTC.
+
+## Literatura do rundy 137: NARROW (16:30 UTC)
+Zajęte: pytanie po obu stronach fragmentów (2307.03172, 2512.14982) i podpytania z pustymi miejscami zostawione w prompcie (2602.04853; MAGNET 2612.16618 na Qwen3-8B). Wolne: formularz napisany przez model stojący PRZED fragmentami i powtórzony PO nich, dla modelu bez treningu i bez myślenia. Najbliżej Guo 2211.03277 (wytrenowany T5, formularz tylko z przodu). Element broni się tylko wtedy, gdy przednia kopia coś daje.
+Zmiana doboru na `a1`, zanim ruszył: `fend-3000` ma teraz pytanie po obu stronach, a formularz tylko po fragmentach; dochodzą `ffront-3000` (formularz tylko przed; układ Guo), `fin-3000` (formularz pisany w samej odpowiedzi, bez osobnego zapytania) i `qboth-3000`. Reguła wyboru bez zmian. Myślenie na `a2` wypada z kolejki, żeby zdążyć z potwierdzeniem: oba ramiona myślenia (`think-3000`, `qbotht-3000`) i tak idą na `sealed`. Runda 140 czeka.
+
+## Dobór wariantów na `a1` (17:22 UTC, 300 pytań strojeniowych, `head0`) i koniec rundy 137
+F1 / s: `terse-3000` 0,627 / 1,15; `qboth-3000` 0,647 / 1,18; `form-3000` 0,666 / 1,24; `fend` 0,661 / 1,24; `ffront` 0,659 / 1,24; `sub` 0,662 / 1,24; `fin` 0,640 / 1,36; `fflat-1600` 0,641 / 0,77; `fcard-1600` 0,653 / 0,76; `fcards-900-700` 0,670 / 0,95; `think-3000` 0,657 / 3,13.
+* Efekt formularza jest mniejszy niż na `a2`: +3,8 [+0,2; +7,4] nad `terse-3000`, +1,9 [-0,8; +4,6] nad `qboth`.
+* Element własny rundy 137 odpada: formularz tylko po fragmentach jest w granicach +0,5 [-1,9; +2,9], zwykłe podpytania +0,4 [-2,6; +3,4]. Zostaje znana rzecz (rozbicie pytania zapisane w prompcie) jako stałe ramię.
+* Według zapisanej reguły przepisem jest `fcards-900-700` (najwyższe F1; `fcard-1600` traci 1,7 pkt). Wybrane na 9 ramionach, więc jego liczba na `a1` jest zawyżona.
+
+## ODBIÓR przepisu na `b/a1` + `b/a2` (580 nowych pytań), kryteria zapisane 17:26 UTC przed biegiem
+Przepis R = `fcards-900-700`: (1) z samego pytania jedna linia podpytań; (2) karta 900 tokenów: początek każdego artykułu, powiązane tytułami dostają 3x więcej; (3) krótkie kroki; (4) 700 tokenów według BM25 na pytaniu + podpytaniach + krokach, dopisane do tego samego prefiksu; (5) krótkie kroki i odpowiedź. Bez modelu osadzeń i bez myślenia. Element własny: długość początku według powiązań, żaden artykuł nie wypada.
+Ramiona: R; `fflats-900-700` (R bez elementu własnego); `fdetour-900-700` (powiązania wybierają artykuły, reszta wypada: rywal opublikowany); `fcard-1600` (R bez doczytania); `fflat-1600`, `form-3000`, `qboth-3000` (linia).
+* A. Przepis jako konfiguracja: R wobec `form-3000` i `qboth-3000` cały przedział powyżej -3 pkt i co najmniej 15% mniej czasu (sam zegar serwera LLM, bez doliczania 0,42 s osadzania rywalowi).
+* B. Element własny: R nad `fflats-900-700` dolny koniec przedziału powyżej 0 i nad `fdetour-900-700` co najmniej +2 pkt. Zabija: poniżej +1 nad którymkolwiek.
+* Potwierdzenie na `sealed` rusza tylko przy A i B razem (warunek kroku 8: co najmniej jeden element własny).
+Biegnie: tmux `runner`, koniec `ACCDONE` ok. 18:35 UTC. Rundy 138 i 139 rozstrzyga ten sam bieg (część B), bo karta wchodzi już tylko jako część R.
+
+## Runda 141: Kwit z pełnej karty (kryteria zapisane 17:28 UTC, żadnego F1 z ramion odbioru na `b` nie oglądałem)
+Soczewka: signal. Mechanizm: R do pierwszej odpowiedzi. Bramka szuka napisu odpowiedzi w karcie (tak/nie zwolnione, „brak informacji" = nie ma kwitu). Jest: odpowiedź idzie do użytkownika. Nie ma: doczytanie 700 tokenów i druga odpowiedź, jak w R. Bez progu i bez dodatkowego wywołania.
+Podstawa (odtworzenie na `a1` / `a2`): kwit ma 80% / 82% pierwszych odpowiedzi; doczytanie daje tam +2,1 / -1,4 pkt, a gdzie indziej +17,8 / +26,6. Czas modelowany 0,67x R, F1 -0,4 [-2,3; +1,5]. Element własny: kwit jest dobrą regułą stopu tylko dlatego, że pierwszy widok nie pomija żadnego artykułu; po fragmentach wybranych podobieństwem ta sama reguła traci 2,3-5,0 pkt w pięciu z sześciu układów. Ściana 3 (runda 8 padła na zbyt wczesnym stopie): tu decyduje nie słowo modelu, tylko obecność napisu.
+Rywale: losowy stop o tym samym odsetku, stop na słowo modelu („brak informacji"), `fcard-1600` (jedno czytanie).
+Zalicza (odtworzenie na 580 pytaniach `b`): wobec R cały przedział powyżej -3 pkt przy co najmniej 20% mniej czasu (model czasu, potem zegar na żywo); nad losowym stopem dolny koniec powyżej 0; wobec `fcard-1600` cały przedział powyżej -3 pkt i co najmniej 10% mniej czasu. Zabija: dolny koniec wobec R poniżej -3 albo remis z losowym stopem.
+
+## Runda 142: Dwa alarmy, dwie naprawy
+Soczewka: signal. Mechanizm: gdy artykuł z pytania nie ma żadnego powiązania tytułem (znane przed generowaniem), od razu `form-3000`; inaczej runda 141; gdy i druga odpowiedź nie ma kwitu, `form-3000`. Podstawa: +2,6 [+0,5; +4,7] nad R przy 0,96x czasu na `a1`+`a2`, ale to najlepsza z ok. 7 tras dobranych na tych samych pytaniach; spodziewam się +1,5.
+Zalicza (odtworzenie na `b`): nad R co najmniej +2 pkt z dolnym końcem powyżej 0 przy czasie najwyżej 1,0x R (z 0,42 s osadzania przy `form-3000`). Zabija: poniżej +1.
+Trzeci pomysł (podpytania dopiero po braku kwitu) w zapasie.
+
+Ideator stack (partia 3) niezależnie doszedł do tego samego kwitu co runda 141 (sprawdzenie, czy odpowiedź stoi w przeczytanym tekście, przed całą drogą częścią stosu). Jego wariant: jedno czytanie równych początków 1600 tokenów, a podpytania, powiązania i doczytanie dopiero po braku kwitu; model czasu 0,74 s. Wchodzi jako wariant do odtworzenia na `b` (`fflat-1600` naprawiany przez R), ale decyduje wersja główna rundy 141. W zapasie: jedna rozmowa bez powtórzeń (-18% w modelu), wspólna karta dla kilku pytań.
+Wada harnessu: zapytanie o podpytania w `formx` nie miało `id_slot` (6 z 300 pytań czytało prompt od nowa). Poprawione o 17:30 UTC; bieg odbioru używa jeszcze starej wersji (koszt poniżej 1%).
+
+# Status po 135 zamkniętych rundach (2026-12-29 17:30 UTC)
+
+Od poprzedniego statusu zamknięte: 133 (zajęta, nowe stałe ramię), 135 (odpadła), 137 (technika znana, nowe stałe ramię; element własny odpadł). Otwarte: 136, 138, 139, 140, 141, 142.
+Od rundy 130: 7 zamkniętych, 0 przyjętych do przepisu. Sprawdzenia literatury od rundy 130: 1 TAKEN (133), 3 NARROW (137, 139 dwa razy), 0 FREE; jedno w toku (141).
+
+Przepis: formalnie dalej sama reguła. Kandydat R (`fcards-900-700`) jest w odbiorze na 580 nowych pytaniach.
+Zmierzone prace: tylko pytania wieloetapowe. Mapy innych prac przesunięte na koniec sesji.
+Obserwacje: 6 nowych dziś w briefie, z tego 3 użyte (rundy 130, 137, 140).
+Dochodzenia i kontynuacje: brak nowych.
+
+Cztery sygnały:
+1. Przyjęte do przepisu: 0.
+2. Testy wyraźnie nad zerem: podpytania w prompcie nad krótkimi krokami +6,2 [+3,5; +8,9] i nad samym powtórzeniem pytania +2,5 [+0,4; +4,6] (562 pytania, technika znana).
+3. Elementy własne: żadnego potwierdzonego; dwa kandydaty w próbie: długość początku według powiązań (139) i kwit z pełnej karty (141).
+4. Najlepszy trop: R na `a1` 0,670 przy 0,95 s wobec 0,657 przy 3,13 s dla reguły (+1,3 [-3,0; +5,5] przy 0,30x czasu), wybrany na tych samych pytaniach.
+
+Biegnie: tmux `runner`, odbiór na `b/a1` + `b/a2`, koniec `ACCDONE` ok. 18:35 UTC, czekacz w tle.
