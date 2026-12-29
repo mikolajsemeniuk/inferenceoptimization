@@ -3525,3 +3525,119 @@ Cztery sygnały:
 2. Testy wyraźnie nad zerem: czas przepisu wobec reguły 5,3x krótszy na zegarze przy F1 w granicach 3 pkt; interakcja kwitu z pełnym widokiem +4,4 [+2,1; +6,8] na `sealed`.
 3. Elementy własne: jeden (kwit jest bezpieczny tylko na widoku, który nie pomija artykułu); zjawisko potwierdzone dwa razy, ale jego wkład do przepisu jest mały.
 4. Najlepszy trop: ten przepis jako konfiguracja oraz zasada „pokaż początek wszystkiego, wtedy wolno skończyć wcześnie".
+
+Dołożone do kolejki o 20:16 UTC, poza planem potwierdzenia (nie zmienia werdyktu): `fcard-900` na `sealed` (najprostszy rywal: podpytania + karta 900 + jedna odpowiedź; dotąd tylko z modelu czasu; oczekuję 0,665 przy 0,54 s; `ONEDONE`) i próba wersji w Go (`bin/receipt`, 60 pytań LongBench; `EXTRADONE` ok. 21:11). Kod metody: `pkg/receipt`, `cmd/bench/receipt`; na 580 pytaniach `b` daje te same karty, doczytane fragmenty i decyzje kwitu co skrypt.
+
+## Potwierdzenie, kryteria 2 i 3 (20:41 UTC, 750 pytań na ramię)
+* Kryterium 2 przeszło: wobec `form-3000` (0,657 przy 1,261 s) +1,7 [-0,7; +4,3] przy 0,48x czasu.
+* Kryterium 3 przeszło: przepis (0,609 s) jest szybszy od każdego stałego ramienia; nad najszybszym, `flat-1600` (0,635 przy 0,637 s), +3,9 [+1,7; +6,3].
+* `fcard-1600` (podpytania + karta z powiązaniami 1600 tokenów, jedno czytanie, same znane części): 0,677 przy 0,751 s; przepis wobec niego -0,3 [-2,4; +1,8] przy 0,81x. Prosty rywal daje to samo F1, a nasz przepis oszczędza 19% czasu.
+Bilans: 1-4 przeszły, 5 nie (losowy stop). Potwierdzenia nie ma.
+
+Wiadomość od drugiej sesji właściciela (20:3x UTC): strategia się zmienia, dokończyć potwierdzenie, nie zaczynać nowych rund ani zadań GPU, nie ruszać `.claude/agents/ideator.md`, zostawić przekazanie. Zgadza się to z planem końcówki; część A przeglądu (`retro`) zostaje więc tylko w pliku.
+
+## Potwierdzenie na `sealed`: pełny wynik (21:10 UTC) i koniec rundy 141
+Ramiona miały po 750 pytań, bez błędów, obraz `stock-b13793`. Przepis `rcards-900-700`: F1 0,674 przy 0,609 s. Różnica = przepis minus ramię.
+
+| ramię | F1 / s | różnica | czas przepisu |
+|---|---|---|---|
+| reguła `think-3000` | 0,663 / 3,198 | +1,1 [-1,6; +3,9] | 0,19x |
+| `form-3000` | 0,657 / 1,261 | +1,7 [-0,7; +4,3] | 0,48x |
+| `qboth-3000` | 0,644 / 1,174 | +3,1 [+0,5; +5,8] | 0,52x |
+| `flat-1600` | 0,635 / 0,637 | +3,9 [+1,7; +6,3] | 0,96x |
+| `fcard-1600` | 0,677 / 0,751 | -0,3 [-2,4; +1,7] | 0,81x |
+| bez kwitu (`fcards`) | 0,677 / 0,931 | -0,2 [-1,9; +1,4] | 0,65x |
+| losowy stop (odtworzenie) | - | +1,1 [-0,1; +2,3] | tyle samo |
+| bez kwitu i doczytania (`fcard-900`, poza planem) | 0,668 / 0,534 | +0,7 [-0,9; +2,3] | 1,14x |
+| bez podpytań (`rqcards`) | 0,657 / 0,496 | +1,7 [-0,2; +3,7] | 1,23x |
+| bez powiązań (`rflats`) | 0,650 / 0,613 | +2,5 [+0,6; +4,3] | 0,99x |
+| bez pełnego widoku (kwit na `fsel`, odtworzenie) | 0,608 | +6,6 [+3,9; +9,3] | podobny |
+
+Kryteria 1-4 przeszły, 5 nie: POTWIERDZENIA NIE MA. Runda 141 zamknięta jako `failed` (`control`), przepis cofnięty do konfiguracji.
+Mocniejszy zarzut niż kryterium 5: między dwoma ramionami z jednym czytaniem (`fcard-900` i `fcard-1600`, same znane części) przy równym czasie przepis dodaje tylko +0,4 [-1,2; +1,9]. W planie kryterium 3 porównywało z `flat-1600`; gdyby linia miała od początku `fcard-900`, to kryterium też by nie przeszło.
+Trop: dłuższe początki dla artykułów powiązanych z pytaniem, `sealed` +2,5 [+0,6; +4,3], `b` +1,1 [-1,1; +3,3], razem +1,9 [+0,4; +3,3] (łączenie po fakcie). Działa, gdy decyduje pierwsze czytanie; same powiązania są opublikowane (DetouR).
+Wersja w Go na żywym serwerze: 60 pytań LongBench, 0 błędów, stop na 47 z 60, F1 0,75 / 0,58 / 0,68 (próba działania, nie pomiar).
+Uwaga do czasu: ramiona na `sealed` biegły w dwóch częściach (300 i 450 pytań); czas to suma obu.
+
+# Status po 140 zamkniętych rundach (2026-12-29 21:10 UTC, KOŃCOWY)
+
+Zamknięte w całej sesji (od 130): 12 rund: 10 odpadło, 2 dały nowe stałe ramiona, 0 w przepisie. Od statusu z 20:15 nowych rund nie było; zmienił się wynik rundy 141 (z przyjętej na odpadłą w potwierdzeniu). Nie biegły: 136 i 140.
+Zajęte łącznie 75, odpadłe łącznie 63. Literatura od 130: 1 TAKEN, 4 NARROW, 0 FREE.
+Lejek soczewek od 130 (zamknięte / przyjęte / stałe ramię; minuty GPU): wild 5/0/1 (90), signal 3/0/0 (219), stack 2/0/0 (100), inversion 1/0/0 (20), result 1/0/1 (11).
+Przepis: brak metody. Najlepsza konfiguracja, same znane części, bez osadzeń i bez myślenia: podpytania + początek każdego artykułu, dłuższy dla powiązanych + krótkie kroki, jedno czytanie: 900 tokenów 0,668 przy 0,534 s, 1600 tokenów 0,677 przy 0,751 s, wobec 0,663 przy 3,198 s dla reguły (+0,4 [-2,6; +3,4] przy 0,17x i +1,4 [-1,4; +4,3] przy 0,23x).
+Zmierzone prace: tylko pytania wieloetapowe z Wikipedii; innych nie zmierzono. Obserwacje: 6 nowych, 3 użyte. Dochodzeń: 0. Kontynuacji: 1 (runda 133, stałe ramię).
+Przegląd procesu: `ideas/review-143.md`. Część A nie wprowadzona (na prośbę drugiej sesji właściciela), część B czeka na właściciela.
+
+Cztery sygnały:
+1. Przyjęte do przepisu: 0 (jedna przyjęta na odbiorze, cofnięta po potwierdzeniu).
+2. Testy wyraźnie nad zerem w tym, co obiecują: czas, 5,3x krócej od reguły na zegarze przy F1 w granicach 3 pkt (750 pytań), ale robią to znane części; interakcja kwitu z pełnym widokiem +4,4 [+2,1; +6,8] (zjawisko, nie zysk przepisu).
+3. Elementy własne: 1 NARROW (kwit jest bezpieczny tylko na widoku, który nie pomija artykułu), wart ok. 1 pkt; metody nie niesie.
+4. Najlepszy trop: długość tekstu według powiązań z pytaniem, +1,9 [+0,4; +3,3] na 1330 pytaniach, do sprawdzenia na nowych.
+
+Rekomendacja: na tych pytaniach odpowiedź stoi na początku artykułu, więc zwykły początek remisuje z wyborem 3000 tokenów i nie zostaje miejsca na metodę. Zacząć od innych dokumentów (umowy, rozmowy, odpowiedź w głębi tekstu) i najpierw sprawdzić, czy wybór według pytania bije tam początki i losowe fragmenty. Do artykułu już teraz: benchmark, sweet spot i konfiguracja 4-6x szybsza od reguły.
+Kontenery zostają włączone: `llm` = `stock-b13793` (`head0`), `embed` = `latest`. Tmux `runner` ma pustą kolejkę.
+
+## Przekazanie następnej sesji
+
+**(a) Zestawy pytań** (`datasets/sweetspot/`, budowa: `cmd/tools/buildsets`)
+
+| plik | pytania | stan |
+|---|---|---|
+| `sealed` | 750 (3 x 250) | ZUŻYTY: potwierdzenie 18:48-21:03 UTC, wyniki widziane; odtąd dane strojeniowe |
+| `a1` | 300 (3 x 100) | strojeniowe (dobór przepisu, rundy 130-134) |
+| `a2` | 262 (100 / 100 / 62) | strojeniowe (rundy 135-139) |
+| `b/a1`, `b/a2` | 300 + 280 (MuSiQue 100 + 80) | zużyte na odbiór rund 138-143, odtąd strojeniowe |
+| `a3`-`a7` | 812 (HotpotQA 328, 2Wiki 484) | nieużyte, żadne ramię nie biegło; bez MuSiQue |
+| `b/a3`-`b/a5` | 400 (HotpotQA 166, 2Wiki 234) | nieużyte; bez MuSiQue |
+| `long30/a1` | 300 (3 x 100, ok. 26 tys. słów) | tylko liczenie offline, czy odpowiedź stoi w tekście (150 pytań); żaden model na nich nie biegł |
+| `long30/a2`, `long30/a3` | 272 (MuSiQue 72) + 140 (bez MuSiQue) | nieużyte |
+| `lbe` (LongBench-E bez LongBench) | 584 (290 / 294) | nieużyte |
+| `grid`, `fresh` (LongBench) | 300 + 300 | strojeniowe |
+
+Zapas źródeł przy obecnym buildsets (szacunek z odsetka przyjętych): HotpotQA dev ok. 3 tys. pytań, 2Wiki dev ok. 7 tys., MuSiQue dev już tylko ok. 50 (brane z `-skip 2100`). Nowy zapieczętowany zbiór z MuSiQue wymaga jej części train (nie ma jej na dysku) albo innego źródła. QuALITY: 75 dokumentów dev i 110 train nieużyte. LoCoMo, CUAD, NarrativeQA, QMSum: w tej sesji nieruszone.
+
+**(b) Ramiona `scratch/ss/live.py <zestaw> <silnik> ramię...`** (N, M w tokenach; `s130.py` obcina zestaw do 300 pytań, tylko `sealed` do 750)
+
+Jedno zapytanie:
+* `think-N`, `terse-N`, `direct-N`: N tokenów z bge-m3 (`full`, `half` = cały albo pół dokumentu), z myśleniem / krótkie kroki / sama odpowiedź
+* `qboth-N`, `qbotht-N`: pytanie przed i po fragmentach, krótkie kroki / myślenie; `qfirst-N`: pytanie przed, myślenie (nie biegło)
+* `bm-N`: fragmenty z tytułami według BM25
+* `lead-N`, `leadt-N`: równe początki wszystkich artykułów, pytanie pominięte; `skim-N`: pół początków, pół BM25
+* `flat-N`, `card-N`: początki równe / 3x dłuższe dla artykułów powiązanych z pytaniem
+* `flatq-N-M`, `cardq-N-M`: początki + M tokenów według pytania
+* `fade-N`, `tele-N`: fragmenty przerzedzane według rangi / bez słów funkcyjnych
+
+Z linią podpytań: `form-N` (bge-m3, podpytania przed i po), `fend`, `ffront`, `sub`, `fin`, `formt` (warianty miejsca i myślenia), `fflat-N`, `fcard-N` (na początkach)
+
+Dwie porcje:
+* `hops-N-M`, `hop-N-M`: N z bge-m3, kroki, M dalszych zdań / fragmentów według kroków; `hopsq`, `hopq`: według pytania; `hopb`: całe fragmenty według BM25 na krokach
+* `bms-N-M`: pierwsza porcja z BM25; `pick-N-M`: model wskazuje artykuły; `flats`, `cards`, `detour`, `rank-N-M`: pierwsza porcja to początki
+* `fsel-N-M`, `rsel-N-M`: podpytania + N z bge-m3 + kroki + M według BM25, bez kwitu / z kwitem. To najbliższe ramię dla przepisu z wyborem według pytania
+* `fcards`, `fflats`, `fdetour`, `frank-N-M`: to samo na początkach; `qcards`: bez podpytań; `rcards`, `rflats`, `rqcards`, `rndcards`: z kwitem / losowym stopem
+
+Inne: `veri`, `verlen`, `verrnd`, `amn-700`, `capt-700` (rundy 130, 131); `plant-N` (runda 136, nie biegło).
+Ramienia z LOSOWYMI fragmentami w `live.py` NIE MA; losowanie jest w `rnd()` w `scratch/ss/hand.py`.
+Analiza: `conf.py` (tabela i różnice), `final.py` (kryteria), `pairs.py`, `r141.py`, `inter.py`, `pool.py`.
+
+**(c) `map2` (LoCoMo, CUAD, `long30/a1`, NarrativeQA, QMSum): NIE BIEGŁO NIC.** Dwa razy przesunięte na koniec kolejki. Gotowe linie: `logs/queue-before137.txt` (LoCoMo 96, CUAD 60, long30 48 pytań; `terse-3000`, `think-3000`, `think-full`). Skrypt nie był uruchomiony, więc zacząć od kilku pytań. Biegła tylko `map1` na STARYM silniku b12444 (96 pytań LongBench, z głowicą): myślenie na 3000 / całości / 2000 / 1000: 0,665 / 0,680 / 0,599 / 0,528 przy 3,1 / 13,1 / 2,9 / 2,3 s. Reguła wobec całego dokumentu na b13793 nie jest więc zmierzona. Nie biegły też: NVFP4 na `a1`, rundy 136 i 140, `think-2000`, `leadt-2000`.
+
+**(d) Reguła (bge-m3) wobec początków i losowych fragmentów**
+
+F1, krótkie kroki bez myślenia, b13793 z głowicą, pytanie tylko po tekście:
+
+| tokeny | bge-m3 minus `lead`, `a1` (300) | `a2` (262) | razem (562) |
+|---|---|---|---|
+| 3000 | -1,7 [-5,5; +2,4] | -3,6 [-7,9; +0,7] | -2,6 [-5,5; +0,3] |
+| 2000 | +0,6 [-3,7; +5,0] | -5,0 [-9,7; -0,5] | -2,0 [-5,1; +1,3] |
+
+Czyli na tych pytaniach wybór według pytania NIE bije początków artykułów. Z myśleniem tej pary nie zmierzono.
+Losowe fragmenty: na zestawach `sweetspot` żaden model na nich nie biegł. Jest tylko stary pomiar (b12444, 150 pytań LongBench, sama odpowiedź bez kroków, `output/promptcompress`): bge-m3 minus losowe +15,6 [+7,9; +23,3] przy ćwiartce dokumentu (0,464 / 0,308) i +18,6 [+10,9; +26,4] przy jednej dziesiątej.
+
+Napis odpowiedzi w tekście (offline, 1826 pytań z `a1`, `a2`, `b/a1`, `b/a2`, `sealed`):
+
+| tokeny | bge-m3 minus `lead` | bge-m3 minus losowe | na `sealed`: bge-m3 / `lead` / losowe |
+|---|---|---|---|
+| 3000 | +0,7 [-1,0; +2,4] | +25,8 [+23,5; +28,2] | 0,895 / 0,902 / 0,653 |
+| 2000 | -1,3 [-3,2; +0,7] | +33,0 [+30,4; +35,6] | 0,845 / 0,873 / 0,537 |
+
+Przestroga: remis z początkami to cecha pytań pisanych z pierwszych zdań Wikipedii (mediana miejsca odpowiedzi: ok. 110. znak artykułu). Żeby wybór miał co wygrać, potrzebne są dokumenty z odpowiedzią w głębi tekstu.

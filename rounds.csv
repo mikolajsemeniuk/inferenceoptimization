@@ -138,4 +138,4 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 139,2026-12-29,stack,Look over then steps then fetch with the linked card,NARROW,accept,failed,control,85,-0.3,-2.9,2.4
 142,2026-12-29,signal,Two alarms: no title link or no second receipt goes to 3000 tokens with the form,none,accept,failed,noise,0,1.0,-1.4,3.5
 143,2026-12-29,wild,Receipt only from an article named by the question or the steps,none,accept,failed,control,0,-0.4,-1.4,0.4
-141,2026-12-29,signal,Receipt on an exhaustive card: stop when the answer stands in a view that omits no article,NARROW,accept,accepted,,30,2.6,0.2,5.0
+141,2026-12-29,signal,Receipt on an exhaustive card: stop when the answer stands in a view that omits no article,NARROW,full,failed,control,185,1.1,-0.1,2.3

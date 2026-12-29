@@ -50,9 +50,29 @@ Recipe P (`rcards-900-700`, round 141), measured on 580 new questions (`b/a1`, `
 | 4. receipt: when the answer string stands in the card (yes/no exempt, "not mentioned" = no receipt) it is served | the check is published (TASR 2606.13814); OURS: it is a safe stop only because the first view omits no article | 0.32x less time and +1.9 [+0.0, +3.9]; over a random stop +1.5 [+0.3, +2.8]; the same check on a view that drops articles -2.5 [-4.3, -0.6], interaction +4.4 [+2.0, +6.8] |
 | 5. without a receipt (18%): 700 tokens by BM25 on question + sub-questions + steps, appended to the same prefix; terse steps again | published (ITER-RETGEN 2305.15294) | first answers there 0.286, second 0.365 |
 
-ACCEPTED on 2026-12-29 18:43 UTC (round 141; live clock on `b/a2` 0.685 at 0.630 s against 0.673 at 0.948 s for R). With the first view chosen by bge-m3 the receipt loses 2.5 points [-4.6, -0.5]; interaction +4.5 [+1.6, +7.4].
+Accepted on 2026-12-29 18:43 UTC and cut back to a configuration at 21:03 UTC (round 141; live clock on `b/a2` 0.685 at 0.630 s against 0.673 at 0.948 s for R). With the first view chosen by bge-m3 the receipt loses 2.5 points [-4.6, -0.5]; interaction +4.5 [+1.6, +7.4].
 
 P: F1 0.686 at a modelled 0.643 s (replayed on the clocked rows of the always-fetch version R, 0.667 at 0.95 s). Against 3000 bge-m3 tokens with the sub-questions (`form-3000`, 0.675 at 1.26 s) +1.1 [-1.6, +3.8] at 0.51x; against one reading of the card of 1600 tokens (0.660 at 0.76 s) +2.6 [+0.2, +5.0]. The confirmation on `sealed` and its criteria: changelog, `## POTWIERDZENIE na sealed`.
+
+**Confirmation on `sealed` (750 questions, clocked, 2026-12-29): NOT CONFIRMED, four of five criteria passed.** Recipe minus arm:
+
+| arm | F1 / s | recipe - arm | time of the recipe |
+|---|---|---|---|
+| recipe P (`rcards-900-700`) | 0.674 / 0.609 | | |
+| the rule, `think-3000` | 0.663 / 3.198 | +1.1 [-1.6, +3.9] | 0.19x |
+| `form-3000` / `qboth-3000` | 0.657 / 1.261, 0.644 / 1.174 | +1.7 [-0.7, +4.3], +3.1 [+0.5, +5.8] | 0.48x, 0.52x |
+| `flat-1600` (fastest fixed arm) | 0.635 / 0.637 | +3.9 [+1.7, +6.3] | 0.96x |
+| `fcard-1600` (known parts, one reading) | 0.677 / 0.751 | -0.3 [-2.4, +1.7] | 0.81x |
+| without the receipt (always fetch) | 0.677 / 0.931 | -0.2 [-1.9, +1.4] | 0.65x |
+| random stop at the same rate (replay) | | +1.1 [-0.1, +2.3], FAILED | same |
+| without receipt and fetch: one reading of the card (`fcard-900`, clocked after the plan) | 0.668 / 0.534 | +0.7 [-0.9, +2.3] | 1.14x |
+| without the sub-questions | 0.657 / 0.496 | +1.7 [-0.2, +3.7] | 1.23x |
+| without the links (equal openings) | 0.650 / 0.613 | +2.5 [+0.6, +4.3] | 0.99x |
+| without the exhaustive view (receipt on bge-m3 passages, replay) | 0.608 | +6.6 [+3.9, +9.3] | about the same |
+
+**The simplest strong arm is one reading: sub-questions + linked card (`fcard-900`, `fcard-1600`), known parts only.** Between these two at equal time P adds +0.4 [-1.2, +1.9]. P is a configuration, not a method: our element is real (interaction +4.4 [+2.1, +6.8]) but worth about one point (pooled with `b` over a random stop +1.3 [+0.4, +2.1]).
+
+New wall, from the same rows: once the first view omits no article, a second reading adds almost nothing (questions with a receipt 0.752 -> 0.742, without 0.257 -> 0.337 on 1330 questions), so every stop rule looks safe and none can gain much. Room for a stop rule exists only where the second reading helps: MuSiQue, or documents whose answers are not in the openings (not measured).
 
 Measured candidates that are not in the recipe:
 
@@ -242,7 +262,7 @@ From the entries themselves (their "Open", "Left:" and "a different verdict need
 | multi-hop acceptance `b/a1`, `b/a2` | 300 (100 per task) + 280 (MuSiQue 80), `datasets/sweetspot/b/` (built with `-skip 1700`); `b/a3`-`a5` hold 400 HotpotQA and 2Wiki questions | `a1`, `a2` decided rounds 138-143, tuning now; `a3`-`a5` unused; question texts shared with no other set |
 | LongBench-E questions that are not in LongBench (`lbe` in `scratch/ss/lib.py`) | 290 HotpotQA + 294 2Wiki, original documents (369 above 6000 tokens) | unused |
 | multi-hop on long documents `long30/a1`, `a2` | 300 + 272, about 26,000 words each | a sample of `a1` is used by the map; `a2` unused |
-| multi-hop SEALED | 750 (250 per task), `datasets/sweetspot/sealed.jsonl` | sealed: no arm runs on it before the confirmation |
+| multi-hop SEALED | 750 (250 per task), `datasets/sweetspot/sealed.jsonl` | used by the confirmation of 2026-12-29 18:48-21:03 UTC; tuning data from now on, a new confirmation needs new questions |
 
 The sweetspot sets are built by `cmd/tools/buildsets` the way LongBench built its own: full Wikipedia articles (snapshot 2023-11-01) of the supporting and distractor titles of the source question, random order, at most 12,000 words; `long30` is topped up with the articles of similar questions. Questions of LongBench and LongBench-E are left out.
 
