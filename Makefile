@@ -251,12 +251,14 @@ bench-cachehint: build ## cached neighbour used as an in-context hint and as a s
 #   make agent-attach               open its terminal (detach with Ctrl-b d)
 AGENT_MODEL ?= opus
 AGENT_FLAGS ?= --remote-control --permission-mode auto
+HOURS       ?= 10
 
 .PHONY: agent agent-attach
-agent: ## start the research agent in tmux under the goal from goal.md
+agent: ## start the research agent in tmux under the goal from goal.md; HOURS=<n> is its time limit
 	@if tmux has-session -t agent 2>/dev/null; then echo "tmux session 'agent' exists: make agent-attach (if claude has exited there, type exit first)"; exit 1; fi
-	tmux new-session -d -s agent -c $(CURDIR) 'claude $(AGENT_FLAGS) --model $(AGENT_MODEL) "/goal $$(cat goal.md)"; exec bash'
-	@echo "started; open it with: make agent-attach"
+	@mkdir -p logs && date -u -d '+$(HOURS) hours' '+%Y-%m-%d %H:%M UTC' > logs/agent-until.txt
+	tmux new-session -d -s agent -c $(CURDIR) 'claude $(AGENT_FLAGS) --model $(AGENT_MODEL) "/goal $$(sed "s/{UNTIL}/$$(cat logs/agent-until.txt)/" goal.md)"; exec bash'
+	@echo "started, time limit $$(cat logs/agent-until.txt); open it with: make agent-attach"
 
 agent-attach: ## open the agent's terminal; detach with Ctrl-b d
 	tmux attach -t agent

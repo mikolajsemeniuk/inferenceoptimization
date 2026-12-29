@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Collects OPEN PROBLEMS of LLM inference in ONE area named by the caller (engines, papers, hardware, or a kind of traffic) and returns them with verified sources. It returns problems, never methods. Start two or three in the background, one area each, in the first batch of a session and then in every second batch; the ideator with the lens `problem` starts from what they find.
+description: Collects OPEN PROBLEMS of LLM inference in ONE area named by the caller (engines, papers, hardware, or a kind of traffic) and returns them with verified sources. It returns problems, never methods. Start two or three in the background, one area each, when ideas/problems.md has fewer than about 10 unused lines; the ideator with the lens `problem` starts from what they find.
 model: sonnet
 ---
 
