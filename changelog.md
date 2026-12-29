@@ -2365,3 +2365,383 @@ Wpis sesji pomocniczej właściciela, nie rundy. Następna runda ma numer 61, li
   Do jego końca żadnej budowy silnika i żadnego innego obciążenia serwera.
 * `scout` działa na Sonnecie (próba tańszego modelu tam, gdzie błąd jest tani). `ideas/problems.md` ma 7 problemów z próbnego przebiegu (obszar: silniki).
 * Budowa silnika z łatką sprawdzona na próbnej zmianie: pierwsza 315 s, kolejna 26 s; obraz `latest` nietknięty. Źródła wydania są w `engine/src`.
+
+# Sesja od rundy 61 (2026-12-28, wieczór)
+
+Partia 1: pięciu ideatorów (anomalia, problem, silnik, odwrócenie, obciążenie) i trzech scoutów (sprzęt, ruch agentów, ograniczenia prac) w tle. `reads2` nadal na GPU.
+
+## Pomiar: gdzie idzie czas kroku w silniku
+
+Łatka `engine/trace.patch` (czasomierze, bez zmiany działania). Oczekiwanie zapisane przed pomiarem, z prawa kroku 36,1 + 0,37k + 0,611kC:
+* 1 slot, krótki kontekst: 36 ms, z tego co najmniej 95% czekanie na GPU (odczyt 8,5 GB wag przy 240 GB/s = 35,5 ms).
+* 12 slotów x 3 tys. tokenów: 62,5 ms; uwaga (odczyt KV) 22 ms, wagi 35 ms, praca CPU i próbkowanie nie więcej niż 0,37 ms na slot = 4,4 ms (7%).
+* 48 slotów x 0,5 tys. tokenów: 68,5 ms według prawa (ekstrapolacja, zmierzone tylko do 12); praca CPU 18 ms (26%). Problem 27050 w `ideas/problems.md` mówi, że GPU stoi 59% czasu przy 32 slotach.
+* Czytanie zimnego promptu: 1500 tok/s przy 12 slotach wobec 2700 przy 1-2; nie wiadomo, gdzie idzie różnica. To najbardziej podejrzana liczba.
+Anomalia = odchylenie ponad szum, które powtórzy się w drugim przebiegu. W TOKU: tmux `trace61`, `logs/trace61.sh`, log `logs/trace61.log`, sterownik `scratch/trace61.py`; czeka na koniec `reads2`, buduje obrazy `stock` i `trace`, mierzy trace/stock/trace/stock i tryb per operacja, wynik `output/explore/loop3/trace61.jsonl` i katalog `trace61/`; na końcu przywraca silnik `latest`, NP=12.
+
+## Pomiar: powtórka układu serwera (`reads2`, zakończona część `rep*`)
+
+Krótka odpowiedź na ~3300 zimnych tokenach, 12 wątków, 144 pytania na komórkę, kolejność ABAB: domyślnie (`--kv-unified`) 1,785 / 1,774 s na pytanie, bez niego i z `-b 2048 -ub 2048` 1,487 / 1,478 s, czyli -17%.
+Powtórzyło się. Skutek: punkt odniesienia dla zimnych dokumentów z krótką odpowiedzią schodzi z ok. 1,78 do 1,48 s; każdy przyszły test używa tego układu w linii ramion stałych.
+Anomalia nr 1 (sekcja 4 w `ideas/leads-and-facts.md`): `-ub 2048` pomaga tylko bez `--kv-unified`, a z nim szkodzi (2,12 s). Przyczyna nieznana; `trace61` może ją pokazać.
+
+## Runda 61: Wycinki uwagi według przebiegów w mieszanej partii (soczewka: anomalia)
+
+Mechanizm: łatka tnie mieszaną partię (ubatch) na granicach slotów, więc każdy token czyta tylko komórki własnej sekwencji; do tego reguła składu partii z modelu kosztu (każde przejście wag niesie krok dekodowania). Wynik bez zmian.
+Podstawa: anomalia nr 1; przyczyna sprawdzona w źródle (`get_n_kv_slices` zwraca 1 dla przebiegów nierównej długości). Czytanie 2528 tok/s przy 1 wątku, 1265 przy 12.
+Przewidywanie ideatora: -25% czasu na pełnym dokumencie z myśleniem przy 12 wątkach (17,2 -> 12,7 s na pytanie), -7% na 3000 tokenach. Rywal: `-ub 2048` bez `--kv-unified`, najnowsze wydanie, vLLM (tam każde zapytanie ma własne KV).
+Literatura: ZAJĘTE. Szkic PR #32337 w llama.cpp (15.11.2026) robi dokładnie to i podaje tę samą przyczynę; FlashInfer i POD-Attention mają to w innych silnikach. Runda zamknięta bez GPU.
+Przyczyna anomalii nr 1 jest przez to potwierdzona z drugiej strony. Test silnika na mieszanym obciążeniu musi mieć rywala bez `--kv-unified` z `-ub 2048`.
+
+## Runda 62: Czytanie w cieniu dekodowania (soczewka: anomalia)
+
+Mechanizm: dwa konteksty na tych samych wagach i dwa strumienie CUDA naraz: jeden tylko czyta prompty (granica: obliczenia), drugi tylko dekoduje (granica: szyna pamięci). Podstawa: 72-85 W przy czytaniu, 35-41 W przy dekodowaniu (`logs/kvprec-power.csv`).
+Przewidywanie: +30% przepustowości ponad rundę 61. Rywal: Semi-PD / Bullet (podział jednego GPU), dwa serwery pod MPS. Test zabijający: dwa serwery naraz, suma znormalizowanych przepustowości poniżej 1,15 = koniec.
+Literatura: ZAJĘTE. Bullet (2504.19516), semi-PD (2504.19867) i MuxWise (2504.14489, był w SGLang) robią to na jednym GPU i podają ten sam argument o dwóch różnych ograniczeniach. Runda zamknięta bez GPU.
+
+## Runda 63: Widoki sprawdzone przez bazę (soczewka: obciążenie)
+
+Mechanizm: wiele pytań o tę samą bazę danych (text-to-SQL). Pierwsze pytania dostają myślenie, ich SQL jest wykonywany, a każde złączenie, które działa i zwraca wiersze, trafia jako widok do buforowanego opisu schematu; kolejne pytania idą bez myślenia i mogą używać widoków.
+Podstawa: brak własnego pomiaru; ruch nigdy tu niemierzony. Przewidywanie: do 2 pkt od myślenia przy 0,2x czasu (BIRD mini-dev). Rywal: SQL z myślenia jako przykłady few-shot.
+Literatura: WĄSKO, runda zamknięta bez GPU jako zajęta. Widoki z historii zapytań: 2606.03145; bank z drogich napraw dla modelu bez myślenia: 2608.07213 (+4,3 do +6,2 pkt, ale -2,0 bez bramki poprawności).
+Wolny element (przyjęcie widoku na podstawie samego wykonania) ma więc dane przeciwko sobie, a te same odpowiedzi jako zwykłe przykłady najpewniej zremisują.
+
+## Pomiar: zapas na BIRD mini-dev (text-to-SQL, ruch niemierzony)
+
+500 pytań, 11 baz SQLite, schemat 0,5-5 tys. tokenów w pamięci podręcznej prefiksu, wynik liczony przez wykonanie SQL. Ramiona: sam SQL, krótko (2-3 kroki), krok po kroku, myślenie do 16384. Skrypt `scratch/bird.py`.
+Oczekiwanie zapisane przed pomiarem: sam SQL ok. 45%, krótko ok. 47%, krok po kroku ok. 50%, myślenie ok. 57% (literatura: 9B z serii Qwen ok. 60% na BIRD); czyli zapas ok. 10 pkt przy ok. 20-krotnie większej liczbie tokenów. Nowa wersja zbioru ma 460 z 500 pytań „challenging”, więc wszystko może być niżej.
+Decyduje: poniżej 8 pkt nie zaczynam tu rund.
+
+## Runda 64: Myślenie bramkowane zaskoczeniem (soczewka: obciążenie)
+
+Mechanizm: silnik podaje logarytm prawdopodobieństwa tokenów wyniku narzędzia w chwili ich czytania; krok agenta myśli tylko wtedy, gdy wynik zaskoczył model bardziej niż zwykle w tej sesji.
+Podstawa: brak własnego pomiaru; bramki na pewność odpowiedzi padły, tu sygnał dotyczy wejścia. Przewidywanie: do 1,5 pkt od myślenia na każdym kroku przy 0,45x czasu (BFCL multi-turn). Rywal: myślenie tylko w pierwszym kroku tury.
+Literatura: WĄSKO, zamknięta bez GPU jako zajęta. Wybór wysiłku na krok robi Ares (2603.07915), zaskoczenie wynikiem narzędzia mierzy 2608.22676 na Qwen3-8B i ostrzega, że nie widzi podmienionego statusu. Reguła „myśl po błędzie narzędzia” najpewniej zremisuje.
+
+Bazy pobrane (`datasets/birdsql/dev/db`), 500 z 500 zapytań wzorcowych się wykonuje. W TOKU: tmux `bird`, `logs/bird.sh`, log `logs/bird.log`, wynik `output/explore/loop3/bird.jsonl` i `bird-eval.json`; czeka na koniec `trace61`.
+
+## Pomiar: `fork44` (część `reads2`, zakończona)
+
+Cztery próbkowane krótkie odpowiedzi na jednym odczycie, wybór medoidu: F1 0,623 wobec 0,623 dla jednej odpowiedzi (-0,0 [-1,8; +1,7]) przy 2,04 wobec 1,74 s na pytanie. 3600 tokenów zamiast 3000: -1,9 [-5,3; +1,4] przy 2,09 s. Nic nie daje; runda 44 zostaje zamknięta.
+
+## Runda 65: Szkice pełnej szerokości pod obciążeniem (soczewka: problem)
+
+Start: linia „Small draft model slows Qwen3 down” z `ideas/problems.md`.
+Mechanizm: każdy slot w każdym kroku oddaje dokładnie tyle samo tokenów szkicu (bez bramki pewności, w razie braku trafienia wypełniacz), więc silnik czyta KV każdego slotu raz na krok. Szkice nie ruszają bajtów: n-gramy z puli własnych wcześniejszych śladów modelu i z tekstu żądania. Szerokość d wynika z prawa kroku. Wynik identyczny jak bez szkiców.
+Podstawa: krok 125 -> 176 ms, gdy szkice mają różną długość (12 slotów x 11,5 tys.); pula śladów daje 1,87 tokenu na krok przy 4 i 2,0 przy 8 tokenach szkicu.
+Przewidywanie: 12 slotów, C = 2,5 tys.: krok 59 ms -> 73 ms przy d = 4 (0,3 ms na token szkicu), 1,87 tokenu na krok, czyli 39 ms na token, 1,5x szybciej niż bez szkiców. Rywal: zwykłe `ngram-*` bez wyrównania; najnowsze wydanie; stała szerokość.
+Test zabijający: czas kroku przy przebiegach po 1 + d tokenów dla 12 slotów (jądro dla małych partii obejmuje tylko 2-24 tokeny). Stan: sprawdzenie literatury w toku.
+Z tej samej partii nie wybrane: czytanie na dwóch torach (runda 62), czyste partie promptu (runda 61).
+Test zabijający rundy 65 W TOKU: `engine/width.patch` (= trace + stała szerokość szkicu z pliku), tmux `width65`, `logs/width65.sh`, `scratch/width65.py`, wynik `output/explore/loop3/width65.jsonl` i `width65-trace.jsonl`.
+Kryteria zapisane przed liczbami (12 slotów x 3 tys. tokenów, przebiegi równej długości): dalej, gdy krok przy d = 4 wydłuża się najwyżej 1,30x wobec d = 0 (przewidywane 1,22x); koniec, gdy ponad 1,5x, bo wtedy 1,87 tokenu na krok daje poniżej 1,25x. Pomiędzy: liczę najlepsze d z pomiaru.
+BIRD czeka teraz także na `width65`.
+Runda 65, literatura: ZAJĘTE. SSSD (2411.05894) ma pulę n-gramów z wcześniejszych odpowiedzi i regułę długości z modelu sprzętu; vLLM i SGLang wyrównują szerokość szkicu; NVIDIA (09.2026) podaje regułę dla długiego kontekstu. Zostaje obejście wady llama.cpp.
+Test `width65` biegnie dalej jako POMIAR (czas kroku przy 24-200 tokenach na przejście, dotąd niemierzony): jeśli d = 4 kosztuje mało, spekulacja z pulą wchodzi do linii ramion stałych dla myślenia pod obciążeniem.
+
+## Runda 66: Spekulacja ścisła tylko w odpowiedzi (soczewka: odwrócenie)
+
+Mechanizm: szkice n-gramowe; w ukrytym bloku myślenia token szkicu przechodzi, gdy jego logit jest blisko najlepszego (próg tau ok. 0,3), po `</think>` tylko dokładna zgodność. Podstawa: dwa przebiegi tego samego promptu zgadzają się słowo w słowo średnio przez 1,8 tokenu, więc większość odrzuceń to prawie remisy.
+Przewidywanie: 2,8 zamiast 1,9 tokenu na krok, -30% czasu serwera przy 12 slotach, dokładność do 2 pkt. Rywal: ta sama budowa z tau = 1. Ryzyko: 2610.23818 podaje, że łagodna zgoda wydłuża myślenie 1,54x. Test zabijający: `n_probs=10` na 80 przebiegach, powtórka offline, poniżej 2,4 tokenu na krok = koniec.
+Literatura: ZAJĘTE. TensorRT-LLM ma to jako flagę (`use_relaxed_acceptance_for_thinking`), vLLM PR #45229 miał tę samą regułę także dla n-gramów. Na Qwen3-8B łagodna zgoda zbiła dokładność AIME24 z 0,70 do 0,23-0,30 (2610.23818). Zamknięta bez GPU.
+
+## Runda 67: Przeszczep myśli (soczewka: odwrócenie)
+
+Mechanizm: pytania o wspólnym wstępie; pierwsze myśli w pełni, a jego myśl jest jednym przejściem oceniana pod promptem każdego następnego pytania; zostają komórki do pierwszego tokenu poniżej tau, dalej pytanie myśli samo.
+Podstawa: 39% myśli na AR-LSAT (2340 tokenów) poprzedza pierwszą opcję. Przewidywanie: -15% sekund na pytanie przy 88,7% +-2. Rywal: bezwarunkowe wklejenie początku cudzej myśli. Test zabijający: mediana prawdopodobnego początku poniżej 800 tokenów.
+Literatura: WĄSKO (SSBD, SPEC-RL, Retrieval-of-Thought). Ograniczenie offline na 115 myślach (`scratch/graft67.py`): własna treść pytania pojawia się po medianie 157 tokenów [129; 184], do odziedziczenia 5,5% wyjścia. Odpada bez GPU. Bez kontynuacji: przyczyną jest brak wspólnej części, a nie błąd metody.
+
+Partia 1 zamknięta (rundy 61-67): 6 zajętych, 1 odpadła w rachunku, 0 min GPU. Wniosek: trzy soczewki naraz znalazły tę samą wadę silnika, a szkic naprawy już jest u twórców llama.cpp.
+
+### Wynik pomiaru „gdzie idzie czas kroku” (`trace61`, dwa przebiegi na obraz, zgodność do 1%)
+
+* Dekodowanie: 88-97% czasu to czekanie na GPU; próbkowanie 0,12 ms na slot. Wagi 36 ms, KV 22,8 ms przy 12 x 3 tys., 44,6 przy 24 x 3 tys. Prawo kroku działa do 48 slotów (72,8 wobec 71,5 ms). Oczekiwanie „praca CPU 18 ms przy 48 slotach” było błędne: jest ok. 6 ms. Brak anomalii i brak marnotrawstwa w czystym kroku.
+* Czytanie: 512 tokenów jednego slotu 165 ms, z tego 143 ms to mnożenie przez wagi (0,28 ms na token). Anomalia nr 1 wyjaśniona wprost: partia mieszająca 12 slotów po 3 tys. trwa 407 ms, bo uwaga rośnie z 5 do 246 ms.
+* Wniosek dla soczewki `silnik`: poza mieszanymi partiami (runda 61, zajęte) nie ma w kroku zbędnej pracy powyżej 20% udziału. Czas można skrócić tylko mniejszą liczbą tokenów, mniejszą liczbą bajtów lub większą liczbą tokenów na przejście.
+
+# Partia 2 (soczewki: problem, analogia; potem anomalia i silnik)
+
+## Runda 68: Ślepe kroki (soczewka: problem, linia „Low-bit KV saves bytes, not attention time")
+
+Mechanizm: dla każdego tokenu i slotu silnik decyduje, czy krok czyta dokument. Szeroki krok tylko przy kopiowaniu z dokumentu (ostatnie 2-3 tokeny to jego n-gram), na początku zdania lub po niepewnym tokenie; w pozostałych lista komórek pomija dokument. Niczego się nie usuwa.
+Podstawa: składnik kontekstu 0,611*k*C; tylko 30-31% tokenów myślenia leży w 3-gramie skopiowanym z dokumentu. Przewidywanie: ok. 70% ślepych kroków, QuALITY z pamięci podręcznej 93 -> 61 ms na krok, dokładność do 2 pkt od 0,806. Rywal: ten sam udział ślepych kroków losowo lub okresowo.
+Test zabijający (serwer stock, ok. 10 min): 20 myśli x 40 miejsc, jeden token z dokumentem i bez; koniec, gdy najlepszy token zgadza się w mniej niż 60% miejsc albo wyzwalacz przeoczy ponad 20% miejsc, które się zmieniają. 
+Literatura: WĄSKO. Deklaratywna uwaga (2609.02737) chowa dokument krok po kroku, ale na życzenie modelu i nie działa w myśleniu; SparseRepairer (2611.38285) ma wyzwalacz z entropii i pokazuje, że KV pisane przez ślepe kroki kosztuje 8 pkt. Wolne: wyzwalacz z samego tekstu, w myśleniu. Test jest wart 10 min, bo właśnie tam rywal zawodzi.
+Test zabijający `scratch/blind68.py` (40 zapisanych myśli QuALITY x 8 bloków x 6 kolejnych tokenów; kryteria jak wyżej, na miejscach 2-6 bloku). Dodatkowo przed liczbami: wyzwalacz musi przeoczyć co najmniej 1,5x mniej zmienionych miejsc niż losowe szerokie kroki przy tym samym udziale. 
+Wynik (1600 miejsc, 3 min GPU): ten sam najlepszy token bez dokumentu 0,797 [0,758; 0,836] (warunek 0,60 spełniony), ale wyzwalacze przeoczają 0,435-0,926 zmienionych miejsc (wymagane <= 0,20); najlepszy tylko 1,24x lepszy od losowania. ODPADA. Przyczyna: pierwsze słowo faktu z dokumentu pojawia się, zanim jest jakikolwiek skopiowany n-gram.
+
+## Runda 69: Skracanie wyniku narzędzia przez świadków (soczewka: problem, linia „Eliding old tool output breaks the cached prefix", 2612.11419)
+
+Mechanizm: wynik narzędzia jest cały przez jeden krok agenta; potem brama zostawia tylko zdania, które mają wspólny 3-gram z myślą lub akcją tego kroku, reszta zamienia się w uchwyt. Cięcie jest zawsze przy końcu promptu, więc pamięć prefiksu prawie nie cierpi.
+Przewidywanie: -15% czasu serwera przy 5 wyszukiwaniach, -31% przy 10, F1 do 2 pkt. Rywale: skracanie partiami, okno ostatniego wyniku, streszczenie. Test zabijający offline: świadkowie zachowują akapit wspierający każdego skoku w co najmniej 85%. Stan: literatura w toku.
+Test offline (`scratch/witness69.py`, MuSiQue, 200 zapisanych myśli nad całym dokumentem, 471 skoków, 3-gramy, zostaje 8-13% tekstu). Próg był zapisany nieprecyzyjnie, więc podaję wszystkie odczyty: jakiekolwiek zdanie akapitu wspierającego 0,862 / 0,833 skoków (dwa zbiory, wszystkie pytania), 0,925 / 0,935 przy samych poprawnych; zdanie z odpowiedzią skoku 0,806 / 0,795, przy poprawnych 0,860 / 0,883; wszystkie skoki pytania naraz tylko 0,61 / 0,58. 4-gramy wyraźnie gorsze (0,60-0,68). Wynik graniczny: nie zabija i nie potwierdza. Uwaga: to myśl nad całym dokumentem, a nie myśl jednego kroku agenta.
+Literatura: WĄSKO (ContextRender 2609.37743 ma ten sam sygnał na całych wynikach, ScalableRAG i AgentDiet ten sam moment cięcia). Zamknięta bez GPU: świadek z definicji powtarza słowa myśli, która zostaje w prompcie, więc kontrola (usunięcie całego wyniku po jednym kroku) najpewniej zremisuje, a zachowanie wszystkich skoków to tylko ok. 0,6.
+Nie wybrane z tej soczewki: wznawianie porzuconych myśli, praca CPU według fazy modelu.
+
+## Runda 70: Tablica wszystkich rozwiązań jako kontekst (soczewka: analogia, końcówki szachowe)
+
+Mechanizm: jedno myślenie na zestaw AR-LSAT pisze zasady jako program, procesor wypisuje wszystkie legalne ustawienia, a cała tabela trafia do wspólnego zapamiętanego prefiksu. Każde pytanie to zwięzłe filtrowanie wierszy; żadne pytanie nie jest tłumaczone na kod. Zwykłe myślenie, gdy tabela jest pusta, ma ponad 100 wierszy albo żaden wiersz nie pasuje.
+Podstawa: mediana 12 ustawień na zestaw; w rundzie 58 zawodziło tłumaczenie pytań (56 ze 110 bez jednoznacznej opcji). Przewidywanie: 85-88% przy ok. 16 s na pytanie wobec ok. 74% linii ramion stałych. Rywal: potok rundy 58 (85,2% przy 23,4 s). Uwaga: sekundy AR-LSAT były modelowane i zaniżone, więc test musi mieć zegar.
+Test zabijający: 40 zapisanych programów, zwięzłe odpowiedzi, ok. 10 min GPU; koniec poniżej 75% na zestawach z poprawnym programem.
+Literatura: WĄSKO (ARM 2104.06598, Logic-LM, VERUS-LM, Sleep-time Compute). Wolne: pełna tabela rozwiązań jako kontekst dla trybu bez myślenia. Testuję, bo jest co bronić tylko wtedy, gdy tabela wyraźnie pobije tłumaczenie pytań na kod, a test kosztuje ok. 10 min.
+Doprecyzowanie kryteriów przed liczbami (`scratch/table70.py`, dev 20-40, programy P1 i P2 z rundy 58, 35 z 40 ma 1-100 ustawień): dalej tylko, gdy na zestawach z poprawnym programem lepsze z ramion z tabelą (`terse`, `cot`) ma co najmniej 75% ORAZ co najmniej 3 pkt więcej niż tłumaczenie na kod bez poprawek na tych samych pytaniach. „Poprawny program" = co najmniej 2 pytania rozstrzygnięte kodem i żadne źle (używa odpowiedzi wzorcowych, więc tylko do testu). Zbiór był już użyty w rundzie 58: to test zabijający, nie potwierdzenie.
+Wynik (`output/explore/loop3/table70.jsonl`, 382 odpowiedzi, 44 min GPU): na zestawach z poprawnym programem z tabelą zwięźle 0,342 / 0,441 (P1 / P2), krok po kroku 0,697 / 0,559 przy ok. 2200 tokenach; tłumaczenie na kod 0,618 / 0,603; myślenie do 4096 bez tabeli 0,868. Krok po kroku minus kod +2,1 [-17,2; +20,6]. ODPADA (wymagane 0,75 i +3). Przyczyna: bez myślenia model nie filtruje listy; zapowiada filtrowanie i go nie robi albo myli wiersze (anomalia w pliku faktów, runda 99).
+
+## Runda 71: Niepodrabialne odwołania (soczewka: analogia, bezpieczeństwo przez uprawnienia)
+
+Mechanizm: brama pamięta każdy identyfikator, e-mail i ścieżkę z rozmowy i wyników narzędzi; gramatyka dopuszcza w argumencie tylko wartość już widzianą, a narzędzie bez takiej wartości jest zablokowane. Prompt bez zmian.
+Przewidywanie: +8 pkt bez myślenia na BFCL wieloturowym lub WorkBench przy najwyżej 1,05x czasu. Rywal: gramatyka ze schematu i ponowienie po błędzie. Test zabijający: na procesorze, co najmniej 97% wzorcowych odwołań widzianych wcześniej w sesji; potem jeden przebieg, koniec, gdy zmyślone odwołania to mniej niż 10% błędów. 
+Literatura: ZAJĘTE. FactorSpec (2611.02297) ma tę listę wartości jako punkt odniesienia na Qwen3-8B bez myślenia; na BFCL wieloturowym zysk ok. 0,64 -> 0,66, czyli w szumie. Zamknięta bez GPU.
+
+## Runda 72: Scalanie gałęzi SQL po wynikach pośrednich (soczewka: analogia, Viterbi)
+
+Mechanizm: 12 gałęzi bez myślenia pisze SQL jako ciąg CTE na wspólnych komórkach schematu; na granicy CTE brama wykonuje każdą gałąź, równe tabele scala (prawdopodobieństwa się dodają), a wolne sloty rozgałęzia od nowa.
+Przewidywanie: BIRD mini-dev +7 wobec zwykłego SQL, +3 wobec rywala (12 niezależnych próbek z głosowaniem), najwyżej 0,25x czasu myślenia. Test zabijający: najpierw zapas z pomiaru `bird`; potem koniec, gdy mniej niż 30% gałęzi powtarza się na pierwszej granicy albo styl CTE traci ponad 2 pkt. 
+Literatura: ZAJĘTE. VBSiX (1811.01090) scala stany po wyniku wykonania i sumuje prawdopodobieństwa; Query and Conquer (2503.24364) głosuje na częściowym SQL na BIRD bez treningu. Zamknięta bez GPU.
+Nie wybrane z tej soczewki: JIT śladów agenta (blisko spekulatywnych akcji).
+
+# Partia 3 (soczewka silnik; anomalia w toku)
+
+Wspólna podstawa: pomiar `trace61`: czytanie 512 tokenów to 165 ms, z tego 107 ms warstwy feed-forward, 36 ms projekcje uwagi. Token dokumentu płaci tyle samo co token pytania.
+
+## Runda 73: Głębokość czytania na żądanie (soczewka: silnik)
+Tokeny akapitów liczone tylko do warstwy L (ok. 20 z 36), stan zostaje zapamiętany; akapit, na który patrzy pytanie lub generowany tekst, dostaje resztę warstw dopiero wtedy. Przewidywanie: ok. 30% mniej czasu na zwięzłą odpowiedź z 3000 tokenów, strata najwyżej 1,5 F1. Rywale: jednorazowe odcięcie tokenów w środkowej warstwie (FastKV, GemFilter), 2000 tokenów w pełnej głębi.
+Test zabijający: okno 512 w warstwach powyżej L = 18/24/30 (dolna granica „bez żadnego doliczania"); 300 pytań; gdy L = 24 traci ponad 6 F1, powtórka ze złotymi akapitami w pełnej głębi i koniec przy stracie ponad 2. 
+Literatura: ZAJĘTE. LazyLLM (2407.14057) trzyma stany odciętych tokenów i wznawia je na żądanie uwagi generowanego tokenu; SlimInfer robi to blokami. Zamknięta bez GPU.
+
+## Runda 74: Pamięć schodkowa dla długich myśli (soczewka: silnik)
+Token myśli trzyma komórki w dolnych warstwach na stałe, a w górnych 18-24 tylko do wieku 1024 tokenów; prompt zawsze widoczny. Przewidywanie: AR-LSAT do 8192, 12 slotów: 15-20% mniej czasu, dokładność do 2 pkt. Rywal: to samo okno we wszystkich warstwach (już przegrało).
+Test zabijający: 115 zapisanych myśli przez oba silniki; koniec, gdy najlepszy token zmienia się w ponad 3% miejsc za 2048 albo ponad 5% podanych odpowiedzi się zmienia. 
+Literatura: ZAJĘTE. LightTransfer (2410.13846) robi okno w połowie warstw bez treningu, także na długim myśleniu, i traci 5-7 pkt; Prefix Sliding (2608.26070) zostawia prompt. Krótkie okna wydłużają myśli. Zamknięta bez GPU.
+
+## Runda 75: Czytanie samą uwagą (soczewka: silnik)
+Powyżej warstwy ok. 12-18 tokeny akapitów pomijają blok feed-forward; pytanie i generowany tekst idą przez całą sieć. Przewidywanie: -43% czasu czytania przy pominięciu 24 z 36 warstw, strata najwyżej 2 F1 (2000 zamiast 3000 tokenów traci ok. 5). Rywal: 2000 tokenów w pełni; to samo pominięcie dla wszystkich tokenów.
+Test zabijający: szybka łatka zerująca wynik bloku, od warstwy 12/18/24, 300 pytań; koniec, gdy od warstwy 18 strata przekracza 3 F1. 
+Literatura: ZAJĘTE. SlimPrefill (2612.10178, 7.12.2026), POP (2602.03295) i RidgeFill (2611.09709, łatka llama.cpp, Qwen3-8B). POP na HotpotQA: 65,5 -> 63,1 przy 1,37x i 34,7 przy 1,67x, więc nasze -43% leży za urwiskiem. Zamknięta bez GPU.
+Nie wybrane z tej soczewki: wspólny zestaw neuronów dla partii.
+
+### Wynik pomiaru `width65` (szkice równej szerokości, bez akceptacji)
+
+12 slotów x 3 tys.: d = 0/1/2/4/8/16 -> 62,4 / 67,1 / 77 / 76,9 / 82,6 / 126,5 ms. 12 x 12 tys.: 127,5 / 133 / 141 / 146 / 156 / 188. Przy d = 4 krok rośnie 1,23x i 1,14x (przewidywane 1,22x), czyli kryterium rundy 65 byłoby spełnione. Z odtworzonym 1,87 tokenu na krok to modelowo ok. 1,5x szybsze myślenie. Metoda jest opublikowana (SSSD), więc to nowy RYWAL dla każdej metody przyspieszającej myślenie, nie nasza metoda. Zysk nie był mierzony zegarem. Część komórek ma tylko jedno okno 2,2 s.
+
+## Runda 76: Przerwanie na luce (soczewka: anomalia nr 2)
+
+Mechanizm: myślenie startuje na 1000 tokenów; gdy myśl sama napisze, że czegoś brakuje, brama dokłada w otwartą myśl ok. 700 tokenów znalezionych tym zdaniem. Przewidywanie: F1 jak przy 3000 tokenów, 25-30% mniej czasu.
+Odtworzona anomalia: +24,5 i +22,1 F1 tam, gdzie sygnał jest, ok. zera gdzie go nie ma. Test offline zapytania (`scratch/gap76.py`): pytanie + dotychczasowa myśl znajduje brakujący tekst w 0,52 / 0,57 przypadków, samo pytanie w 0,29 / 0,26, samo zdanie o luce 0,43 / 0,34 (różnica w szumie).
+ODPADA z powodu zapasu: zwięzła odpowiedź na 3000 tokenów ma 0,574 przy ok. 1,7 s, myślenie na 3000 tokenów 0,596 przy ok. 6,2 s (model), pełny dokument też 0,596. Metoda leżałaby między nimi, a luka 2 pkt jest poniżej progu 8. Literatura (zlecona przed rachunkiem): WĄSKO, blisko zajętej (ReaLM-Retrieve 2604.26649 wstrzymuje myśl i dokłada tekst). Sygnał zostaje jako anomalia dla zadania z szeroką luką.
+
+## Runda 77: Zegar egzaminacyjny (soczewka: anomalia nr 4)
+
+Mechanizm: jedna myśl na wszystkie pytania zestawu AR-LSAT; gdy pytanie przekroczy ok. 3000 tokenów, brama wpisuje w myśl „zostawiam pytanie k, idę do k+1", a niedokończone pytania idą osobno. Podstawa: pytania, do których wspólna myśl nie doszła, mają 0,24 zamiast 0,84.
+Przewidywanie: ok. 84% przy ok. 3700 tokenach na pytanie wobec ok. 79% linii. Rywale: wspólna myśl z limitem 32k; wspólna myśl + osobne pytania głodzone (odtworzenie: 83,5% przy 4305 tokenach, dokładnie na linii). 
+Literatura: WĄSKO (2608.07968 opisuje to samo głodzenie i podpowiedzi „pomiń”). Ograniczenie offline (`scratch/clock77.py`, zegar idealny, koszt z prawa kroku): najlepszy wycinek 4000 tokenów daje 0,871 przy 33,5 s, +2,6 [-4,7; +10,2] nad linią, a linii brakuje jej najlepszego punktu (stop przy pierwszym wyniku, 0,887 w odtworzeniu rundy 58; uproszczone wyrażenie w tym skrypcie dało błędnie 0,600). ODPADA bez GPU: tokeny wspólnej myśli są drogie przez długi kontekst.
+Nie wybrane z tej soczewki: czytanie z głębokością według rangi (wariant rundy 75), cofanie po pętli (leży na linii ramion stałych).
+
+Partia 3 zamknięta (rundy 73-77): 3 zajęte, 2 odpadły w rachunku.
+
+# Partia 4 (zwiadowcy: ruch agentów, ograniczenia prac 09-12.2026, 10 nowych otwartych problemów; soczewki: obciążenie, anomalia na liczbach szybkości)
+
+## Runda 78: Wydrukowana kostka (soczewka: obciążenie, wiele pytań do jednej tabeli)
+Brama bez modelu liczy raz dla każdej wartości w kolumnie numery wierszy, liczność, sumy, min/max, kolejność; wydruk (do 2x tokenów tabeli) trafia do zapamiętanego prefiksu, a pytania idą zwięźle bez myślenia. Podstawa: w teście 70 model bez myślenia zapowiada filtrowanie, ale go nie wykonuje (zwięźle ok. 24% z tabelą).
+Przewidywanie: WikiTableQuestions +8 pkt nad zwięzłą odpowiedzią przy najwyżej 1,3x czasu. Rywale: SQL z wykonaniem bez myślenia; ogólne statystyki kolumn tej samej długości. Test zabijający: 25 tabel, 200 pytań, ok. 25 min; koniec, gdy myślenie minus zwięźle < 8 pkt albo kostka minus lepsza kontrola < 3 pkt. 
+Literatura: ZAJĘTE. TaCube (2205.12682) i TableRouter (2611.32006). Ostrzeżenie też dla rundy 70: 2611.13597 mierzy na Qwen3-8B bez myślenia ok. 1% z pełną listą policzonych faktów i 81% z samymi potrzebnymi. Zamknięta bez GPU.
+
+## Runda 79: Myślenie tam, gdzie zmieni dopasowanie (soczewka: obciążenie, łączenie rekordów)
+Tani werdykt jednym tokenem dla każdej pary, przydział jeden do jednego, a myślenie tylko dla par o koszcie zredukowanym bliskim zera (zmiana jednego werdyktu zmienia dopasowanie); potem ponowny przydział. Przewidywanie: F1 do 1 pkt od myślenia nad wszystkimi parami przy najwyżej 0,2x czasu. Rywale: werdykty + algorytm węgierski bez myślenia; myślenie nad najmniej pewnymi parami w tej samej liczbie.
+Test zabijający: 480 par, ok. 30 min; koniec, gdy sam algorytm węgierski zamyka 70% luki albo kontrola pewności remisuje. 
+Literatura: ZAJĘTE. 2611.19770 (15.11.2026) robi to na tych samych zbiorach: drogi wynik tylko tam, gdzie może zmienić przydział. Zamknięta bez GPU.
+
+## Runda 80: Myślenie ustawia próg (soczewka: obciążenie, małe grupy pod jednym kryterium)
+Tani logit tylko porządkuje grupę (np. 36 prac do jednego pytania), a myślenie szuka granicy przyjęte/odrzucone zaszumionym wyszukiwaniem binarnym: 6-8 myśli zamiast 36. Przewidywanie: SciEntsBank co najmniej 73% wobec 66% / 75% przy najwyżej 0,25x czasu. Rywale: jedna myśl na całą grupę; jeden próg globalny z tej samej liczby myśli.
+Test zabijający: 12 pytań, 400 odpowiedzi, ok. 30 min; koniec, gdy AUC w pytaniu < 0,80 albo luka < 8 pkt. 
+Literatura: WĄSKO (ACTIS 2611.35595, Oasis 2611.24518, zaszumione wyszukiwanie binarne 1610.09730). Wolne: małe grupy po 30-40 prac, gdzie progi z próbkowania mają za mało danych. Testuję, bo jeden przebieg pozwala policzyć wszystkie ramiona offline.
+Kryteria przed liczbami (`scratch/cut80.py`, zbiór treningowy, 12 losowych pytań, werdykt / zwięźle / myślenie do 1024 na każdej pracy oraz cała grupa naraz): dalej tylko, gdy AUC >= 0,80, myślenie minus werdykt >= 8 pkt ORAZ 7 myśli z wyszukiwaniem daje >= 3 pkt nad kontrolą (te same 7 myśli przy progu globalnym) i nie jest gorsze od zwięzłej odpowiedzi na wszystkie prace.
+WYNIK (17 min GPU, 434 odpowiedzi, 12 pytań): ODPADA. AUC 0,917 (spełnione), ale myślenie minus werdykt +6,2 [+0,7 +13,7] (< 8), a wyszukiwanie z 7 myślami 0,846 wobec 0,871 kontroli (-2,5 [-5,0 -0,2]) i 0,846 terse na wszystkim. Najlepsze tanie ramię nie myśli wcale: werdykt z progiem z innych pytań 0,866, +3,0 [+0,5 +6,2] nad myśleniem na każdej pracy. Przyczyna: nauczyciel (myślenie) sam jest za surowy, a granica prawie nie zależy od pytania. Bez kontynuacji (zapas i kontrola).
+
+## Runda 81: Rozgałęzienia po obszarach z ponownym połowem (soczewka: obciążenie, wypisz wszystkie klauzule)
+Gałęzie na wspólnych komórkach dokumentu zaczynają od pierwszych słów swojego obszaru; drugi zestaw ma obszary przesunięte; z pokrycia obu szacuje się, ile jeszcze brakuje, i tylko nienasycone obszary dostają kolejną gałąź. Przewidywanie: CUAD F1 co najmniej 0,58 przy najwyżej 0,3x czasu pytań o każdy typ klauzuli. Rywale: osobne kawałki dokumentu; stałe dwa zestawy gałęzi.
+Test zabijający: 12 kontraktów, ok. 20 min; koniec, gdy kawałki remisują albo stałe dwa zestawy są w 2 pkt. 
+Literatura: WĄSKO (extraction-recall stosuje ten sam estymator do dwóch przebiegów LLM; LangExtract ma stałą liczbę przebiegów). Zamknięta bez GPU: dwa przebiegi tego samego modelu gubią te same klauzule, więc szacunek wychodzi za niski (podawane -22% na CUAD), a w jednym obszarze jest za mało klauzul na estymator.
+
+## Runda 82: Rozgałęzienie z eliminacją (soczewka: anomalia, cena wiersza na wspólnych komórkach)
+Dodatkowy wiersz na komórkach, które slot i tak czyta, kosztuje 0,2-0,3 ms, a kolejny token myśli ok. 5,2 ms. Gdy myśl zaczyna sprawdzać opcje A-E, silnik rozdziela slot na 5 wierszy „Opcja X:"; gdy cztery są obalone, najdłuższy wiersz jest zabijany, a jego opcja wygrywa przez eliminację. Niejasny wynik wraca do zwykłego myślenia.
+Przewidywanie: AR-LSAT, wobec myślenia do 8192 zatrzymanego przy pierwszym wyniku: 0,73x czasu serwera (26,4 -> 19,3 s), dokładność do 2 pkt; bez eliminacji 0,83x. Odtworzenie ideatora na dwóch zbiorach: 0,71 [0,67; 0,76] i 0,77 [0,72; 0,82] długości sekwencyjnej. Rywal: to samo rozgałęzienie czekające na wszystkie wiersze.
+Test zabijający: (1) bez GPU, ręczny przegląd 20 przeglądów opcji, koniec, gdy ponad jedna trzecia korzysta z wyniku wcześniejszej opcji; (2) 40 pytań na bramie, koniec, gdy dokładność spada o ponad 5 pkt albo druga najdłuższa gałąź przekracza 60% przeglądu sekwencyjnego. 
+Literatura: WĄSKO (MPLM 2607.01077, 2503.20533). Sprawdzający znalazł lukę w logice, więc nowe kryterium przed liczbami: eliminacja ma dać >= 10% czasu ponad lepszą kontrolę.
+Rachunek poprawiony (`scratch/fan82.py`, dwa zbiory, bezbłędne oceny): czekanie na wszystkie 0,85 / 0,86; pierwsza możliwa opcja 0,76 / 0,81; obie reguły razem 0,72 / 0,78. Eliminacja dodaje tylko 0,940 [0,917; 0,963] i 0,957 [0,928; 0,980]. ODPADA bez GPU. Rozgałęzienie żywej myśli z regułą „pierwsza możliwa" zostaje jako trop.
+
+## Runda 83: Notatki w cieniu (soczewka: anomalia, ta sama cena)
+Co 1024 tokeny dodatkowy wiersz na komórkach myśli pisze notatkę (ok. 150 tokenów), a myśl biegnie dalej; potem stare komórki myśli znikają, zostają prompt i notatki. Przewidywanie: 0,75x / 0,66x / 0,59x czasu przy 12 / 24 / 48 slotach, dokładność do 3 pkt. Rywal: te same notatki pisane po kolei (0,85x / 0,74x / 0,66x), więc nasze jest tylko ok. 11%.
+Test zabijający: notatki po kolei, 40 pytań; koniec przy stracie > 4 pkt albo myśleniu dłuższym o > 25%. 
+Literatura: ZAJĘTE. Slipstream (2605.08580) streszcza równolegle na wspólnych komórkach, AsyncReasoning (2512.10931) ma dwa wątki na jednym KV. Zamknięta bez GPU.
+Nie wybrane z tej soczewki: sprawdzenia w cieniu.
+
+# Partia 5 (soczewki: problem, odwrócenie)
+
+Wspólny element rund 84, 86, 87: silnik jednym przejściem mierzy prawdopodobieństwo ZAPISANEGO tekstu w zmienionym kontekście; nikt nie jest pytany o opinię. Potrzebna mała łatka: logity dla wskazanego odcinka promptu (b12444 zwraca je tylko dla tokenów generowanych).
+
+## Runda 84: Podmiana pytania (soczewka: problem, pamięć podręczna na podobne pytania)
+Wpis pamięta prawdopodobieństwa tokenów odpowiedzi pod WŁASNYM pytaniem. Przy trafieniu silnik czyta nowe pytanie + zapisaną odpowiedź i porównuje; odpowiedź idzie do użytkownika, gdy żadne okno tokenów nie stało się dużo mniej prawdopodobne. Podstawa: vCache trafia 13,1% przy 1,8% błędów, a sąsiad nadaje się dla 50% zapytań (150 tys. zapytań w `output/`).
+Przewidywanie: 13% -> co najmniej 28% przy 1,8% błędów. Rywale: sędzia jednym tokenem; prawdopodobieństwo tylko pod nowym pytaniem. Test zabijający: 600 oznaczonych par, podobieństwo 0,80-0,99; koniec przy AUC < 0,85 albo < 0,05 nad oboma rywalami. 
+Literatura: WĄSKO (NDSS 2026: perplexity odpowiedzi pod nowym pytaniem, przeciw zatruciom; 2607.04223; LaCache 2608.01718). Wolne: stare pytanie jako punkt odniesienia + maksimum po oknie tokenów. Test GPU uzasadniony: zapas ok. 35 pkt trafień, a element daje się oddzielić jedną kontrolą (samo nowe pytanie, ten sam model). Kryteria bez zmian; dochodzi średnia zamiast okna jako kontrola. 
+Korekta przed testem: etykiety zbiorów vCache są zepsute w trudnym obszarze. SearchQueries: z 3274 par o tych samych słowach 1287 (39%) ma etykietę „nie nadaje się"; LmArena: 668 z 3488 (19%), w tym 633 pary o identycznym tekście. Zapas „13% -> 50%" nie jest więc wiarygodny (część błędów i część zapasu to szum etykiet), a SearchQueries nie zawiera odpowiedzi. Test przechodzi na pary oznaczone przez ludzi: Quora (GLUE, 300 par, podobieństwo bge-m3 0,80-0,99) i pytania medyczne (MQP, 300 par, 0,65-0,99).
+Kryterium (bez zmian, doprecyzowane przed liczbami): okno wybrane na połowie A; na połowie B średnia AUC z dwóch zbiorów >= 0,85 oraz >= 0,05 nad KAŻDYM z rywali: samo nowe pytanie (najlepsze okno), sędzia „ta sama odpowiedź na oba pytania", sędzia „odpowiedź pasuje do pytania". Inaczej koniec.
+Test: `scratch/swap84.py`, `logs/swap84.sh` (tmux `swap84`, czeka na cut80), wynik `output/explore/loop3/swap84.jsonl`, silnik `plp`, ok. 15 min. BIRD przesunięty za ten test.
+
+## Runda 85: Tury agenta na zakładkę (soczewka: problem)
+Na końcach akapitów dodatkowy wiersz jest zmuszany do wywołania narzędzia; wynik uruchamia myślenie NASTĘPNEJ tury, zatwierdzane, gdy główna myśl skończy tym samym wywołaniem (prompt jest wtedy identyczny, bo stare myśli są usuwane). Przewidywanie: 1,4x krótszy epizod (ETA: 1,33x, 24% zadań wolniejszych). Rywale: wyjście przy pierwszym stałym wywołaniu; Speculative Actions.
+Test zabijający: 50 epizodów, wymuszone wywołanie co 100 tokenów; koniec, gdy końcowe wywołanie nie jest stałe przed 65% myśli w 60% tur. 
+Literatura: ZAJĘTE. Interactive Speculative Planning (2410.00079), Speculative Actions (2510.04371), SPORK (2607.03333), ETA. Poza tym szablon Qwen3 zostawia myśli wewnątrz pętli narzędzi, więc identyczność promptu nie zachodzi zawsze. Zamknięta bez GPU.
+
+## Runda 86: Streszczenie z testem regresji (soczewka: problem, pętle po streszczeniu)
+Przed usunięciem historii silnik ocenia każde dawne wywołanie po pełnej historii i po streszczeniu; wywołanie, które stało się BARDZIEJ prawdopodobne, to przyszła pętla, więc brama dokłada fragment jego wyniku i testuje ponownie. Przewidywanie: zadania z pętlą 57% -> najwyżej 35%. Groźny rywal: zwykła lista dawnych wywołań dopisana do streszczenia.
+Test zabijający: 60 epizodów; koniec, gdy wzrost przewiduje powtórzenia z AUC < 0,75 albo lista daje <= 37%. 
+Literatura: WĄSKO (Slipstream, SuffiCE 2611.41420, FOCUS 2609.37590). Zamknięta bez GPU: zapas skuteczności to 6,6 pkt (25,1 wobec 31,7), zwykłe obcięcie do 6 z 12 rund daje 37% pętli bez treningu, a sygnał prawdopodobieństwa jest słaby (2612.08648: rho = -0,34).
+
+## Runda 87: Usuwanie wyników przez pominięcie jednego (soczewka: problem, przestój na streszczenie)
+Dla każdego starego wyniku silnik ocenia późniejsze wywołania agenta z zasłoniętymi komórkami tego wyniku; wyniki, których brak niczego nie zmienia, znikają z KV bez ponownego czytania. Przewidywanie: przestój 15x krótszy niż przy streszczeniu przy równej skuteczności, +8 pkt nad usuwaniem najstarszych. Test zabijający: epizody z rundy 86; koniec, gdy zachowany zbiór ma złote akapity mniej niż 10 pkt częściej niż „najnowsze". 
+Literatura: WĄSKO (FOCUS 2609.37590, ActKV 2609.31395). Zamknięta bez GPU: nowy jest tylko estymator, a wpływ na PRZESZŁE wywołania nie jest tym, co potrzebne: zużyty wynik ma wysoką ocenę, jeszcze nieużyty zero. FOCUS potrzebuje 2-5 s na zdarzenie, więc przewaga „15x krócej niż streszczenie” nie wystarcza.
+
+## Runda 88: Szkic napisany programem (soczewka: odwrócenie)
+Długie mechaniczne wyjście (tabela -> JSON): krótka prośba o skrypt, piaskownica go uruchamia, wynik skryptu jest szkicem oryginalnego żądania, sprawdzanym po 64-128 tokenów. Przewidywanie: <= 0,2x czasu zwykłego dekodowania i 2x szybciej niż szkice n-gramowe przy wyjściu > 1,5 tys. tokenów. Rywale: n-gramy d=16; sam wynik skryptu bez sprawdzania. Test zabijający: 20 tabel x 3 polecenia; koniec, gdy mediana odcinka między niezgodnościami < 40 tokenów albo skrypt bez sprawdzania jest równie poprawny jak wyjście dosłowne. 
+Literatura: WĄSKO (AgSpec 2610.01108: szkic z reguł stałych; llama.cpp PR 14739, vLLM RFC 75611: szkic od użytkownika; 2410.08806: skrypt zamiast wyjścia). Wolne: szkic z programu napisanego na żądanie przez ten sam model. Test GPU uzasadniony, bo wyjście jest identyczne z zachłannym, a groźny rywal (skrypt bez sprawdzania) daje się zmierzyć tym samym przebiegiem.
+Kryteria przed liczbami (24 tabele WikiTableQuestions x 3 polecenia: dosłowne przepisanie, odwrócona kolejność bez pierwszej kolumny, przepisanie + zdanie opisu, którego skrypt nie napisze): idzie dalej, gdy czas modelowany z kosztem skryptu <= 0,35x zwykłego dekodowania i <= 0,6x n-gramów na dwóch pierwszych, <= 0,8x n-gramów na trzecim, ORAZ skrypt bez sprawdzania ma o >= 3 pkt mniej poprawnych komórek niż wyjście dosłowne na którymś z dwóch pierwszych. Jeżeli skrypt jest równie poprawny lub lepszy, zostaje tylko trzecie polecenie (część mechaniczna + część pisana) i trzeba tam pobić „skrypt + osobne żądania na zdania".
+Test: `scratch/prog88.py`, `logs/prog88.sh` (tmux `prog88`, po swap84), wynik `output/explore/loop3/prog88.jsonl`, ok. 15 min.
+
+## Runda 89: Arkusz, który sam się etykietuje (soczewka: odwrócenie, ocenianie wsadu)
+Wszystkie prace do jednego pytania w jednym arkuszu z tymczasowymi etykietami; model czyta arkusz w przód i wstecz, a logity etykiet dają nowe etykiety, cięte na stałej randze. Przewidywanie: SciEntsBank +7 pkt nad pojedynczym werdyktem, w granicach 2 od myślenia, <= 0,1x czasu. Test zabijający: 12 pytań z `cut80`; koniec, gdy myślenie - werdykt < 8 pkt albo samo ponowne cięcie bez arkusza remisuje. 
+Literatura: WĄSKO, blisko zajętego (Unsupervised ICL 2504.02349: ta sama pętla, 60,1 -> 79,3). Zamknięta bez GPU: wolny jest tylko odczyt wszystkich etykiet jednym przejściem, a stały arkusz w pamięci prefiksu + werdykt jednym tokenem kosztuje prawie tyle samo. Unsupervised ICL dochodzi jako rywal do rundy 80 (ocenianie prac).
+
+## Runda 90: Wycofane odpowiedzi (soczewka: odwrócenie, rozmowa)
+Brama mierzy prawdopodobieństwo nowej wiadomości użytkownika z dawnymi odpowiedziami asystenta i bez nich; gdy odpowiedzi nie pomagają jej przewidzieć, znikają z historii. Przewidywanie: +12 pkt nad pełną historią na poleceniach podzielonych na tury, strata <= 1 pkt na pytaniach nawiązujących. Test zabijający: 100 + 100 rozmów; koniec, gdy któreś stałe ramię jest w granicach 3 pkt od najlepszego na obu zbiorach. 
+Literatura: WĄSKO (2602.24287, AC3 2611.00518, ERGO). Zamknięta bez GPU: na rozmowach dzielonych sufitem jest stałe pomijanie odpowiedzi (znane), a w AC3 pomijanie pomaga właśnie w turach, które nawiązują do odpowiedzi, więc nasz sygnał wskazywałby w złą stronę.
+
+## Runda 91: Program głosujący w czasie działania (soczewka: odwrócenie, kod)
+7 programów bez myślenia w jednym złożonym, który dla każdego wejścia zwraca wynik większości. Przewidywanie: LiveCodeBench 48% -> 60% przy 0,4x tokenów myślenia, +4 pkt nad wyborem jednego programu. Test zabijający: 95 zadań x 6 próbek; koniec, gdy złożony - wybór < 3 pkt albo dołożenie go przed kaskadą nie obcina jej tokenów o 15%. 
+Literatura: ZAJĘTE (programowanie N-wersyjne z LLM, 2607.02808; Pointwise-FMV 2604.15618 na LiveCodeBench z Qwen3). Zamknięta bez GPU.
+
+# Partia 6 (soczewki: anomalia, silnik, obciążenie, problem; dwóch zwiadowców)
+
+Ideatorzy i zwiadowcy uruchomieni 2026-12-28 ok. 23:35 UTC; czekają na nich rundy od 92.
+Zwiadowcy: 6 nowych otwartych problemów w `ideas/problems.md` (dwa serwery naraz na jednej maszynie, podane fakty liczone od nowa w myśli, kolejność wielu elementów w jednym prompcie). Obraz silnika sprawdzony: budowany dla `sm_121`, więc ostrzeżenie z issue 34651 nas nie dotyczy.
+
+## Runda 92: Suma się zgadza (soczewka: obciążenie, normalizacja pozycji sprawozdań)
+Procesor odtwarza z samych liczb drzewo sum w sprawozdaniu finansowym i wybiera taki wspólny przydział znaczników US-GAAP, którego zależności sum pasują do drzewa; myślenie dostaje tylko remisy. Przewidywanie: +8 pkt nad odpowiedzią bez myślenia przy < 1,2x czasu, w granicach 2 pkt od myślenia przy 0,3x. Rywal: najczęstszy znacznik dla etykiety + bge-m3. Test zabijający (procesor): koniec, gdy < 40% błędów rywala leży w naruszonej sumie naprawialnej dokładnie jednym znacznikiem albo rywal ma > 90%. 
+Literatura: WĄSKO, blisko zajętego (Lazy-k 2312.03367: to samo na fakturach; AggreCol; US10089343B2). Zamknięta bez GPU: suma nie rozróżnia składników tego samego rodzica, a poprawny znacznik jest wśród 200 kandydatów tylko w 30% przypadków (FinTagging).
+
+## Runda 93: Każde pole musi wrócić (soczewka: obciążenie, twierdzenia o tabeli)
+Model pisze po jednym krótkim zapytaniu na każdy zasłonięty element twierdzenia; wszystkie odtworzone = prawda, dokładnie jeden inny = fałsz, reszta do myślenia. Przewidywanie: w granicach 1,5 pkt od myślenia przy 0,45x czasu (TabFact). Rywal: jeden program prawda/fałsz + werdykt, myślenie przy niezgodzie. Test: 300 twierdzeń, 35 min; koniec, gdy pewnych < 45% albo ich trafność < 93%, albo rywal daje tyle samo. 
+Literatura: ZAJĘTE (CEDAR, PVLDB 2025; TabVer 2411.01093; LOREN). Zamknięta bez GPU; dodatkowo fałszywy element psuje zapytania o pozostałe elementy.
+
+## Runda 94: Pokrycie przy okazji (soczewka: obciążenie, testy dla wielu gałęzi)
+Tani test bez myślenia jest oceniany na wszystkich celach programu; myślenie idzie na cel, którego spełnienie zamknie najwięcej pozostałych na sekundę. Przewidywanie: równe pokrycie przy 0,25x czasu, +5 pkt pokrycia ścieżek nad zwykłą kaskadą. Rywal: pętla typu CoverUp w kolejności pliku. Test: koniec, gdy tanie testy pokrywają > 92% celów. 
+Literatura: ZAJĘTE (HLPFuzz, USENIX Security 2025; TestWeaver 2508.01255; 2611.38055). Zamknięta bez GPU.
+
+## Runda 95: Budżet błędu formularza (soczewka: obciążenie, kalkulatory medyczne)
+Myślenie raz pisze wzór kalkulatora jako kod; pola z notatki czytane bez myślenia razem z drugim kandydatem; ponownie, z myśleniem, czytane są tylko pola, których zamiana zmienia wynik ponad tolerancję. Przewidywanie: +5 pkt nad myśleniem przy 0,3x czasu; +4 nad wzorem ze zwykłym odczytem. Test: 200 notatek, 15 min; koniec, gdy < 8% notatek myli pole albo druga wartość jest poprawna w mniej niż połowie. 
+Literatura: WĄSKO (2609.34112: granice wyniku + pytanie tylko o wartości, które mogą go zmienić; 2610.21477: Qwen3-8B + narzędzia raz napisane 83,7%). Zamknięta bez GPU: po znanych częściach zostaje ok. 10 pkt błędów odczytu, a w skalach punktowych niemal każda zamiana zmienia wynik, więc bramka wybrałaby prawie wszystkie pola.
+
+## Runda 96: Kafelki wag na zakładkę (soczewka: silnik)
+Duża procedura mnożenia (`mul_mat_q_process_tile`, `mmq.cuh`) wczytuje kafelek wag, czeka, liczy, czeka i powtarza całe wagi dla każdych 128 kolumn (tokenów). Nowa ma wczytywać następny kafelek w trakcie liczenia bieżącego. Wyjście identyczne co do tokena.
+Podstawa: czytanie 512 tokenów 165 ms, z czego wagi 143; dopasowanie z istniejących pomiarów: 26 + 15 na kafelek + 0,14 na token. Przewidywanie: 165 -> 130 ms, -15% czasu serwera na zimnych promptach z krótką odpowiedzią wobec najlepszej stałej konfiguracji (bez `--kv-unified`, `-ub 2048`, 1,48 s na pytanie). Rywal: większe `-ub`; najnowsze wydanie upstream.
+Test zabijający bez zmiany procedury (`scratch/tile96.py`, `logs/tile96.sh`, tmux `tile96`, silnik `trace`): przejścia o szerokości 64-2048 tokenów, jeden slot, zegary na operację, Q8_0 i Q4_K_M. Kryteria przed liczbami: idzie dalej, gdy skok między 128 a 136 kolumnami w czasie wag (ffn + rzuty) >= 8 ms ORAZ przy 512 tokenach część „kafelkowa" dopasowania >= 25% czasu przejścia. Koniec, gdy czas idzie za kolumnami. Uwaga: 15 ms na 7,4 GB to 490 GB/s, więcej niż pamięć (240), więc część ponownych odczytów już dziś trafia w L2; to obniża oczekiwania. 
+Literatura: ZAJĘTE. llama.cpp PR 34310 (scalony 2026-12-28) robi to dla MoE i Q4_K, +6-8% na DGX Spark; wersje dla modeli gęstych odrzucone przez opiekuna; podwójne bufory to standard (CUTLASS). Runda zamknięta; test `tile96` zostaje jako POMIAR prawa czytania promptu (oczekiwane: schodki co 128 kolumn, 26 + 15 na kafelek + 0,14 na token).
+
+## Runda 97: Wartości na żądanie (soczewka: silnik)
+W procedurze uwagi wagi softmax są zaokrąglane do f16; wiersz o ponad 15,2 nata poniżej maksimum ma wagę dokładnie 0, a jego V i tak jest czytane z pamięci. Nowa procedura liczy wagi najpierw i czyta tylko potrzebne wiersze V; wynik identyczny co do bitu.
+Podstawa: uwaga to 22,8 z 62 ms kroku (12 x 3 tys.) i ok. 87 ze 125 ms (12 x 12 tys.), V to połowa. Przewidywanie: krok 125 -> 100 ms przy 12 x 12 tys. Rywal: KV w q8_0 bez `--kv-unified`.
+Test zabijający: tylko licznik, bez nowej procedury: udział wierszy V o zerowej wadze przy 15,2 / 12 / 10 natach na 20 myślach LongBench. Koniec trybu dokładnego poniżej 50% przy 15,2; koniec pomysłu poniżej 60% przy 10. 
+Literatura: ZAJĘTE (BLASST 2512.12087, w TensorRT-LLM; llama.cpp PR 21119 na Metal: w szumie). Nasz próg to jedna stała tej samej reguły. Zamknięta bez GPU, licznik zatrzymany.
+
+## Runda 98: Klucze w dwóch warstwach (soczewka: silnik)
+K zapisane jako dwie warstwy bajtów; starszy bajt f16 jest liczbą FP8 E5M2 i służy tylko do wyboru wierszy, które potem czyta się dokładnie. Przewidywanie: przy 30% wybranych bajty x0,48; krok 144 -> 90 ms przy 12 x 14 tys. (q4_0: 107 ms). Uruchamiana tylko, gdy runda 97 przejdzie test licznika (ten sam licznik; koniec, gdy wybranych > 45%). 
+Literatura: ZAJĘTE (Token-Picker 2407.15131; PADE 2512.14322: filtr na H100 tylko 8% szybciej). Zamknięta bez GPU.
+
+## Runda 99: Wiersz spod adresu (soczewka: anomalia)
+Gdy model pisze odwołanie do numerowanego wiersza („row 17:"), brama przerywa, wkleja dosłowny wiersz 17 z promptu i wznawia na tym samym slocie. Model wybiera adres, serwer dostarcza treść.
+Podstawa (odpowiedzi z `table70`, sprawdzone ponownie `scratch/anom4/check.py`, 184 odpowiedzi): wiersze czytane po kolei 53 błędne z 1211 (4,4%), skok do numeru 34 z 281 (12%), a w tabelach > 30 wierszy 13 z 45 (29%); większość błędnych to inny prawdziwy wiersz tej samej listy. Przewidywanie: +5 pkt na tabelach AR-LSAT, +8 na WikiTableQuestions > 30 wierszy, <= 1,05x czasu. Rywal: polecenie „przejdź wszystkie wiersze po kolei"; program nad tabelą. Test zabijający: ramię `cot` z `table70` z wklejaniem, ok. 30 min; koniec, gdy zysk < 3 pkt albo polecenie „po kolei" remisuje. 
+Literatura: WĄSKO (Copy-as-Decode 2604.18170: serwer wkleja wskazane linie; 2208.14271; 2606.32029 mierzy to na Qwen3-8B: 14% odpowiedzi WTQ z błędnym odwołaniem, połowa mimo to poprawna). Zamknięta bez GPU: na tablicach AR-LSAT nawet pełna naprawa (sufit 5-6 pkt nad 0,70 / 0,56) zostaje daleko pod myśleniem (0,868), a na zwykłych tabelach model wybiera wiersze po treści, nie po numerze.
+
+## Runda 100: Zamknij, spójrz, otwórz (soczewka: anomalia)
+Na kilku głębokościach brama zamyka myśl i generuje do 6 tokenów: litera i koniec tekstu = podaj; model chce tłumaczyć = skasuj sondę i myśl dalej. Podstawa: AR-LSAT, cięcie przy 4096: goła odpowiedź 0,892 i dalsze myślenie nic nie daje; litera + tłumaczenie 0,438 -> 1,000 (+56 [+31; +81], tylko 16 pytań). Przewidywanie: 20-25% mniej czasu niż stop przy pierwszej podanej odpowiedzi, dokładność w granicach 2 pkt. Test: odtworzenie sond na 115 nagranych myślach + świeże zestawy, 10-15 min; koniec, gdy gołe odpowiedzi bez wcześniej podanej odpowiedzi są trafne w < 80%. 
+Literatura: WĄSKO (DEER 2504.15895: ta sama pętla z pewnością odpowiedzi; EAT 2509.26522: entropia pierwszego tokenu; 2508.17627 ostrzega, że wczesne krótkie odpowiedzi są zwykle złe). Wolne: koniec tekstu po literze jako reguła. Test GPU uzasadniony: sygnał zmierzony na naszych danych, a rywale (pewność, entropia, zgoda dwóch sond, stop przy pierwszej podanej odpowiedzi) liczą się z tych samych sond.
+Kryteria przed liczbami (`scratch/look100.py`; zestaw b: 115 myśli do 8192, dev 20-40, na nim sygnał znaleziono; zestaw a: 116 myśli do 4096, dev 0-20): na ODŁOŻONEJ połowie zestawów reguła kształtu ma leżeć nad pełną linią rywali (progi rywali dowolne, wybrane po fakcie, czyli na ich korzyść): >= 10% mniej tokenów przy dokładności nie niższej o > 2 pkt albo >= 3 pkt więcej przy równych tokenach, ORAZ goła litera w zestawie a trafna w >= 80% przy głębokości >= 2048. Potem dopiero świeże zestawy z zegarem.
+Test: tmux `look100`, `logs/look100.sh`, ok. 20 min, po `tile96`, przed BIRD; wyniki `output/explore/loop3/look100-{a,b}.jsonl`.
+Drugi ideator (soczewka problem, linia 2612.31769) doszedł niezależnie do tego samego sygnału: 91,3% przy 5645 tokenach wobec 90,4% przy 6768 (+0,9 [-2,6; +4,3]). Jego ostrzeżenia: sygnał wybrany po obejrzeniu danych; na zestawach 0-20 goła odpowiedź trafia tylko 0,722 (n 36); na MMLU-Pro traci 2-8 pkt.
+
+## Runda 101: Naprawa jednego potknięcia (soczewka: anomalia, kod)
+Program bez myślenia, który nie przechodzi przykładów, zostaje w pamięci; brama losuje na nowo po jednym fragmencie (warunek, granica pętli), po 2 próbki, procesor sprawdza na przykładach, pierwszy dobry idzie do użytkownika, inaczej myślenie. Podstawa: ok. 10 z 14 przejrzanych błędnych programów ma jedno lokalne potknięcie; 44 z 49 błędnych nie przechodzi przykładów. Przewidywanie: ratuje 30%, kaskada tańsza o 25%. Rywal: jedna tura naprawy z pokazanym przykładem; 6 świeżych próbek. Test: 44 programy x 15 fragmentów x 2, 5-8 min; koniec przy < 20% uratowanych albo > 25% uratowanych błędnych na ukrytych testach, albo remisie z turą naprawy. 
+Literatura: WĄSKO, a sam krok jest już zmierzony i przegrywa: 2609.00854 (naprawa fragmentu 3:40 wobec zwykłego losowania od nowa), FLARE 2606.03852 (Qwen3-8B, LiveCodeBench: 46,86 wobec 49,14 dla najlepszego z 10). Zamknięta bez GPU.
+
+## Runda 102: Szkice w zatkanej paczce (soczewka: problem)
+Gdy jeden slot czyta długi prompt, pozostałe dodają po 4-8 tokenów szkicu n-gramowego TYLKO do paczek z tokenami promptu; w czystym dekodowaniu nic. Przewidywanie: biegnące odpowiedzi 1,65-1,8x szybciej podczas czytania 24 tys. tokenów, <= 3% dłuższe czytanie; wyjście bez zmian. Rywal: `-b 512`; szkice stale włączone. Test: `width` z wypełniaczem 0/4/8 w 11 slotach obok czytania 24 tys., 10 min; koniec, gdy paczka rośnie > 6%. 
+Literatura: ZAJĘTE. Zwykły llama.cpp dokłada szkice do paczki przed tokenami promptu; SLOs-Serve 2504.08784 i PipeLilt 2611.36722 dobierają oba naraz. Zamknięta bez GPU.
+
+## Runda 103: Zapis KV w tle (soczewka: problem)
+Gotowe komórki KV się nie zmieniają, więc każda sesja ma plik tylko do dopisywania, a kopiowanie biegnie w czasie czytania promptów (szyna pamięci wolna), nie dekodowania. Przewidywanie: 24 sesje agentów po 50 tys. tokenów: połowa czasu serwera na turę mniej. Rywal: wiele slotów z `--no-cache-idle-slots`, zwykły zapis przyrostowy. Test: zegar zapisu i odczytu przy 12 i 50 tys. + dekodowanie przy kopii 1 GB/s, 15 min; koniec, gdy zapis < 20% tury. 
+Literatura: ZAJĘTE (ConServe 2410.01228, Tutti 2605.03375, FlatCake 2610.38355; llama.cpp PR 32303 próbował zapisu w tle i z niego zrezygnował). Zamknięta bez GPU.
+
+## Runda 104: Przetnij przewód (soczewka: problem)
+Gdy brama podaje wyliczony wynik, usuwa z promptu dane, z których powstał; model nie może liczyć od nowa tego, czego nie widzi. Podstawa: `table70`: 34-37% tekstu odpowiedzi krok po kroku odtwarza reguły mimo gotowej listy. Przewidywanie: 25-30% mniej tokenów przy równej dokładności; z myśleniem +5 pkt. Rywal: polecenie „nie sprawdzaj reguł". Test: 93 pytania `P1cot` bez reguł, 35 min; koniec, gdy tokeny spadną o < 15%. 
+Literatura: WĄSKO (Chain-of-Table 2401.04398; 2611.02395; Focused CoT 2511.22176). Zamknięta bez GPU: ukrycie danych oszczędza w druku ok. 16% tokenów, a u Qwena w jednym teście wydłużyło myśl o 54%; rywal (wynik + dane, bez myślenia) jest tańszy.
+
+# Partia 7 (soczewki: współdziałanie [nowa, zamiast obciążenia], anomalia, analogia)
+
+Soczewka `obciążenie` ma 21 sprawdzonych pomysłów i ani jednego „wolne", więc zastępuje ją `współdziałanie`: dwie znane techniki, których wspólny efekt na tym silniku NIE jest iloczynem efektów osobnych; przyczyna tej różnicy jest naszym elementem. Powód: w tej sesji prawie każdy werdykt to „znana część A ze znaną częścią B", a zadanie z definicji szuka kompozycji, więc bronić może się tylko zmierzone i wyjaśnione współdziałanie. Ideatorzy uruchomieni 2026-12-28 23:53 UTC; rundy od 105.
+
+## Runda 105: Tłumaczenie z ryglem (soczewka: analogia, sygnalizacja kolejowa)
+AR-LSAT: program z jednego myślenia wylicza wszystkie układy; procesor zbiera z nich każdą parę (klucz, wartość) i buduje GRAMATYKĘ, w której tłumaczenie pytania bez myślenia może użyć tylko istniejących atomów; predykat stały albo równy sąsiadowi jest losowany od nowa. Podstawa: ze 190 nieudanych tłumaczeń rundy 58 73% jest zdegenerowanych (55 błędów wykonania, 83 ta sama wartość dla pięciu opcji). Przewidywanie: obsłużone bez myślenia 48% -> 66%, 17,6 s wobec 26,3 s (-33%), dokładność w granicach 2 pkt od 88,7%. Rywal: potok rundy 58 z dwiema poprawkami; myślenie do 8192 ze stopem. Test zabijający: 190 nieudanych tłumaczeń od nowa pod gramatyką, ok. 5 min; koniec, gdy odzyskanych < 40% albo ich trafność < 88%. 
+Literatura: WĄSKO (KB-Plugin 2402.01619, Decode-Time Grammars 2607.18357, Draft-and-Prune 2603.17233, VERUS-LM 2501.14540). Wolne: atomy zebrane z programu samego modelu i kontrola linii. Wada wykazana przez sprawdzającego: predykat stały bywa POPRAWNY (w „must be true" dobra opcja jest zawsze prawdziwa), więc wolno odrzucać tylko „nie dokładnie jedna prawdziwa".
+WSTRZYMANA do wyniku `short110`: przewidywane 17,6 s na pytanie ma sens tylko, gdy myślenie z krótkim promptem („Chain of Draft") nie schodzi poniżej ok. 15 s przy tej samej dokładności; inaczej koniec bez GPU (kontrola).
+
+## Runda 106: Karta dewiacji (soczewka: analogia, nawigacja)
+Wagi 2-3-bitowe wydłużają myśl: na tych samych 100 pytaniach MMLU-Pro (`scratch/anom5/wait.py`) „wait" na 1000 słów: Q6 7,8, Q4 8,3, Q3 9,6, Q2 12,9; Q2_K 0,70 przy 5033 tokenach, Q4_K_M 0,80 przy 3449. 40 zapisanych myśli modelu dokładnego ocenia model skwantyzowany i odwrotnie; stałe przesunięcia tokenów trafiają na kartę wysyłaną jako `logit_bias`. Przewidywanie: Q2_K + karta 0,77-0,80 przy <= 3300 tokenach, 15-25% mniej czasu niż Q4_K_M. Rywal: Q4_K_M; sam minus na „Wait". Test: samo ocenianie, 5 min; koniec, gdy karta z połowy myśli usuwa < 25% różnicy na drugiej połowie. 
+Literatura: ZAJĘTE (RATIO 2609.39801 robi dokładnie to: te same prefiksy, stałe przesunięcia, statyczna kara na token). Zamknięta bez GPU.
+
+## Runda 107: Krótkie linie x wspólna myśl (soczewka: współdziałanie)
+Myśl na T tokenów czyta własne komórki, koszt rośnie z T^2/2, więc łączenie pytań w jedną myśl ma optimum; krótkie linie skracają myśl o połowę i podwajają opłacalną liczbę pytań, a do tego usuwają głodzenie ostatnich pytań przez limit. Przewidywanie: AR-LSAT 80-84% przy 4,8 s na pytanie; same krótkie linie 8,3 s. Rywal: same krótkie linie; stop przy pierwszej odpowiedzi. Test: 20 grup, limit 14 tys., 15 min; koniec, gdy > 5 z 20 dobija do limitu albo < 78%. Literatura w toku.
+
+## Runda 108: Limit przecieka (soczewka: współdziałanie)
+Po przymusowym zamknięciu myśli model myśli dalej w widocznej odpowiedzi: na 200 pytaniach MMLU-Pro limit 512 kosztuje 507 + 978 tokenów, limit 128 razem 1433, bez myślenia 1027 (sprawdzone, `scratch/anom5/leak.py`). Krótkie linie w myśli I w odpowiedzi zatykają przeciek. Przewidywanie: 0,70 przy ok. 900 tokenach wobec 0,710 przy 1485 (limit 512) i 0,730 przy 1742 (krótkie linie bez limitu). Rywal: najtańsza znana naprawa przecieku (sama litera po zamknięciu). Test: 200 pytań, limit 768, 12 min; koniec, gdy odpowiedź > 400 tokenów średnio albo < 0,68. 
+Literatura: ZAJĘTE (2608.03401: krótki prompt x limit; przeciek i lekarstwa w 2609.03633; llama.cpp `--reasoning-budget-message`). Zamknięta bez GPU.
+
+## Runda 109: Pień bez pytania (soczewka: współdziałanie)
+Model najpierw myśli o samych regułach (<= 1500 tokenów), potem każde pytanie rozgałęzia się na tych komórkach. Przewidywanie: AR-LSAT 85% przy 4,6 s, 28% mniej niż pień jako zwykły prefiks. Ostrzeżenie: runda 67 znalazła tylko 157 wspólnych tokenów na początku myśli. Test bez łatki: 115 pytań, 14 min; koniec, gdy mediana ogona > 3000 tokenów albo < 83%. 
+Literatura: ZAJĘTE (2612.00191: badanie bez pytania jako wspólny prefiks, koszt P/n + T; llama.cpp PR 32358 dzieli komórki prefiksu między zajętymi slotami). Zamknięta bez GPU.
+
+## Runda 110: Ignorowane polecenie w dawkach (soczewka: anomalia)
+Prośba „podczas myślenia pisz bardzo krótkie linie, najwyżej 12 słów; myśl, ile trzeba" nie jest wykonywana ani razu (0 z 200 myśli, 0 wzmianek), a myśl skraca się z 3359 do 1742 tokenów (krótsza na 186 z 200 par, dokładność 73,0 wobec 74,5; sprawdzone w `scratch/anom5/check110.py`). Gramatyka wymuszająca krótkie linie nie skracała i kosztowała 6 pkt. Metoda: bramka dodaje prośby o FORMĘ, których model nie wykonuje, aż długość przestaje spadać; prośby wykonywane albo omawiane w myśli odrzuca. Przewidywanie: MMLU-Pro 73% przy ok. 1000 tokenach; AR-LSAT 87% przy ok. 13 s wobec 26 s. Rywal: „think briefly"; samo `ask12`. Test: AR-LSAT dev, 60 pytań, dwa ramiona po 20 min; koniec, gdy tokeny spadają < 30% albo „think briefly" remisuje. 
+Literatura: ZAJĘTE (Whisper 2510.10528 i Chain of Draft na Qwen3-8B; 2503.01141 zauważa, że model nie słucha, a długość i tak się zmienia). Zamknięta bez GPU.
+
+## Runda 111: Próg z darmowych negatywów (soczewka: anomalia)
+Werdykt jednym tokenem przy ocenie odpowiedzi uczniów: zwykły próg 0,774, próg wybrany na innych pytaniach (-14,8 w log-szansach) 0,866, terse 0,846; na 385 odpowiedziach z myślą: myślenie 0,852, próg 0,878, różnica +2,6 [-0,3 +6,1], a koszt ok. 1/50. Metoda: próg bez etykiet, z ocen rzeczy na pewno złych (odpowiedzi na inne pytania, wzorzec z usuniętym członem), wysoki kwantyl ich log-szans. Rywal: jeden próg globalny z etykiet; centrowanie średnią. Test: 12 pytań x 20 negatywów, 240 zapytań po jednym tokenie, < 1 min; koniec, gdy < 85%. Uwaga: przeciw progowi globalnemu zapas to najwyżej 4 pkt (wyrocznia na pytanie 0,906), więc wygrana może być tylko kosztowa i „bez etykiet". 
+Literatura: WĄSKO (Christie i in., AIME-Con 2026: ten sam zbiór, jeden token, próg na pytanie z odpowiedzi „[REDACTED]"; 2309.04992 dopasowanie do rozkładu). Wolne: prawdziwe złe odpowiedzi zamiast pustej i kwantyl. Test tylko dlatego, że kosztuje minutę.
+Rywale policzeni na gotowych wierszach (`scratch/neg111.py eval`): próg z innych pytań 0,866, prawdziwy udział poprawnych 0,862, „połowa przyjęta" 0,783, wyrocznia 0,906, terse 0,846, myślenie 0,836.
+Kryteria przed liczbami: najlepszy z góry ustalony wariant (kwantyl 0,95 negatywów z innych pytań ALBO maksimum wzorca z wyciętą 1/3 słów) ma mieć >= 0,86 ORAZ >= 2 pkt nad progiem z „[REDACTED]" i nie być gorszy od progu z innych pytań o więcej niż 1 pkt. Dopiero wtedy drugi zbiór. W KOLEJCE: pierwsza minuta `logs/short110.sh` -> `output/explore/loop3/neg111.jsonl`.
+
+## Pomiar: krótkie linie na AR-LSAT (`short110`)
+Rundy 107 i 110 wskazały brak w linii ramion stałych: „Chain of Draft" („Keep a minimum draft for each thinking step, with 5 words at most.") skraca myśl Qwen3-8B o 37-65% bez straty na GSM8K i MATH-500 (2510.10528). Każda metoda skracająca myślenie na AR-LSAT musi to pobić. `scratch/short110.py`, dev 20-40 (pary z `base58`): `ask12` i `cod` z limitem 8192 na 115 pytaniach oraz cała grupa w jednej myśli z `ask12` (runda 107). Oczekiwanie: ok. 0,55x tokenów przy dokładności w granicach 3 pkt od 90,4%; grupa: z 12 z 20 dobijających do limitu zostaje najwyżej 5.
+W KOLEJCE: tmux `short110`, `logs/short110.sh` -> `output/explore/loop3/short110.jsonl`; po `look100`, przed `bird`; potem `python3 -I scratch/short110.py eval`. Rozstrzyga test zabijający rundy 107 i nowe ramię stałe dla rund 100, 105, 107.
+
+# Status po 80 rundach
+
+Data: 2026-12-29. Rundy 61-80 zamknięte (część późniejszych też: 81-83, 85-87, 89-99, 101-104, 106, 108-110). Metody brak. Rundy 61-80: 14 zajętych, 6 odpadło, 64 min GPU w rundach. Razem 1-80: 43 zajęte, 37 odpadło.
+
+Lejek rund 61-80 z `rounds.csv`:
+| soczewka | wybrane | zajęte wprost | wąsko | wolne | testowane na GPU | przeszły | GPU min |
+|---|---|---|---|---|---|---|---|
+| obciążenie | 5 | 2 | 3 | 0 | 1 | 0 | 17 |
+| anomalia | 4 | 2 | 2 | 0 | 0 (2 w rachunku) | 0 | 0 |
+| analogia | 3 | 2 | 1 | 0 | 1 | 0 | 44 |
+| silnik | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| problem | 3 | 1 | 2 | 0 | 1 (1 w rachunku) | 0 | 3 |
+| odwrócenie | 2 | 1 | 1 | 0 | 0 (1 w rachunku) | 0 | 0 |
+
+Pomiary: czas kroku wewnątrz silnika (`trace`), szerokość paczki (`width`), powtórka czytania; w kolejce kafelki czytania (`tile96`), linia krótkich promptów (`short110`), zapas na BIRD. Anomalie: sekcja 4 pliku faktów (m.in. przeciek limitu myślenia, ignorowane polecenie skraca myśl o połowę, próg werdyktu przy log-szansach -14,8 zamiast 0). Kontynuacje: żadnej, bo każda przegrana leżała w zapasie, kontroli albo literaturze.
+
+Trzy sygnały:
+1. Werdykty „wolne": 0 (także wśród zamkniętych rund po 80).
+2. Testy dymne z przedziałem wyraźnie powyżej zera na korzyść metody: 0.
+3. Najlepszy trop: bez zmian runda 20, +0,7 pkt [-0,2; +1,7]. Nowy trop poboczny z rundy 80: werdykt jednym tokenem z przeniesionym progiem +3,0 [+0,5; +6,2] nad myśleniem przy ok. 1/50 czasu (znana technika; własny element sprawdza runda 111).
+
+Soczewki: `obciążenie` ma ok. 21 sprawdzonych pomysłów bez „wolne", zastępuje ją `współdziałanie` (od partii 7).
+Otwarte: 84, 88, 100 (kolejka GPU), 105, 107, 111 (literatura).

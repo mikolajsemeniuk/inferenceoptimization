@@ -1,0 +1,264 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 28e01c6..ed3a9af 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -63,7 +63,8 @@ static common_speculative_output_limits server_output_limits(const common_params
+     auto result = common_speculative_get_output_limits(
+             params.n_batch, params.n_parallel, common_speculative_n_max(&params.speculative));
+ 
+-    result.total   = std::max<int32_t>(1, result.total);
++    // prompt_logprobs_from can request an output for every token of a batch
++    result.total   = std::max<int32_t>(params.n_batch, result.total);
+     result.per_seq = std::max<int32_t>(1, result.per_seq);
+     return result;
+ }
+@@ -137,6 +138,19 @@ static std::vector<llama_token> server_sample_and_accept_synth(
+     return result;
+ }
+ 
++// log-softmax of one row of raw logits, read at token id and at the most likely token
++static prompt_token_logprob get_prompt_token_logprob(const float * logits, int32_t n_vocab, llama_token id) {
++    const llama_token top_id = (llama_token) (std::max_element(logits, logits + n_vocab) - logits);
++
++    double sum = 0.0;
++    for (int32_t i = 0; i < n_vocab; i++) {
++        sum += expf(logits[i] - logits[top_id]);
++    }
++    const float top_logprob = (float) -log(sum);
++
++    return { id, logits[id] - logits[top_id] + top_logprob, top_id, top_logprob };
++}
++
+ // state diagram: https://github.com/ggml-org/llama.cpp/pull/9283
+ enum slot_state {
+     SLOT_STATE_IDLE,
+@@ -160,6 +174,7 @@ struct server_batch {
+         bool is_prompt; // for stats tracking
+         int32_t decision_order = 0;
+         int32_t i_embd = -1; // row in embd, -1 if this is a token
++        llama_token logprob_of = LLAMA_TOKEN_NULL; // if set, read the log-probability of this (next prompt) token from the output
+     };
+     std::vector<token> tokens;
+     int32_t n_tokens_alloc = 0;
+@@ -234,6 +249,12 @@ struct server_batch {
+         tokens[idx].output = output;
+     }
+ 
++    void set_logprob_of(int32_t idx, llama_token token) {
++        GGML_ASSERT(idx >= 0 && idx < (int32_t)tokens.size());
++        tokens[idx].output     = true;
++        tokens[idx].logprob_of = token;
++    }
++
+     void set_decision_order(int32_t idx, int32_t order) {
+         GGML_ASSERT(idx >= 0 && idx < (int32_t)tokens.size());
+         tokens[idx].decision_order = order;
+@@ -327,6 +348,7 @@ struct server_slot {
+     size_t n_sent_text = 0; // number of sent text character (i.e. handle partial UTF-8 on streaming)
+ 
+     std::vector<completion_token_output> generated_token_probs;
++    std::vector<prompt_token_logprob>    prompt_logprobs; // filled ubatch by ubatch, see task_params::prompt_logprobs_from
+ 
+     bool has_next_token = true;
+     bool has_new_line   = false;
+@@ -443,6 +465,7 @@ struct server_slot {
+         }
+         generated_tokens.clear();
+         generated_token_probs.clear();
++        prompt_logprobs.clear();
+         json_schema = json();
+ 
+         task_prev = std::move(task);
+@@ -1996,6 +2019,9 @@ private:
+             // TODO: getting pre sampling logits is not yet supported with backend sampling
+             use_backend_sampling &= !need_pre_sample_logits;
+ 
++            // the backend samplers accept only a few outputs per sequence
++            use_backend_sampling &= task.params.prompt_logprobs_from < 0;
++
+             // TODO: check verify if this actually works with TTS
+             use_backend_sampling &= task.type != SERVER_TASK_TYPE_TTS;
+ 
+@@ -2385,6 +2411,8 @@ private:
+             }
+         }
+ 
++        res->prompt_logprobs = std::move(slot.prompt_logprobs);
++
+         res->generation_params = slot.task->params; // copy the parameters
+ 
+         queue_results.send(std::move(res));
+@@ -4124,6 +4152,12 @@ private:
+                                 n_past = 0;
+                             }
+ 
++                            // the log-probability of a prompt token is read from the output of the token before it,
++                            // so that one must be evaluated (after the chunk reuse above, which can move n_past forward)
++                            if (slot.task->params.prompt_logprobs_from > 0) {
++                                n_past = std::min(n_past, slot.task->params.prompt_logprobs_from - 1);
++                            }
++
+                             llama_pos pos_next = slot.prompt.tokens.pos_next(n_past);
+ 
+                             // number of cached tokens shared with the new prompt, before any checkpoint is restored
+@@ -4412,6 +4446,12 @@ private:
+                         if (!slot.task->decision.order.empty()) {
+                             batch.set_decision_order(batch.size() - 1, slot.task->decision.order[slot.prompt.n_tokens()]);
+                         }
++                        if (slot.task->params.prompt_logprobs_from > 0) {
++                            const int32_t i_next = slot.prompt.n_tokens() + 1;
++                            if (i_next >= slot.task->params.prompt_logprobs_from && i_next < slot.task->n_tokens()) {
++                                batch.set_logprob_of(batch.size() - 1, input_tokens[i_next]);
++                            }
++                        }
+                         slot.prompt.tokens.push_back(cur_tok);
+ 
+                         // break at the last user message, or at user messages at least min step past the last checkpoint
+@@ -4709,7 +4749,56 @@ private:
+         return true;
+     }
+ 
++    // read the requested prompt log-probabilities from the decoded sub-batch
++    void collect_prompt_logprobs(int32_t n_batch_tokens, int32_t off) {
++        struct row {
++            const float *        logits;
++            llama_token          id;
++            server_slot *        slot;
++            prompt_token_logprob out;
++        };
++        std::vector<row> rows;
++        for (int32_t i = off; i < off + n_batch_tokens; i++) {
++            const auto & t = batch.tokens[i];
++            if (t.logprob_of == LLAMA_TOKEN_NULL || !slots[t.id_slot].task) {
++                continue;
++            }
++            const float * logits = llama_get_logits_ith(ctx_tgt, i - off);
++            if (logits == nullptr) {
++                throw std::runtime_error("failed to get the logits of a prompt token");
++            }
++            rows.push_back({ logits, t.logprob_of, &slots[t.id_slot], {} });
++        }
++        if (rows.empty()) {
++            return;
++        }
++
++        // one row is a softmax over the vocabulary, spread them over a few threads
++        const int32_t n_vocab   = llama_vocab_n_tokens(vocab);
++        const size_t  n_threads = std::min<size_t>(rows.size() / 8 + 1, std::max(1, params_base.cpuparams.n_threads));
++        std::atomic<size_t> next{0};
++        auto work = [&]() {
++            for (size_t i = next++; i < rows.size(); i = next++) {
++                rows[i].out = get_prompt_token_logprob(rows[i].logits, n_vocab, rows[i].id);
++            }
++        };
++        std::vector<std::thread> workers;
++        for (size_t i = 1; i < n_threads; i++) {
++            workers.emplace_back(work);
++        }
++        work();
++        for (auto & w : workers) {
++            w.join();
++        }
++
++        for (const auto & r : rows) {
++            r.slot->prompt_logprobs.push_back(r.out);
++        }
++    }
++
+     void post_decode(int32_t n_batch_tokens, int32_t off) {
++        collect_prompt_logprobs(n_batch_tokens, off);
++
+         // for checking if a given batch index is inside the current sub-batch
+         auto is_inside_view = [&](int32_t idx) {
+             return idx >= off && idx < off + n_batch_tokens;
+@@ -5306,6 +5395,16 @@ std::unique_ptr<server_res_generator> server_routes::handle_completions_impl(
+             task.params.oaicompat_cmpl_id = completion_id;
+             task.params.oaicompat_model   = meta->model_name;
+ 
++            const int32_t logprobs_from = task.params.prompt_logprobs_from;
++            if (logprobs_from >= 0) {
++                if (logprobs_from < 1 || logprobs_from >= task.n_tokens()) {
++                    throw std::invalid_argument(string_format("prompt_logprobs_from must be in [1, %d] for this prompt", task.n_tokens() - 1));
++                }
++                if (res_type != TASK_RESPONSE_TYPE_NONE || task.params.stream || task.params.n_cmpl > 1 || task.tokens.has_mtmd) {
++                    throw std::invalid_argument("prompt_logprobs_from is only supported by /completion, not with streaming, n_cmpl > 1 or a multimodal model");
++                }
++            }
++
+             // prepare child tasks
+             if (task.params.n_cmpl > 1) {
+                 int n_children = task.params.n_cmpl - 1;
+diff --git a/tools/server/server-schema.cpp b/tools/server/server-schema.cpp
+index e72617d..f74dc89 100644
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -70,6 +70,10 @@ std::vector<std::unique_ptr<field>> make_llama_cmpl_schema(const common_params &
+         ->set_hard_limits(0, INT32_MAX)
+         ->set_desc("Min chunk size to attempt reusing from the cache via KV shifting. See --cache-reuse arg"));
+ 
++    add((new field_num("prompt_logprobs_from", params.prompt_logprobs_from))
++        ->set_hard_limits(-1, INT32_MAX)
++        ->set_desc("Return prompt_logprobs: the log-probability of every prompt token from this index (>= 1) to the last one. Only for /completion without streaming (-1 = disabled)"));
++
+     // TODO: implement t_max_prompt_ms
+     // add((new field_num("t_max_prompt_ms", params.t_max_prompt_ms))
+ 
+diff --git a/tools/server/server-task.cpp b/tools/server/server-task.cpp
+index 9b2ba5a..ccdb848 100644
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -351,6 +351,18 @@ json server_task_result_cmpl_final::to_json_non_oaicompat() {
+     if (!stream && !probs_output.empty()) {
+         res["completion_probabilities"] = completion_token_output::probs_vector_to_json(probs_output, post_sampling_probs);
+     }
++    if (!prompt_logprobs.empty()) {
++        json arr = json::array();
++        for (const auto & p : prompt_logprobs) {
++            arr.push_back({
++                {"id",          p.id},
++                {"logprob",     p.logprob},
++                {"top_id",      p.top_id},
++                {"top_logprob", p.top_logprob},
++            });
++        }
++        res["prompt_logprobs"] = std::move(arr);
++    }
+     return response_fields.empty() ? res : json_get_nested_values(response_fields, res);
+ }
+ 
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index aa6b779..14576ae 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -89,6 +89,8 @@ struct task_params {
+     int32_t n_indent  =  0; // minimum line indentation for the generated text in number of whitespace characters
+     int32_t n_cmpl    =  1; // number of completions to generate from this prompt
+ 
++    int32_t prompt_logprobs_from = -1; // return the log-probabilities of the prompt tokens from this index on, -1 = off
++
+     int32_t n_cache_reuse = 0; // min chunk size to attempt reusing from the cache via KV shifting (0 = disabled)
+ 
+     int64_t t_max_prompt_ms  = -1; // TODO: implement
+@@ -405,6 +407,14 @@ struct completion_token_output {
+ 
+ };
+ 
++// log-probability of a prompt token given everything before it, from the raw logits
++struct prompt_token_logprob {
++    llama_token id;
++    float       logprob;
++    llama_token top_id; // the most likely token at this position
++    float       top_logprob;
++};
++
+ struct server_task_result_cmpl_final : server_task_result {
+     common_chat_input content;
+     llama_tokens tokens;
+@@ -425,6 +435,7 @@ struct server_task_result_cmpl_final : server_task_result {
+ 
+     bool post_sampling_probs;
+     std::vector<completion_token_output> probs_output;
++    std::vector<prompt_token_logprob> prompt_logprobs; // see task_params::prompt_logprobs_from
+     std::vector<std::string>  response_fields;
+ 
+     task_params generation_params;
