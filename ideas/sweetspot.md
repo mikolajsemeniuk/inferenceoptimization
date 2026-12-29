@@ -38,17 +38,21 @@ The recipe is what the method consists of today. A change joins it by step 7 of 
 | budget of about 3000 tokens | 2.45x wall at equal F1 against the full document | technique published; the number and its growth with busy slots are our measurement | grid and fresh |
 | thinking on the selected context | +14 F1 over the direct answer | published | grid and fresh |
 
-Total gain over the rule: 0 (the recipe is the rule). Elements of ours: none.
+Until 2026-12-29 18:43 UTC the recipe was the rule (table above). Since then it is P below, with one element of ours (part 4); its gain over the rule is measured on `sealed`.
 
-Candidate recipe R under acceptance since 2026-12-29 17:28 UTC on 580 new questions (`b/a1`, `b/a2`); no embedding model, no thinking:
+Recipe P (`rcards-900-700`, round 141), measured on 580 new questions (`b/a1`, `b/a2`) on 2026-12-29; no embedding model, no thinking:
 
-| part | published or ours |
-|---|---|
-| 1. from the question alone one line of 2-3 sub-questions, kept in the prompt before and after the text (`form`) | published (2211.03277, 2602.04853, MAGNET 2612.16618); round 137 |
-| 2. card of 900 tokens: the opening of EVERY article; articles named in the question and their title-link neighbours get 3x the length | links published (DetouR 2611.19967); lengths by links with nothing dropped: ours, thin |
-| 3. terse steps over the card; question + sub-questions + steps are the BM25 query for 700 more tokens, appended to the same prefix; terse steps again | published (ITER-RETGEN 2305.15294) |
+| part | published or ours | what it adds on `b` |
+|---|---|---|
+| 1. from the question alone one line of 2-3 sub-questions, kept in the prompt before and after the text (`form`) | published (2211.03277, 2602.04853, MAGNET 2612.16618) | on 3000 bge-m3 tokens +1.5 [-0.6, +3.7] over the question on both sides here, +2.5 [+0.4, +4.6] on `a1`+`a2` |
+| 2. card of 900 tokens: the opening of EVERY article, no article dropped; 3x the length for articles named in the question and their title-link neighbours | openings and links published (DetouR 2611.19967) | the longer openings add nothing when a fetch follows for every question (-0.5 [-2.8, +1.8], rounds 138, 139 failed); with the receipt about +1 |
+| 3. terse steps over the card | published | |
+| 4. receipt: when the answer string stands in the card (yes/no exempt, "not mentioned" = no receipt) it is served | the check is published (TASR 2606.13814); OURS: it is a safe stop only because the first view omits no article | 0.32x less time and +1.9 [+0.0, +3.9]; over a random stop +1.5 [+0.3, +2.8]; the same check on a view that drops articles -2.5 [-4.3, -0.6], interaction +4.4 [+2.0, +6.8] |
+| 5. without a receipt (18%): 700 tokens by BM25 on question + sub-questions + steps, appended to the same prefix; terse steps again | published (ITER-RETGEN 2305.15294) | first answers there 0.286, second 0.365 |
 
-On the tuning set `a1`: 0.670 at 0.95 s against 0.657 at 3.13 s for the rule with thinking (+1.3 [-3.0, +5.5] at 0.30x) and 0.666 at 1.24 s for the form on 3000 bge-m3 tokens. Chosen there as the best of nine arms.
+ACCEPTED on 2026-12-29 18:43 UTC (round 141; live clock on `b/a2` 0.685 at 0.630 s against 0.673 at 0.948 s for R). With the first view chosen by bge-m3 the receipt loses 2.5 points [-4.6, -0.5]; interaction +4.5 [+1.6, +7.4].
+
+P: F1 0.686 at a modelled 0.643 s (replayed on the clocked rows of the always-fetch version R, 0.667 at 0.95 s). Against 3000 bge-m3 tokens with the sub-questions (`form-3000`, 0.675 at 1.26 s) +1.1 [-1.6, +3.8] at 0.51x; against one reading of the card of 1600 tokens (0.660 at 0.76 s) +2.6 [+0.2, +5.0]. The confirmation on `sealed` and its criteria: changelog, `## POTWIERDZENIE na sealed`.
 
 Measured candidates that are not in the recipe:
 
@@ -235,7 +239,7 @@ From the entries themselves (their "Open", "Left:" and "a different verdict need
 | QuALITY dev 40 + train 40 documents | 1403 | tuning; 75 dev and 110 train documents are unused |
 | multi-hop acceptance `a1` | 300 (100 per task), `datasets/sweetspot/a1.jsonl` | decides rounds 130-134, then tuning |
 | multi-hop acceptance `a2` | 262 (MuSiQue 62) | decides rounds 135-139, then tuning; `a3` and later hold HotpotQA and 2Wiki only |
-| multi-hop acceptance `b/a1`, `b/a2` | 300 (100 per task) + 280 (MuSiQue 80), `datasets/sweetspot/b/` (built with `-skip 1700`); `b/a3`-`a5` hold 400 HotpotQA and 2Wiki questions | unused; question texts shared with no other set |
+| multi-hop acceptance `b/a1`, `b/a2` | 300 (100 per task) + 280 (MuSiQue 80), `datasets/sweetspot/b/` (built with `-skip 1700`); `b/a3`-`a5` hold 400 HotpotQA and 2Wiki questions | `a1`, `a2` decided rounds 138-143, tuning now; `a3`-`a5` unused; question texts shared with no other set |
 | LongBench-E questions that are not in LongBench (`lbe` in `scratch/ss/lib.py`) | 290 HotpotQA + 294 2Wiki, original documents (369 above 6000 tokens) | unused |
 | multi-hop on long documents `long30/a1`, `a2` | 300 + 272, about 26,000 words each | a sample of `a1` is used by the map; `a2` unused |
 | multi-hop SEALED | 750 (250 per task), `datasets/sweetspot/sealed.jsonl` | sealed: no arm runs on it before the confirmation |

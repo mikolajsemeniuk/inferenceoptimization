@@ -3454,3 +3454,74 @@ Cztery sygnały:
 4. Najlepszy trop: R na `a1` 0,670 przy 0,95 s wobec 0,657 przy 3,13 s dla reguły (+1,3 [-3,0; +5,5] przy 0,30x czasu), wybrany na tych samych pytaniach.
 
 Biegnie: tmux `runner`, odbiór na `b/a1` + `b/a2`, koniec `ACCDONE` ok. 18:35 UTC, czekacz w tle.
+
+## Runda 143: Odpowiedź u siebie (kryteria zapisane 17:30 UTC; F1 z `b` nieoglądane)
+Soczewka: wild. Trzeci ideator niezależnie wskazał kwit; jego wersja jest ostrzejsza: odpowiedź musi stać w artykule, którego tytuł wymienia pytanie albo kroki modelu (`home()` z `scratch/ss/ideas/wild3/f.py`, zamrożona). Podstawa: `a1`+`a2` -0,0 [-1,8; +1,8] wobec R przy ok. 0,68x czasu, dalej idzie 25% pytań zamiast 19%.
+Rywal: zwykły kwit z rundy 141 (różnica w odtworzeniu tylko ok. 0,4 pkt).
+Zalicza (odtworzenie na `b`): wobec R cały przedział powyżej -3 pkt przy co najmniej 20% mniej czasu i nad zwykłym kwitem dolny koniec powyżej 0. Zabija: poniżej +0,5 nad zwykłym kwitem; wtedy zostaje prostsza reguła.
+W zapasie z tej partii: wspólna karta dla kilku pytań („jedna sala, wielu gości", dwaj ideatorzy), NVFP4 do pierwszego czytania.
+
+## Literatura do rundy 141: NARROW; test 2x2 zapisany 17:33 UTC przed wynikami
+Sama kontrola napisu jest zajęta (TASR 2606.13814 ma ją w kodzie jako `answer_in_evidence`). Wolne: ta kontrola jest bezpiecznym stopem tylko wtedy, gdy pierwszy widok nie pomija żadnego artykułu.
+Dlatego elementem własnym jest INTERAKCJA, a nie kwit. Test na tych samych 580 pytaniach `b`: pierwszy widok pełny (`fcards-900-700`) albo wybrany (`fsel-900-700`: 900 tokenów z bge-m3, reszta potoku identyczna; nowe ramię, `FSELDONE`) x kwit albo zawsze doczytuj. Druga kontrola: `fdetour-900-700` (ta sama forma karty, ale część artykułów wypada).
+Dodatkowe wymaganie dla rundy 141 (obok wcześniejszych): (kwit - zawsze) na karcie minus (kwit - zawsze) na widoku wybranym, dolny koniec powyżej 0. Przewidywanie: ok. +3 pkt. Jeśli przedział obejmie zero, interakcja jest nieudowodniona i element własny nie wchodzi, choćby sam przepis był szybki.
+
+## Wynik ODBIORU na `b/a1` + `b/a2` (18:32 UTC, 580 nowych pytań, `head0`; `fsel` jeszcze biegnie)
+F1 na `b/a1` / `b/a2`: R 0,662 / 0,673 (0,95 s); `fflats-900-700` 0,661 / 0,684 (0,95); `fdetour-900-700` 0,673 / 0,667 (0,92); `fcard-1600` 0,634 / 0,689 (0,76); `fflat-1600` 0,626 / 0,664 (0,77); `form-3000` 0,660 / 0,692 (1,26); `qboth-3000` 0,644 / 0,677 (1,17).
+* A (konfiguracja): R wobec `qboth-3000` +0,7 [-2,1; +3,6] przy 0,81x, wobec `form-3000` -0,8 [-3,4; +1,8] przy 0,75x. Próg dolnego końca to -3, jest -3,4: NIEROZSTRZYGNIĘTE, nie zaliczone.
+* B (długości według powiązań): nad `fflats` -0,5 [-2,8; +1,8], nad `fdetour` -0,3 [-2,9; +2,4]: ZABITE. Rundy 138 i 139 odpadają (`control`). Karta zostaje w kandydacie jako część znana; o jej usunięciu decyduje ramię `rflats` na `sealed`.
+* Runda 141 (kwit, odtworzenie na tych samych wierszach): F1 0,686 przy modelowanych 0,643 s. Wobec R +1,9 [+0,0; +3,9] przy 0,68x czasu; nad losowym stopem +1,5 [+0,3; +2,8]; wobec `fcard-1600` +2,6 [+0,2; +5,0] przy 0,84x; wobec `form-3000` +1,1 [-1,6; +3,8] przy 0,51x. Wszystkie progi zapisane o 17:28 spełnione na modelu czasu; zegar na żywo (`rcards-900-700` na `b/a2`, `RCLIVEDONE`) jest w kolejce.
+  Interakcja z drugą kontrolą (powiązania wybierają artykuły, reszta wypada): kwit na pełnej karcie +1,9 [+0,0; +3,9], na wybranych artykułach -2,5 [-4,3; -0,6], różnica +4,4 [+2,0; +6,8]. Dla równych początków +2,9 [+0,5; +5,2]. Główna kontrola (`fsel`, fragmenty z bge-m3) ok. 18:42.
+* Runda 142: +1,0 [-1,4; +3,5] nad R, próg +2: odpada (`noise`).
+* Runda 143: -0,4 [-1,4; +0,4] wobec 141, próg +0,5: odpada; zostaje prostsza reguła.
+
+## POTWIERDZENIE na `sealed` (750 pytań, 250 na zadanie): plan i kryteria zapisane 18:33 UTC, przed wynikiem `fsel` i przed jakimkolwiek biegiem na `sealed`
+Rusza tylko wtedy, gdy interakcja z `fsel` na `b` ma dolny koniec powyżej 0. Przepis P = `rcards-900-700` na żywo: podpytania z samego pytania, karta z początkiem KAŻDEGO artykułu, krótkie kroki, kwit, a bez kwitu 700 tokenów według BM25 i druga odpowiedź.
+Warunek A z 17:26 dotyczył R; P jest inną, tańszą wersją i rozstrzygają o niej progi rundy 141 z 17:28.
+Kryteria (wszystkie razem = METHOD CONFIRMED; czas zegarowy, bez doliczania 0,42 s osadzania rywalom):
+1. Wobec reguły (`think-3000`, z głowicą): cały przedział F1 powyżej -3 pkt i co najmniej 50% mniej czasu. Spodziewane: +0,5 +-2,7 przy 0,2x.
+2. Wobec najmocniejszego ramienia bez myślenia (`form-3000`): cały przedział powyżej -3 pkt i co najmniej 30% mniej czasu. Spodziewane +1 przy 0,5x.
+3. Nad pełną linią stałych ramion (`flat-1600`, `fcard-1600`, `qboth-3000`, `form-3000`, `think-3000`) przy równym czasie (najlepsza mieszanka dwóch ramion): dolny koniec powyżej 0. Gdy P jest szybszy od wszystkich, porównuję z najszybszym z nich.
+4. Element własny, interakcja: (kwit - zawsze doczytaj) na pełnej karcie minus to samo na widoku wybranym (`fsel`): dolny koniec powyżej 0. Spodziewane +4.
+5. Kwit wobec losowego stopu o tym samym odsetku (z wierszy `fcards`): dolny koniec powyżej 0; wobec `fcards` (bez kwitu) cały przedział powyżej -3 pkt i co najmniej 20% mniej czasu.
+Tabela „bez jednej części": bez kwitu `fcards`; bez doczytania (pierwsza odpowiedź z tych samych wierszy) i `fcard-1600`; bez podpytań `rqcards`; bez powiązań `rflats`; bez pełnego widoku: kwit na `fsel`.
+Kolejność (min): `qboth-3000` (15 + 5 osadzania), `rcards` 8, `think-3000` 39, `fcards` 12, `fsel` 12, `form-3000` 15,5, `flat-1600` 8, `fcard-1600` 9,5, `rqcards` 7, `rflats` 8; razem ok. 140 min. Przy starcie przed 18:50 koniec ok. 21:10.
+
+## Runda 141, interakcja z główną kontrolą (18:41 UTC, 580 pytań `b`): ZALICZONA, `sealed` rusza
+`fsel-900-700` (ten sam potok, pierwszy widok = 900 tokenów z bge-m3): zawsze doczytuj 0,652 przy 0,947 s; z kwitem 0,627, czyli -2,5 [-4,6; -0,5]. Na pełnej karcie kwit daje +1,9 [+0,0; +3,9]. Interakcja +4,5 [+1,6; +7,4] (przewidywane ok. +3, próg: dolny koniec powyżej 0). Dla równych początków +2,9 [+0,2; +5,8].
+Przyczyna widoczna w wierszach: kwit pada równie często (79% i 82%), ale pierwsza odpowiedź z kwitem ma na wybranym widoku 0,672 (doczytanie: 0,704), a na pełnym 0,758 (doczytanie: 0,735). Napis odpowiedzi stoi w tekście także wtedy, gdy brakuje artykułu z drugim skokiem.
+Biegnie: tmux `runner`: `rcards` na żywo na `b/a2` (`RCLIVEDONE`), potem osadzenia `sealed` i 10 ramion według planu z 18:33; znaczniki `SRDONE`, `STDONE`, `SIDONE`, `SLINEDONE`, `SEALDONE` (ok. 21:05 UTC). Wynik czyta `scratch/ss/conf.py sealed` oraz `r141.py head0 sealed fcards-900-700` / `fsel-900-700` i `inter.py`. Jeśli zegar na żywo nie potwierdzi co najmniej 20% mniej czasu niż R, kolejkę zatrzymuję przed ramionami na `sealed`.
+
+## Runda 141 na żywo (18:43 UTC, `b/a2`, 280 pytań) i PRZYJĘCIE do przepisu
+`rcards-900-700` 0,685 przy 0,630 s (R: 0,673 przy 0,948 s): 0,66x czasu na zegarze (model: 0,68x), F1 +1,2 [-1,7; +4,1], stop na 80% pytań. Wszystkie progi z 17:28 i 17:33 spełnione: kwit z pełnego widoku wchodzi do przepisu jako element własny (NARROW: sama kontrola napisu jest z TASR, nasza jest zależność od pełnego widoku). Osadzenia `sealed` ruszyły o 18:43.
+
+## Błąd w biegu potwierdzenia (19:24 UTC): 300 zamiast 750 pytań na ramię
+`scratch/ss/s130.py` obcinał każdy zestaw do 300 pytań (100 na zadanie), także `sealed`. Pierwsze ramiona (`qboth`, `rcards`, `think`, `fcards`, `fsel`, `form`) objęły więc 300 z 750. Zauważone przy podglądzie w połowie biegu, czyli WIDZIAŁEM wyniki 300 pytań: `rcards` 0,677 przy 0,615 s; `think-3000` 0,665 przy 3,218 s (+1,2 [-3,4; +5,6] przy 0,19x); `fcards` 0,658 (+1,8 [-0,7; +4,5]); `qboth` 0,659; `fsel` 0,637; kwit nad losowym stopem +0,9 [-0,8; +2,7].
+Plan się nie zmienia: 750 pytań, przepis, ramiona i kryteria z 18:33 (zapisane przed biegiem) zostają co do słowa; dobiegam brakujące 450 pod tymi samymi etykietami. Dla uczciwości raport poda też osobno wynik na 450 pytaniach, których nie widziałem przed tą decyzją. Wniosku z samych 300 nie wyciągam.
+Kolejka: `rcards`, `think` (`ST2DONE` ok. 19:58), `fcards`, `fsel` (`SI2DONE` ok. 20:12), `form`, `flat-1600`, `fcard-1600` (`SLINEDONE` ok. 20:39), `qboth`, `rqcards`, `rflats` (`SEALDONE` ok. 21:03).
+
+## Potwierdzenie, stan 20:14 UTC: pięć ramion z 750 pytaniami, kryterium 5 NIE przeszło
+F1 / s na pytanie: przepis `rcards` 0,674 / 0,609; `fcards` (zawsze doczytuj) 0,677 / 0,931; `fsel` 0,651 / 0,948; `think-3000` (reguła) 0,663 / 3,198.
+* Kryterium 1 przeszło: wobec reguły +1,1 [-1,6; +3,9] przy 0,19x czasu (na 450 niewidzianych +1,1 [-2,4; +4,6]).
+* Kryterium 4 przeszło: interakcja +4,4 [+2,1; +6,8] (kwit na karcie +0,1 [-1,5; +1,7], na widoku wybranym -4,3 [-6,2; -2,5]); na 450 niewidzianych +5,0 [+1,7; +8,4].
+* Kryterium 5: wobec `fcards` -0,2 [-1,9; +1,4] przy 0,65x czasu (przeszło), ale nad losowym stopem +1,1 [-0,1; +2,3], a miało być całe powyżej 0: NIE przeszło (ramię na żywo: +0,8 [-0,6; +2,2]).
+Skoro kryteria miały obowiązywać wszystkie razem, METHOD CONFIRMED nie padnie w tej sesji, niezależnie od reszty tabeli. Nie zmieniam progu po fakcie.
+* Co to znaczy: na pełnej karcie bezpieczny jest prawie KAŻDY stop, bo druga porcja i tak mało wnosi. Kwit dokłada swoje głównie na MuSiQue.
+* Łącznie na `b` + `sealed` (1330 pytań, żadne nie kształtowało reguły; to opis, a nie próg zapisany wcześniej): nad losowym stopem +1,3 [+0,4; +2,1], nad samą pierwszą odpowiedzią (bez doczytania) +1,4 [+0,4; +2,4] za ok. 11% więcej czasu (model). Zadania: HotpotQA +0,3, 2Wiki +1,0 [-0,1; +2,1], MuSiQue +2,3 [+0,3; +4,2]. Efekt jest prawdziwy, ale mały, poniżej progu 3 pkt.
+* Nowy najprostszy rywal: podpytania + karta 900 tokenów + jedna krótka odpowiedź: 0,668 przy ok. 0,56 s (model), same znane części.
+* Powiększenia nie robię: zostały tylko nieużyte pytania HotpotQA i 2Wiki, gdzie efekt jest najmniejszy; MuSiQue się skończyło.
+Biegną dalej (kryteria 2 i 3 oraz tabela „bez jednej części"): `form`, `flat-1600`, `fcard-1600`, `qboth`, `rqcards`, `rflats`; `SEALDONE` ok. 21:03.
+
+# Status po 140 zamkniętych rundach (2026-12-29 20:15 UTC)
+
+Od poprzedniego statusu zamknięte: 138, 139, 142, 143 (odpadły), 141 (przyjęta na odbiorze). Otwarte: 136 i 140 (nie biegły).
+Od rundy 130: 12 zamkniętych, 1 przyjęta, 2 to nowe stałe ramiona, 9 odpadło. Literatura od rundy 130: 1 TAKEN, 4 NARROW (137, 138, 139, 141), 0 FREE.
+Lejek soczewek od 130 (zamknięte / przyjęte / stałe ramię): wild 5/0/1, signal 3/1/0, stack 2/0/0, inversion 1/0/0, result 1/0/1.
+Przepis: podpytania z pytania (znane) + początek każdego artykułu, dłuższy dla powiązanych (znane) + krótkie kroki (znane) + kwit na pełnym widoku (nasze, NARROW) + doczytanie według kroków (znane). Na `sealed` wobec reguły +1,1 [-1,6; +3,9] F1 przy 0,19x czasu.
+Zmierzone prace: tylko pytania wieloetapowe z Wikipedii. Obserwacje: 6 nowych dziś, 3 użyte. Nowych dochodzeń i kontynuacji brak.
+
+Cztery sygnały:
+1. Przyjęte do przepisu: 1 (runda 141, na odbiorze); na `sealed` jedno z jej kryteriów nie przeszło.
+2. Testy wyraźnie nad zerem: czas przepisu wobec reguły 5,3x krótszy na zegarze przy F1 w granicach 3 pkt; interakcja kwitu z pełnym widokiem +4,4 [+2,1; +6,8] na `sealed`.
+3. Elementy własne: jeden (kwit jest bezpieczny tylko na widoku, który nie pomija artykułu); zjawisko potwierdzone dwa razy, ale jego wkład do przepisu jest mały.
+4. Najlepszy trop: ten przepis jako konfiguracja oraz zasada „pokaż początek wszystkiego, wtedy wolno skończyć wcześnie".

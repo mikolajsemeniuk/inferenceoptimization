@@ -134,3 +134,8 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 133,2026-12-29,result,Second portion for every question with the first steps as the query,TAKEN,prior-art,arm,published,11,1.3,-2.1,4.6
 135,2026-12-29,wild,Skim of every article plus BM25 passages without an embedding model,none,smoke,failed,control,10,-2.1,-5.7,1.5
 137,2026-12-29,wild,Hop form with blanks before and after the passages,NARROW,smoke,arm,control,55,0.5,-1.9,2.9
+138,2026-12-29,inversion,Linked card: openings of all articles with 3x length for title-linked ones,NARROW,accept,failed,control,20,-0.5,-2.8,1.8
+139,2026-12-29,stack,Look over then steps then fetch with the linked card,NARROW,accept,failed,control,85,-0.3,-2.9,2.4
+142,2026-12-29,signal,Two alarms: no title link or no second receipt goes to 3000 tokens with the form,none,accept,failed,noise,0,1.0,-1.4,3.5
+143,2026-12-29,wild,Receipt only from an article named by the question or the steps,none,accept,failed,control,0,-0.4,-1.4,0.4
+141,2026-12-29,signal,Receipt on an exhaustive card: stop when the answer stands in a view that omits no article,NARROW,accept,accepted,,30,2.6,0.2,5.0
