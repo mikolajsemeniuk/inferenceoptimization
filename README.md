@@ -19,11 +19,11 @@
 
 
 ## Research loop
-The search for a method around the sweet spot (about 3000 tokens of selected context, `ideas/sweetspot.md`) is run by an agent. Its rules are in `CLAUDE.md`, its stop condition (with the time limit) in `goal.md`.
+The search for a selection method built on the sweet spot (a question about a long document needs the roughly 3000 tokens most relevant to it; `ideas/sweetspot.md`) is run by an agent. A candidate has to select by relevance, beat the same pipeline with a question-blind view (`lead`, `random`), and hold on two kinds of documents where selection matters. Its rules are in `CLAUDE.md`, its stop condition (with the time limit) in `goal.md`.
 * `make agent HOURS=10` starts it inside tmux with a time limit of 10 hours, so a dropped ssh connection does not stop it; `make agent AGENT_MODEL=fable` picks another model
 * `make agent-attach` opens its terminal; detach with Ctrl-b d
 * state between sessions: `changelog.md` (log, in Polish), `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md`
-* ideas start from data: the GPU also runs measurements that look for anomalies, and an `investigator` subagent explains one anomaly at a time; a method may be the fix of its cause
+* ideas start from data: before the first round the agent maps several kinds of documents (the full document, the 3000-token rule and question-blind views) and works only where selection matters; the GPU also runs measurements that look for anomalies, and an `investigator` subagent explains one anomaly at a time
 * candidates are proposed by `ideator` subagents (one lens each: wild, break, stack, signal, engine, inversion); a `miner` subagent looks for patterns in stored rows; an idea is tested first and checked against the literature by the `prior-art` subagent after a test passes; the subagents are defined in `.claude/agents/`
 * a method may change the engine: one change is one file `engine/<name>.patch` against llama.cpp b13793 (the reference since 2026-12-29; earlier numbers and patches are on b12444); `make engine-src` fetches the source, `make engine-patch ENGINE=<name>` saves a change, `make image ENGINE=<name>` builds it, `make up ENGINE=<name>` runs it
 * every 10 rounds or three hours, and at the time limit, the agent writes a status block, commits the state files and pushes the current branch

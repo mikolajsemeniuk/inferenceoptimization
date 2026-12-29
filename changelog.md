@@ -3641,3 +3641,13 @@ Napis odpowiedzi w tekście (offline, 1826 pytań z `a1`, `a2`, `b/a1`, `b/a2`, 
 | 2000 | -1,3 [-3,2; +0,7] | +33,0 [+30,4; +35,6] | 0,845 / 0,873 / 0,537 |
 
 Przestroga: remis z początkami to cecha pytań pisanych z pierwszych zdań Wikipedii (mediana miejsca odpowiedzi: ok. 110. znak artykułu). Żeby wybór miał co wygrać, potrzebne są dokumenty z odpowiedzią w głębi tekstu.
+
+## Zmiana strategii (2026-12-29 21:20 UTC, wpis sesji właściciela; sesja agenta zamknięta na polecenie właściciela)
+Właściciel odrzucił przepis z rund 130-143 jako metodę: pokazuje początek każdego artykułu z pominięciem pytania, więc omija sweet spot zamiast na nim stać, a działa dzięki temu, że w pytaniach z Wikipedii odpowiedź stoi na początku artykułu.
+Zmienione pliki: `CLAUDE.md`, `goal.md`, `.claude/agents/ideator.md`, `miner.md`, `prior-art.md`, `retro.md`, `README.md`, `ideas/sweetspot.md` (nowa sekcja 0 z mapą prac). Część A przeglądu `ideas/review-143.md` jest wpisana do ideatora, część B do `CLAUDE.md`.
+Co obowiązuje od rundy 144:
+* Metoda to lepszy WYBÓR według pytania tego, co model czyta z długiego dokumentu. Trzy warunki (`CLAUDE.md`, „Built on the sweet spot"): wybór według pytania jest trzonem; każdy test ma dwa ślepe ramiona (`lead` i `random`: ten sam potok, wybór zastąpiony widokiem bez pytania) i kandydat musi pobić oba; wynik liczy się tylko na pracach, gdzie zwykła reguła bije ślepe ramiona o ok. 5 pkt, i na dwóch rodzajach dokumentów.
+* Najpierw MAPA: co najmniej cztery prace poza pytaniami wieloetapowymi (NarrativeQA, QMSum, LoCoMo, CUAD, Loghub, `long30`), dla każdej cały dokument, reguła na 3000 / 2000 / 1000 tokenów, BM25, `lead` i `random`, oraz klasa A / B / C. Przed mapą nie rusza żaden ideator i żadna runda.
+* Przepis wraca do zwykłej reguły (bge-m3, 3000 tokenów) w najlepszym znanym trybie odpowiedzi. Przepis z rundy 141 jest stałym ramieniem linii wieloetapowej.
+* Wszystkie zestawy wieloetapowe są danymi strojeniowymi i klasą C; nie rozstrzygają odbioru ani potwierdzenia.
+Stan maszyny: nic nie biegnie (tmux `runner` z pustą kolejką), kontenery `llm` = `stock-b13793`, `embed` = `latest`. Przekazanie poprzedniej sesji (zestawy pytań, ramiona `scratch/ss/live.py`, co nie biegło) jest tuż powyżej. Ramienia `random` w `live.py` nie ma: trzeba je dopisać przed mapą.

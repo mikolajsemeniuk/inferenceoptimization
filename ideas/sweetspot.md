@@ -1,8 +1,39 @@
 # The sweet spot: brief of the search
 
-State on 2026-12-29, kept current from round 130 on. This file is the state of the search for a method around the sweet spot. The main session keeps it current; the `ideator` and `miner` subagents read it in full. Sections 1-4 say where we stand, 5 why earlier attempts died, 6-7 what could be used, 8 which questions may be touched, 9 lists every earlier attempt.
+State on 2026-12-29, kept current from round 130 on. This file is the state of the search for a selection method built on the sweet spot. The main session keeps it current; the `ideator` and `miner` subagents read it in full. Section 0 says what the search is from round 144 and holds the map of workloads; where it disagrees with a later section, section 0 is right. Sections 1-4 say where we stood after round 143, 5 why earlier attempts died, 6-7 what could be used, 8 which questions may be touched, 9 lists every earlier attempt.
 
 Common setting of the numbers unless a line says otherwise: Qwen3-8B Q8_0, llama.cpp b12444 (the old reference), `--kv-unified`, 12 workers, LongBench HotpotQA + 2WikiMQA + MuSiQue (one question per document of 6-17 thousand tokens). "Grid" = 300 questions in `output/explore/reread/`, "fresh" = 300 others in `output/explore/held/`; both are tuning data now. Intervals are 95% bootstrap over questions; with 300 questions, differences under about 3 F1 points are noise.
+
+## 0. What this search is, from round 144
+
+Owner's decision, 2026-12-29 (evening), written by the owner's session. The method has to be built ON the rule: a better way to select, by relevance to the question, the part of a long document that the model reads. Rounds 130-143 went around the rule (recipe P of section 2 shows the beginning of every article, with the question ignored), and the owner rejected the result as the method. The rules are in `CLAUDE.md`, section "Built on the sweet spot: three conditions":
+
+1. Selection by relevance is the core of every candidate. A view built without the question may be one part of a recipe, never its core and never the element of ours.
+2. Every test has two blind arms: the candidate's pipeline with its selector replaced by `lead` (the beginning of every part of the document in equal shares) and by `random` (passages drawn at random), same number of tokens. The candidate must beat both.
+3. A claim stands only on workloads where selection matters (class A or B of the map below), and in the end on two kinds of documents.
+
+What this changes in this file:
+
+* **The recipe (section 2) starts again from the plain rule**: passages of about 100 words ranked by bge-m3, 3000 tokens, under the best fixed answer mode of the workload. Recipe P is not the recipe. It stays as a fixed arm of the multi-hop line (`rcards-900-700`), and its one element of ours (a stop on "the answer string stands in the text" is safe only after a view that omits no article) stays as a fact and as a wall for stop rules on selected views.
+* **Every multi-hop set is tuning data and class C**: LongBench grid and fresh, `a1`, `a2`, `b/a1`, `b/a2`, `sealed`. No acceptance and no confirmation is decided on them.
+* **Rows below that rest on the beginnings of Wikipedia articles describe the dataset, not long documents** (section 6: the openings hold the answer as often as any selection; section 3: the `lead`, `flat`, `card` arms). They are the reason for the blind arms. Do not start an idea from them.
+* **The first job is the map.** No ideator is started before the map holds four workloads besides the multi-hop questions.
+
+### The map of workloads
+
+One row per workload; F1 unless the row says otherwise; terse steps with the question before and after the text unless the row says otherwise. Class A: the rule beats both blind arms by 5 points or more and loses less than 5 to the full document. Class B: it beats both blind arms by 5 or more and loses 5 or more to the full document. Class C: a blind arm comes within 5 points of the rule.
+
+| workload | document tokens | questions | full document | rule 3000 / 2000 / 1000 | BM25 3000 | `lead` 3000 / 1000 | `random` 3000 / 1000 | rule minus best blind arm, 3000 | full minus rule | class |
+|---|---|---|---|---|---|---|---|---|---|---|
+| multi-hop over Wikipedia, `a1` (terse steps, question once) | 6-17k | 300 | not run in this mode | 0.627 / 0.611 / - | - | 0.644 / 0.591 | not run on these sets; old run (b12444, direct answer, a quarter of the document, 150 questions): rule 0.464, random 0.308 | -1.7 [-5.6, +2.4] against `lead`; pooled with `a2` -2.6 [-5.5, +0.3] | about 0 with thinking on the old sets; not measured on b13793 | C |
+| multi-hop over Wikipedia, `a2` (same mode) | 6-17k | 262 | not run in this mode | 0.627 / 0.619 / - | 0.631 | 0.663 / - | not run | -3.6 [-7.8, +0.7] | | C |
+| stories: NarrativeQA | median 17k words | | | | | | | | 3.1 with thinking on b12444 | to measure |
+| meeting transcripts: QMSum | median 10k words | | | | | | | | | to measure |
+| Qasper, MultiFieldQA, QuALITY: only their documents over 9000 tokens (most are shorter) | | | | | | | | | | optional |
+| conversations over many sessions: LoCoMo | | | | | | | | | | to measure |
+| contracts: CUAD | | | | | | | | | | to measure |
+| logs: Loghub | | | | | | | | | | to measure |
+| multi-hop, about 36k tokens: `long30` | | | | | | | | | | to measure |
 
 ## 1. The rule
 
