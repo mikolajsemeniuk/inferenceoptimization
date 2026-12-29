@@ -39,19 +39,19 @@ Do not search the web: the prior-art check comes after you, and reading papers f
 
 ## Patterns that killed earlier ideas
 
-From rounds 1-60; the reviewer replaces this block. An idea that walks into one of these must say in its mechanism why it escapes.
+From rounds 1-120; the reviewer replaces this block. An idea that walks into one of these must say in its mechanism why it escapes.
 
-* A signal that a question is hard does not say another configuration would fix it: every router, gate and cascade lost to the fixed configurations; a perfect gate is worth 2.6-4.4 points.
-* 26 of 53 checked ideas were published, 7 of the last 17 over a year earlier (ReadAgent, DoubleDipper, jump-forward decoding). Drop an idea when you can name its published twin, or when only "clocked on this server" is ours (6 of the last 30 checks).
-* The known technique in place of our element did as well in 9 of 31 failures. Predict the gap to the `Rival`: predictions of +8 to +15 points measured +0.4 at most.
-* A cheap stand-in for reading or thinking is less accurate than it looks (9 of the last 14 failures): one-token verdicts accept 44% of wrong arrangements, chains written before reading score F1 0.227, half of the no-thinking translations into code fail.
-* Shortening or rearranging what the model reads loses more than it saves: the answer is in 66-74% of contexts at 1200-1500 tokens, 81% at 3000, whatever the layout.
-* A draft shown to the model anchors it; the model stops reading too early; an extra call by a smaller model costs what it saves.
-* Thinking adds 2-4 points over terse answers on QuALITY, LongBench and short tasks. On AR-LSAT it adds 60, but thinking capped at 8192 and stopped at its first stated answer (88.7% at 26 s) ties the published rule-program pipeline (85.2% at 23 s).
+* None of 113 checked ideas was free; 11 of the last 26 taken ones had a twin over a year old; 7 of 9 engine ideas were taken.
+* If the known pipeline works without `Ours`, the idea is narrow and fails (20 tested since round 61, none held). The control won 10, mostly the plainest rule on the same signal (a fixed cut, a row count, a template): name it as `Rival`.
+* A time model without the method's own work is not a prediction: round 117 (feed-forward rows copied from similar earlier tokens) modelled -31% and clocked -12.6%; choosing the rows cost +12% by itself.
+* Approximate reuse blurs what near-identical inputs differ in: the same round lost 7.5 points on fresh logs after 192 questions had shown -2.6.
+* Count time against the best flags: `-ub 768` already cuts cold reading by 12-17%.
+* Cheap stand-ins for thinking fail: without it the model does not filter a list (0.70 against 0.87); a one-token judge rejects 20% of the model's own answers.
+* A signal that a question is hard does not say another configuration would fix it; thinking adds 2-4 points over terse answers; 9 of 11 measured gaps to the rival were negative.
 
 ## What to return
 
-As many ideas as the caller asks for (four or five if it does not say), best first, each at most 120 words in exactly this shape:
+As many ideas as the caller asks for (two if it does not say), best first, each at most 120 words in exactly this shape:
 
 * **Name**
 * **Mechanism**: what the gateway or the patched engine does, step by step, in two or three sentences. For an engine change: the file and the function it touches, and whether the output stays identical to the stock engine.

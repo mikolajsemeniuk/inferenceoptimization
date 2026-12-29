@@ -2849,7 +2849,10 @@ Test 2 W KOLEJCE: na końcu `logs/look100c.sh` (po `retry118`, przed `bird`), `s
 WYNIK testu 1 (2 min GPU). Pierwsze liczenie dało szablonowi tylko 0,316 na `plain`, ale to wina wypełniania, nie modelu: 32 z 72 szablonów mają dosłownie `<<exact column name>>` z mojego polecenia przy dobrym kluczu, a inne różnią się od nagłówka tylko podkreślnikiem. Po dopasowaniu nazw bez wielkości liter i znaków (`scratch/tmpl119.py`, poprawka po obejrzeniu wierszy, na korzyść RYWALA): 0,933 / 0,932 / 0,955, średnio 0,940 przy 78 tokenach, wobec 0,778 dosłownie (1852 tokeny) i 0,877 dla bramki ze skryptem. Próg końca (>= 0,93 na `plain`) osiągnięty. ODPADA (kontrola). Szablon jednego wiersza jest od teraz ramieniem do pobicia dla długiego mechanicznego wyjścia.
 
 ## Runda 120: Umowa na jeden wiersz (soczewka: wynik, po 119)
-Długie mechaniczne wyjście (tabela na rekordy): model pisze bez myślenia szablon JEDNEGO wiersza (kolejność, puste komórki, obiekt z nazwanymi polami, ok. 80 tokenów), brama wypełnia wszystkie wiersze sama, a pola pisane swobodnie (`<<?>>`) generuje krótkimi równoległymi żądaniami. Własny element: poświadczenie; model pisze też dosłownie dwa pierwsze wiersze i szablon musi je odtworzyć, inaczej idzie odpowiedź dosłowna. Podstawa: runda 119 (0,940 przy 78 tokenach wobec 0,877 dla najlepszego dotąd ramienia). Najgroźniejszy rywal: sam szablon bez poświadczenia. Te 72 prośby są danymi strojenia. Literatura uruchomiona.
+Długie mechaniczne wyjście (tabela na rekordy): model pisze bez myślenia szablon JEDNEGO wiersza (kolejność, puste komórki, obiekt z nazwanymi polami, ok. 80 tokenów), brama wypełnia wszystkie wiersze sama, a pola pisane swobodnie (`<<?>>`) generuje krótkimi równoległymi żądaniami. Własny element: poświadczenie; model pisze też dosłownie dwa pierwsze wiersze i szablon musi je odtworzyć, inaczej idzie odpowiedź dosłowna. Podstawa: runda 119 (0,940 przy 78 tokenach wobec 0,877 dla najlepszego dotąd ramienia). Najgroźniejszy rywal: sam szablon bez poświadczenia. Te 72 prośby są danymi strojenia.
+Literatura: WĄSKO, blisko zajętego (AutoScraper 2404.12753: jedna odpowiedź daje wartość i ścieżkę, ścieżka przyjęta, gdy zwraca tę wartość; Evaporate, SemBaker 2608.06677, MetaConfigurator 2508.05192). Wolne: samo poświadczenie dwoma własnymi wierszami wewnątrz jednej odpowiedzi.
+RACHUNEK bez GPU na zapisanych wierszach (`scratch/cert120.py`, klucze bez wielkości liter; dwa pierwsze wiersze dosłownej odpowiedzi jako poświadczenie): sam szablon 0,960, dosłownie 0,797, szablon z poświadczeniem 0,839, czyli -12,1 pkt [-17,6; -6,2]. Poświadczenie odrzuca 16 z 72 szablonów, z tego 14 w pełni dobrych, i odsyła do gorszej odpowiedzi dosłownej, a pięć z sześciu przyjętych błędnych ma ten sam błąd w obu postaciach. Nawet idealny wybór lepszej z dwóch daje najwyżej +0,8 [0,0; +2,3]. ODPADA (kontrola: sam szablon, który jest znaną techniką). Drugiej kontynuacji nie ma: zapas nad szablonem nie istnieje.
+To ostatnia runda przed limitem. Pętla NIE jest jeszcze zakończona: czeka test 3 rundy 117.
 
 # Status po 100 rundach
 
@@ -2873,6 +2876,46 @@ Trzy sygnały:
 
 Otwarte, wpisy wyżej w dzienniku:
 * 117 (Bliźniacze tokeny): test 3, zegar. Subagent pisze `engine/twinskip.patch` i obraz `twinskip`; koniec przy < 25% oszczędności na paczce wobec najlepszego zwykłego układu.
-* 120 (Umowa na jeden wiersz): czeka na literaturę.
-* GPU: tmux `bird7`, `logs/bird.sh`, wynik `output/explore/loop3/bird.jsonl` (zapas na BIRD mini-dev; runda ma sens przy zapasie >= 8 pkt). Po nim zostaje serwer bez `--kv-unified`.
-* Przegląd procesu po 100 rundach (`retro`) uruchomiony; raport trafi do `ideas/review-100.md`, część B czeka na właściciela.
+  Łatka gotowa: `engine/twinskip.patch` (+312 linii, diff przeczytany, obraz `twinskip`; na procesorze: wyłączona = co do bajtu zwykły silnik, pomijanie = identyczne z ręcznym podstawieniem tych samych wierszy).
+  BIEGNIE test 3: tmux `clock117`, `logs/clock117.sh`, log `logs/clock117.log`, wyniki `output/explore/loop3/twinclock117.jsonl` i `twin-quota-*.txt`. Najpierw udziały na warstwę z τ 0,10 i 0,20 na pytaniach testu 2, potem zegar: zwykły silnik `-ub 768 / 2048 / 4096` wobec pomijania `-ub 4096 / 2048`, 1 i 12 wątków, dwa powtórzenia. KRYTERIUM przed liczbami: przy jednym wątku najlepsze pomijanie skraca czytanie o >= 25% wobec NAJLEPSZEGO zwykłego układu; inaczej KONIEC. Ramię „tiny" (2% wierszy) mierzy koszt samego wyboru wierszy.
+  Potem, tylko po zdaniu: dokładność z zamrożonymi udziałami na 227 świeżych pytaniach (`scratch/twinclock117.py qa`), 9 nieużywanych logów i nowe tabele.
+  WYNIK testu 3 (45 min GPU, zegar, 60 promptów przy jednym wątku i 90 przy 12, dwa powtórzenia zgodne w 1%; ms na token promptu przy jednym wątku): zwykły silnik `-ub 768` 0,257, 2048 0,270, 4096 0,265; łatka wyłączona 0,265 (= zwykły); pomijanie z udziałami τ 0,20 (45% wierszy) 0,224, z τ 0,10 (31%) 0,245. Wobec najlepszego zwykłego układu: -12,6% [-13,4; -11,8] i -4,7% [-5,5; -3,9]. Przy 12 wątkach czas ściany na prompt 0,79 s wobec 0,88 s (najlepszy zwykły, 4096), ok. -10%. Próg 25% NIEOSIĄGNIĘTY: runda 117 ODPADA (za mały zysk).
+  Przyczyna: sam wybór wierszy (ramię „tiny", 2% wierszy) kosztuje +12,0% [+11,6; +12,4], czyli prawie połowę zysku; model czasu z testu 1 tego kosztu nie liczył. Gdyby wybór był darmowy, śmiałe ustawienie dałoby ok. -25%, ostrożne ok. -17% (rachunek, nie pomiar). Na kontynuację nie ma miejsca: numer 120 był ostatni.
+  POMIAR po wyroku (nie zmienia go; opis tropu dla właściciela): dokładność zamrożonych udziałów na 227 świeżych pytaniach, tmux `fresh117`, `logs/fresh117.sh`, wynik `output/explore/loop3/twinfresh117.jsonl`; obok liczy się ocena BIRD (`logs/birdeval.log`).
+  WYNIK pomiaru dokładności (22 min GPU, 227 świeżych pytań, 9 nieużywanych logów i nowe tabele, zamrożone udziały): pełne 0,700, powtórka 0,696 (szum), śmiałe (τ 0,20) 0,626: -7,5 pkt [-12,7; -2,6]; ostrożne (τ 0,10) 0,674: -2,6 [-6,1; +0,9] przy oszczędności tylko 4,7%. Na pytaniach testu 2 śmiałe -2,1 [-6,8; +2,6], razem (419 pytań) -5,0 [-8,7; -1,5]. Czyli trop upada też na dokładności: zysk -12,6% czasu jest okupiony realną stratą. Przewidywanie rundy („strata w granicach 1 pkt") nieprawdziwe. Najgorzej BGL (0,88 -> 0,54) i Mac (0,89 -> 0,68). Wcześniejsze zdanie, że to najlepszy trop pętli, WYCOFUJĘ.
+  BIRD mini-dev (nowa, trudna wersja: 460 z 500 pytań „challenging"), trafność wykonania: wprost 10,8%, zwięźle 14,4%, krok po kroku 11,2% (po 500 pytań, 0,90 / 1,31 / 2,39 s na pytanie); myślenie 20,7% na zaledwie 29 pytaniach, gdzie każde tanie ramię ma 6,9%. Zapas wygląda na > 8 pkt, ale 29 pytań niczego nie rozstrzyga; ramię `think` przerwane, `logs/bird.sh` je wznawia (ok. 3-4 h).
+* 120 (Umowa na jeden wiersz): zamknięta po tym statusie, odpadła w rachunku (wpis wyżej).
+* BIRD zatrzymany przeze mnie na czas testu 3 (trzy tanie ramiona po 500 pytań gotowe, `think` przerwane, wznawia się samo): `logs/bird.sh`. Wcześniej: tmux `bird7`, `logs/bird.sh`, wynik `output/explore/loop3/bird.jsonl` (zapas na BIRD mini-dev; runda ma sens przy zapasie >= 8 pkt). Po nim zostaje serwer bez `--kv-unified`.
+* Przegląd procesu: `ideas/review-100.md` (objął też 101-116 i 118-120). Część A zastosowana w `ideator.md` (nowy blok wzorców, domyślnie 2 pomysły). Część B CZEKA NA WŁAŚCICIELA: (1) twierdzenie „równa dokładność" ma być uznane dopiero, gdy CAŁY przedział 95% leży powyżej dopuszczalnej straty (domyślnie 3 pkt); (2) soczewka po ok. 15 pomysłach bez „wolne" i bez dodatniego testu ma być naprawdę zastąpiona w pliku. Wniosek recenzenta: jeśli zegar rundy 117 zawiedzie, zmienić przestrzeń szukania.
+* Runda 117: słuszna uwaga przeglądu: test 2 zdany na wartości średniej (-2,6), a przedział sięga -7,8. Dlatego sam zaostrzam pełny przebieg, przed liczbami: dolny koniec przedziału różnicy do pełnego czytania musi leżeć powyżej -3 pkt; przy szerszym przedziale liczba pytań rośnie, wynik nie jest zaliczany.
+
+# Status po 120 rundach (KONIEC PĘTLI: limit rund)
+
+Data: 2026-12-29. Rundy 1-120 zamknięte, żadna nie potwierdzona: 70 zajętych, 50 odpadło, 1521 min GPU w rundach. Rundy 101-120: 11 zajętych, 9 odpadło, 142 min GPU.
+
+Lejek rund 101-120 z `rounds.csv`:
+| soczewka | wybrane | zajęte wprost | wąsko | wolne | testowane na GPU | przeszły | GPU min |
+|---|---|---|---|---|---|---|---|
+| anomalia | 5 | 1 | 4 | 0 | 1 (1 w rachunku) | 0 | 5 |
+| problem | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
+| współdziałanie | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
+| silnik | 3 | 1 | 2 | 0 | 1 (1 w rachunku) | 0 | 5 |
+| analogia | 2 | 1 | 1 | 0 | 1 | 0 | 25 |
+| wynik | 2 | 0 | 2 | 0 | 1 (1 w rachunku) | 0 | 5 |
+| obciążenie | 1 | 0 | 1 | 0 | 1 | 0 | 2 |
+| odwrócenie | 1 | 0 | 1 | 0 | 1 | 0 | 100 |
+
+Pomiary: `ub96` i zegar rundy 117 (paczka 768 najlepsza dla jednego czytającego, 4096 dla dwunastu), BIRD (trzy tanie ramiona; myślenie przerwane na 29 pytaniach). Kontynuacje: 116 po 88 i 120 po 119, obie przegrały z kontrolą.
+
+Trzy sygnały:
+1. Werdykty „wolne": 0 ze 113 sprawdzeń.
+2. Testy dymne z przedziałem wyraźnie powyżej zera: żaden się nie utrzymał. Runda 8 (+4,1 [+0,2; +7,5]) dała w pełnym przebiegu +0,1; runda 117 biła rywala tekstowego o 10,4 [+1,5; +19,1], ale na świeżych pytaniach straciła 7,5 pkt [2,6; 12,7] do pełnego czytania, a zegar pokazał -12,6% zamiast progu 25%.
+3. Najlepszy trop: runda 20 (+0,7 [-0,2; +1,7]), dalej ok. 1 punktu.
+
+REKOMENDACJA: nie robić kolejnych rund w tej przestrzeni; zmienić ograniczenie. Od najlepiej popartej danymi:
+1. Rodzaj wkładu: praca pomiarowa zamiast metody (prawo kroku, koszt mieszanych paczek, szerokość paczki, przeciek limitu myślenia, próg werdyktu, protokół z kontrolą). Jedyne powtórzone zyski z zegarem to ustawienia serwera (-17%, -12%). Nowość tych wyników NIE była sprawdzana jako całość.
+2. Obciążenie: najpierw zmierzyć pełną linię stałych ramion tam, gdzie może być stroma: dokończyć myślenie na BIRD (`logs/bird.sh`, ok. 3-4 h; na 29 pytaniach 20,7% wobec 6,9%) i ruch agentowy (nigdy u nas niemierzony). Sam zapas nie wystarcza: na AR-LSAT było 60 pkt zapasu i żadnej metody.
+3. Model: wszystko mierzono na Qwen3-8B; przed zmianą zmierzyć tę samą linię na jednym innym modelu.
+
+Przegląd końcowy: `ideas/review-120.md`; część A zastosowana w `ideator.md`. Część B CZEKA NA WŁAŚCICIELA (zmiany w `CLAUDE.md`): (1) „równa dokładność" tylko, gdy cały przedział leży powyżej dopuszczalnej straty; (2) twierdzenie o czasie dopiero po zmierzeniu narzutu własnej metody; (3) naprawdę zastępować soczewkę po ok. 15 nieudanych pomysłach.
+Stan maszyny: zwykły silnik `latest`, NP=12, `--kv-unified`; żadne zadanie nie biegnie.

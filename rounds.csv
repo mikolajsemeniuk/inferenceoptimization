@@ -117,3 +117,5 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 105,2026-12-29,analogy,Question translation under a grammar of harvested atoms,NARROW,smoke,failed,control,25,-6.8,-15.4,0.5
 118,2026-12-29,anomaly,Ledger of rows skipped by a model-written script,NARROW,offline,failed,control,4,-0.5,-5.0,3.9
 119,2026-12-29,workload,Two literal rows and an induced tail,NARROW,smoke,failed,control,2,,,
+120,2026-12-29,result,One-row template certified by two literal rows (after 119),NARROW,offline,failed,control,0,-12.1,-17.6,-6.2
+117,2026-12-29,inversion,FFN output copied from an earlier similar token while a prompt is read,NARROW,smoke,failed,small,100,,,

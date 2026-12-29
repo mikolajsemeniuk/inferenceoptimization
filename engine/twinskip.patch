@@ -1,0 +1,436 @@
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index b66092b..eb1e5ce 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1884,6 +1884,20 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         return nullptr;
+     }
+ 
++    if (res->inp_twin && res->inp_twin->sum) {
++        ggml_backend_sched_synchronize(sched.get());
++        res->inp_twin->report();
++    }
++
++    static const bool twin_debug = getenv("TWIN_DEBUG") != nullptr;
++    if (twin_debug && !gparams.twin.n_skip.empty()) {
++        std::string line;
++        for (const int32_t n : gparams.twin.n_skip) {
++            line += " " + std::to_string(n);
++        }
++        fprintf(stderr, "TWINS n=%u cand=%d reused=%d skip%s\n", ubatch.n_tokens, gparams.twin.n_cand, n_reused, line.c_str());
++    }
++
+     ret = GGML_STATUS_SUCCESS;
+ 
+     return res;
+@@ -3103,6 +3117,7 @@ llm_graph_params llama_context::graph_params(
+         /*.n_outputs   =*/ n_outputs,
+         /*.cb          =*/ graph_get_cb(),
+         /*.res         =*/ res,
++        /*.twin        =*/ llm_twin::plan(ubatch, model.hparams.n_layer()),
+     };
+ }
+ 
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 01354c3..2304036 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -398,6 +398,132 @@ bool llm_graph_input_out_ids::can_reuse(const llm_graph_params & params) {
+     return res;
+ }
+ 
++llm_twin llm_twin::read() {
++    const auto make = [](float tau, const char * mode, int every, int round) {
++        llm_twin res;
++        res.tau   = tau;
++        res.mode  = !strcmp(mode, "zero") ? ZERO : !strcmp(mode, "skip") ? SKIP : COPY;
++        res.every = std::max(1, every);
++        res.round = std::max(1, round);
++        return res;
++    };
++
++    static const llm_twin env = [&] {
++        const char * tau   = getenv("TWIN_TAU");
++        const char * mode  = getenv("TWIN_MODE");
++        const char * every = getenv("TWIN_EVERY");
++        const char * round = getenv("TWIN_ROUND");
++        return make(tau ? (float) atof(tau) : 0.0f, mode ? mode : "copy", every ? atoi(every) : 4, round ? atoi(round) : 128);
++    }();
++
++    FILE * f = fopen("/tmp/twin.conf", "r");
++    if (!f) {
++        return env;
++    }
++    float tau      = 0.0f;
++    char  mode[16] = "copy";
++    int   every    = 4;
++    int   round    = 128;
++    const int n = fscanf(f, "%f %15s %d %d", &tau, mode, &every, &round);
++    fclose(f);
++
++    return n < 1 ? env : make(tau, mode, every, round);
++}
++
++llm_twin llm_twin::plan(const llama_ubatch & ubatch, int32_t n_layer) {
++    const int32_t n = ubatch.n_tokens;
++
++    // decoding keeps the stock graph
++    llm_twin res = n >= 64 ? read() : llm_twin {};
++    if (res.tau <= 0.0f || res.mode != SKIP) {
++        return res;
++    }
++
++    std::vector<int32_t> twin;
++    res.n_cand = find(ubatch, res.every, twin);
++    res.n_skip.resize(n_layer - 1, 0); // the last layer holds only the output rows
++
++    if (FILE * f = fopen("/tmp/twin.quota", "r")) {
++        float share;
++        for (size_t il = 0; il < res.n_skip.size() && fscanf(f, "%f", &share) == 1; ++il) {
++            const int32_t n_skip = std::min(1.0f, share)*res.n_cand;
++            const int32_t n_comp = (n - n_skip + res.round - 1)/res.round*res.round;
++            res.n_skip[il] = std::max(0, n - n_comp);
++        }
++        fclose(f);
++    }
++
++    return res;
++}
++
++int32_t llm_twin::find(const llama_ubatch & ubatch, int32_t every, std::vector<int32_t> & twin) {
++    const int32_t n = ubatch.n_tokens;
++
++    twin.resize(n);
++    std::iota(twin.begin(), twin.end(), 0);
++    if (!ubatch.token) {
++        return 0;
++    }
++
++    // (sequence, trigram) -> (last anchor, occurrences so far)
++    std::map<std::array<int32_t, 4>, std::pair<int32_t, int32_t>> seen;
++
++    // the positions come first: a ubatch made for a reservation has no sequence ids
++    const auto follows = [&](int i) {
++        return ubatch.pos[i] == ubatch.pos[i - 1] + 1 && ubatch.seq_id[i][0] == ubatch.seq_id[i - 1][0];
++    };
++
++    int32_t n_cand = 0;
++    for (int i = 2; i < n; ++i) {
++        if (!follows(i) || !follows(i - 1)) {
++            continue;
++        }
++        auto & [anchor, count] = seen[{ ubatch.seq_id[i][0], ubatch.token[i - 2], ubatch.token[i - 1], ubatch.token[i] }];
++        if (count++ % every == 0) {
++            anchor = i;
++        } else {
++            twin[i] = anchor;
++            n_cand++;
++        }
++    }
++
++    return n_cand;
++}
++
++void llm_graph_input_twin::set_input(const llama_ubatch * ubatch) {
++    std::vector<int32_t> twin;
++    n_cand = llm_twin::find(*ubatch, every, twin);
++
++    const float yes = mode == llm_twin::SKIP ? 0.0f  : 1.0f;
++    const float no  = mode == llm_twin::SKIP ? 1e30f : 0.0f;
++
++    std::vector<float> mask(twin.size());
++    for (size_t i = 0; i < twin.size(); ++i) {
++        mask[i] = twin[i] != (int32_t) i ? yes : no;
++    }
++
++    ggml_backend_tensor_set(idx, twin.data(), 0, ggml_nbytes(idx));
++    ggml_backend_tensor_set(has, mask.data(), 0, ggml_nbytes(has));
++    if (col) {
++        ggml_backend_tensor_set(col, twin.data(), 0, ggml_nbytes(col));
++    }
++}
++
++void llm_graph_input_twin::report() const {
++    std::vector<float> rows(sum->ne[0]);
++    ggml_backend_tensor_get(sum, rows.data(), 0, ggml_nbytes(sum));
++
++    const int n = idx->ne[0];
++    fprintf(stderr, "TWIN n=%d cand=%d skipped=%.4f\n", n, n_cand, std::accumulate(rows.begin(), rows.end(), 0.0f)/rows.size()/n);
++
++    // share of the candidates per layer, the input of /tmp/twin.quota
++    std::string line;
++    for (const float r : rows) {
++        line += format(" %.4f", r/std::max(1, n_cand));
++    }
++    fprintf(stderr, "TWINL n=%d cand=%d%s\n", n, n_cand, line.c_str());
++}
++
+ void llm_graph_input_mean::set_input(const llama_ubatch * ubatch) {
+     if (cparams.embeddings   &&
+        (cparams.pooling_type == LLAMA_POOLING_TYPE_MEAN ||
+@@ -1424,6 +1550,7 @@ void llm_graph_result::reset() {
+     t_embd        = nullptr;
+     t_embd_pooled = nullptr;
+     t_h_nextn     = nullptr;
++    inp_twin      = nullptr;
+ 
+     t_layer_inp.resize(LLAMA_MAX_LAYERS + 1);
+     std::fill(t_layer_inp.begin(), t_layer_inp.end(), nullptr);
+@@ -1599,6 +1726,7 @@ llm_graph_context::llm_graph_context(const llm_graph_params & params) :
+     samplers         (params.samplers),
+     cb_func          (params.cb),
+     res              (params.res),
++    twin             (params.twin),
+     ctx0             (res->get_ctx()),
+     gf               (res->get_gf()) {
+         res->set_params(params);
+@@ -2906,6 +3034,86 @@ ggml_tensor * llm_graph_context::build_inp_out_ids() const {
+     return cur;
+ }
+ 
++llm_graph_input_twin * llm_graph_context::build_inp_twin() const {
++    if (!res->inp_twin) {
++        auto inp = std::make_unique<llm_graph_input_twin>(twin);
++
++        inp->idx = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, n_tokens);
++        inp->has = ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, 1, n_tokens);
++        ggml_set_input(inp->idx);
++        ggml_set_input(inp->has);
++        ggml_set_name(inp->idx, "twin_idx");
++        ggml_set_name(inp->has, "twin_has");
++
++        // an input and not a reshape of idx per layer: the scheduler would copy every such view to the GPU on its own
++        if (twin.mode == llm_twin::SKIP) {
++            inp->col = ggml_new_tensor_2d(ctx0, GGML_TYPE_I32, 1, n_tokens);
++            ggml_set_input(inp->col);
++            ggml_set_name(inp->col, "twin_col");
++        }
++
++        res->inp_twin = inp.get();
++        res->add_input(std::move(inp));
++    }
++
++    return res->inp_twin;
++}
++
++llm_twin_rows llm_graph_context::build_twin_rows(ggml_tensor * x, int il) const {
++    const int64_t n_skip = il < (int) twin.n_skip.size() ? twin.n_skip[il] : 0;
++    const int64_t n_comp = n_tokens - n_skip;
++    if (n_skip == 0) {
++        return { x };
++    }
++
++    auto * inp = build_inp_twin();
++
++    ggml_tensor * xt = ggml_get_rows(ctx0, x, inp->idx);
++    ggml_tensor * d  = ggml_sum_rows(ctx0, ggml_sqr(ctx0, ggml_sub(ctx0, x, xt)));
++    ggml_tensor * n  = ggml_sum_rows(ctx0, ggml_sqr(ctx0, xt));
++
++    // the largest distance first: tokens without a twin, then the candidates, the closest ones at the end
++    ggml_tensor * key   = ggml_add(ctx0, ggml_div(ctx0, d, n), inp->has);
++    ggml_tensor * order = ggml_argsort(ctx0, ggml_reshape_1d(ctx0, key, n_tokens), GGML_SORT_ORDER_DESC);
++    cb(order, "twin_order", il);
++
++    ggml_tensor * comp = ggml_view_1d(ctx0, order, n_comp, 0);
++    ggml_tensor * skip = ggml_view_1d(ctx0, order, n_skip, n_comp*ggml_element_size(order));
++
++    // xt is not read after the sort, so its memory takes the FFN output (the views keep it allocated)
++    return { ggml_get_rows(ctx0, x, comp), comp, skip, xt };
++}
++
++ggml_tensor * llm_graph_context::build_twin(ggml_tensor * x, ggml_tensor * y, const llm_twin_rows & rows) const {
++    if (twin.tau <= 0.0f || (twin.mode == llm_twin::SKIP && !rows.comp)) {
++        return y;
++    }
++
++    auto * inp = build_inp_twin();
++
++    if (twin.mode == llm_twin::SKIP) {
++        y = ggml_set_rows(ctx0, rows.buf, y, rows.comp);
++
++        // a twin is an anchor and an anchor is never skipped, so its row is already there
++        ggml_tensor * from = ggml_get_rows(ctx0, inp->col, rows.skip);
++        from = ggml_reshape_1d(ctx0, from, rows.skip->ne[0]);
++
++        return ggml_set_rows(ctx0, y, ggml_get_rows(ctx0, y, from), rows.skip);
++    }
++
++    ggml_tensor * xt = ggml_get_rows(ctx0, x, inp->idx);
++    ggml_tensor * d  = ggml_sum_rows(ctx0, ggml_sqr(ctx0, ggml_sub(ctx0, x, xt)));
++    ggml_tensor * n  = ggml_sum_rows(ctx0, ggml_sqr(ctx0, xt));
++    ggml_tensor * m  = ggml_mul(ctx0, ggml_step(ctx0, ggml_sub(ctx0, ggml_scale(ctx0, n, twin.tau), d)), inp->has);
++
++    ggml_tensor * s = ggml_sum(ctx0, m);
++    inp->sum = inp->sum ? ggml_concat(ctx0, inp->sum, s, 0) : s;
++
++    ggml_tensor * diff = twin.mode == llm_twin::ZERO ? ggml_neg(ctx0, y) : ggml_sub(ctx0, ggml_get_rows(ctx0, y, inp->idx), y);
++
++    return ggml_add(ctx0, y, ggml_mul(ctx0, diff, m));
++}
++
+ ggml_tensor * llm_graph_context::build_inp_mean() const {
+     auto inp = std::make_unique<llm_graph_input_mean>(cparams);
+ 
+diff --git a/src/llama-graph.h b/src/llama-graph.h
+index 2d8c657..00c1e8f 100644
+--- a/src/llama-graph.h
++++ b/src/llama-graph.h
+@@ -268,6 +268,69 @@ public:
+     const uint32_t n_outputs;
+ };
+ 
++// twin: while a prompt is read, the FFN output of a token is taken from an earlier token with the same trigram
++struct llm_twin {
++    enum mode_t {
++        COPY, // compute every row, then replace the rows closer than tau
++        ZERO, // control: drop the FFN output instead of copying it
++        SKIP, // do not compute the closest rows, their number per layer is fixed when the graph is built
++    };
++
++    float   tau   = 0.0f; // largest relative squared distance of the FFN inputs, 0 = off (stock graph)
++    mode_t  mode  = COPY;
++    int32_t every = 4;    // every n-th occurrence of a trigram is an anchor
++    int32_t round = 128;  // SKIP: the number of computed rows is rounded up to a multiple of this
++
++    int32_t n_cand = 0;          // SKIP: tokens with a twin
++    std::vector<int32_t> n_skip; // SKIP: skipped rows per layer
++
++    // the parameters that shape the graph (n_cand acts only through n_skip)
++    bool operator==(const llm_twin & o) const {
++        return tau == o.tau && mode == o.mode && every == o.every && n_skip == o.n_skip;
++    }
++
++    // "tau mode every round" from /tmp/twin.conf when it exists, else TWIN_TAU, TWIN_MODE, TWIN_EVERY, TWIN_ROUND
++    static llm_twin read();
++
++    // the parameters for one ubatch; SKIP: share of the candidates to skip per layer from /tmp/twin.quota
++    static llm_twin plan(const llama_ubatch & ubatch, int32_t n_layer);
++
++    // twin[i] = the anchor of token i, or i itself; returns the number of tokens with a twin
++    static int32_t find(const llama_ubatch & ubatch, int32_t every, std::vector<int32_t> & twin);
++};
++
++// the rows of a layer that enter the FFN
++struct llm_twin_rows {
++    ggml_tensor * x;              // FFN input of the computed rows
++    ggml_tensor * comp = nullptr; // I32 computed rows, null when no row is skipped
++    ggml_tensor * skip = nullptr; // I32 skipped rows
++    ggml_tensor * buf  = nullptr; // [n_embd, n_tokens] scratch that takes the FFN output
++};
++
++class llm_graph_input_twin : public llm_graph_input_i {
++public:
++    llm_graph_input_twin(const llm_twin & twin) : mode(twin.mode), every(twin.every) {}
++    virtual ~llm_graph_input_twin() = default;
++
++    void set_input(const llama_ubatch * ubatch) override;
++
++    // the sizes and the twin parameters are compared in llm_graph_params::allow_reuse
++    bool can_reuse(const llm_graph_params &) override { return true; }
++
++    // print the counters, the graph has to be computed
++    void report() const;
++
++    ggml_tensor * idx = nullptr; // I32 [n_tokens]    the twin, or the token itself
++    ggml_tensor * has = nullptr; // F32 [1, n_tokens] 1 when the twin is another token; SKIP: 0 then, else a huge distance
++    ggml_tensor * col = nullptr; // I32 [1, n_tokens] SKIP: idx as rows of one element
++    ggml_tensor * sum = nullptr; // F32 [n_layers]    replaced rows per layer, null in SKIP
++
++    int32_t n_cand = 0;
++
++    const llm_twin::mode_t mode;
++    const int32_t          every;
++};
++
+ class llm_graph_input_mean : public llm_graph_input_i {
+ public:
+     llm_graph_input_mean(const llama_cparams & cparams) : cparams(cparams) {}
+@@ -837,6 +900,8 @@ struct llm_graph_params {
+ 
+     llm_graph_result * res;
+ 
++    llm_twin twin;
++
+     // return true if the "other" params would result in a graph with the same topology as with the current params
+     //   having the same topology allows us to reuse the graph in some cases
+     bool allow_reuse(const llm_graph_params & other) const {
+@@ -874,7 +939,7 @@ struct llm_graph_params {
+             return false;
+         }
+ 
+-        if (n_outputs != other.n_outputs) {
++        if (n_outputs != other.n_outputs || !(twin == other.twin)) {
+             return false;
+         }
+ 
+@@ -977,6 +1042,8 @@ public:
+     ggml_tensor * t_embd_pooled = nullptr;
+     ggml_tensor * t_h_nextn     = nullptr; // [n_embd, n_outputs] hidden state before final output norm
+ 
++    llm_graph_input_twin * inp_twin = nullptr; // owned by inputs
++
+     std::vector<ggml_tensor *> t_layer_inp;
+ 
+     std::vector<ggml_tensor *> t_sampled;
+@@ -1093,6 +1160,8 @@ struct llm_graph_context {
+ 
+     llm_graph_result * res;
+ 
++    const llm_twin twin;
++
+     ggml_context * ctx0 = nullptr;
+     ggml_cgraph  * gf   = nullptr;
+ 
+@@ -1264,6 +1333,11 @@ struct llm_graph_context {
+     ggml_tensor * build_rope_indexer(ggml_tensor * cur, ggml_tensor * pos, int il) const;
+     ggml_tensor * build_inp_attn_scale() const;
+     ggml_tensor * build_inp_out_ids() const;
++
++    // x: residual state that enters the FFN block, y: FFN output
++    llm_graph_input_twin * build_inp_twin() const;
++    llm_twin_rows build_twin_rows(ggml_tensor * x, int il) const;                               // before the FFN
++    ggml_tensor * build_twin(ggml_tensor * x, ggml_tensor * y, const llm_twin_rows & rows) const; // after it
+     ggml_tensor * build_inp_mean() const;
+     ggml_tensor * build_inp_cls() const;
+ 
+diff --git a/src/models/qwen3.cpp b/src/models/qwen3.cpp
+index 7a60529..6144993 100644
+--- a/src/models/qwen3.cpp
++++ b/src/models/qwen3.cpp
+@@ -124,8 +124,11 @@ ggml_tensor * llama_model_qwen3::graph::build_backbone() {
+         ggml_tensor * ffn_inp = ggml_add(ctx0, cur, inpSA);
+         cb(ffn_inp, "ffn_inp", il);
+ 
++        // the rows that are computed: all of them unless twin rows are skipped
++        const llm_twin_rows rows = build_twin_rows(ffn_inp, il);
++
+         // feed-forward network
+-        cur = build_norm(ffn_inp,
++        cur = build_norm(rows.x,
+                 model.layers[il].ffn_norm, NULL,
+                 LLM_NORM_RMS, il);
+         cb(cur, "ffn_norm", il);
+@@ -138,6 +141,11 @@ ggml_tensor * llama_model_qwen3::graph::build_backbone() {
+                 LLM_FFN_SILU, LLM_FFN_PAR, il);
+         cb(cur, "ffn_out", il);
+ 
++        // the last layer holds only the output rows
++        if (il < n_layer - 1) {
++            cur = build_twin(ffn_inp, cur, rows);
++        }
++
+         cur = ggml_add(ctx0, cur, ffn_inp);
+ 
+         cur = build_cvec(cur, il);
+@@ -148,6 +156,11 @@ ggml_tensor * llama_model_qwen3::graph::build_backbone() {
+     }
+     cur = inpL;
+ 
++    if (res->inp_twin && res->inp_twin->sum) {
++        ggml_set_output(res->inp_twin->sum);
++        ggml_build_forward_expand(gf, res->inp_twin->sum);
++    }
++
+     cur = build_norm(cur,
+             model.output_norm, NULL,
+             LLM_NORM_RMS, -1);
