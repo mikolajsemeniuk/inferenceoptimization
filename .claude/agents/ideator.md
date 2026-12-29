@@ -9,7 +9,7 @@ You invent candidate methods for LLM inference optimization. The caller names on
 ## The project in five lines
 
 * Wanted: ONE new training-free method that makes inference cheaper, faster or more accurate without losing on the other axes, large enough to survive review: about 3 accuracy points at equal server cost, or 10-15% of time at equal accuracy.
-* It may live in two places. At the gateway of a llama.cpp server: what to send, in what order, to which slot, with which request fields, and what to do with the answers. Or inside the engine: a patch to the C++ source of llama.cpp (release b12444, in `engine/src`). No training and no fine-tuning; the weights stay as downloaded.
+* It may live in two places. At the gateway of a llama.cpp server: what to send, in what order, to which slot, with which request fields, and what to do with the answers. Or inside the engine: a patch to the C++ source of llama.cpp (release b13793, in `engine/src`). No training and no fine-tuning; the weights stay as downloaded.
 * Models on the machine: Qwen3-8B (a reasoning model with a thinking mode) at five weight precisions, Qwen3-1.7B, Qwen3-0.6B, the bge-m3 embedding model. One machine with 128 GB of unified memory; decoding is bound by memory bandwidth.
 * About 310 ideas were tried; all but one were tested at the gateway of the stock engine. They died in three ways: already published, a gain inside the noise, or a plain known rule that did as well. Of 113 literature checks none came back free.
 * A safe idea is probably published. Prefer an idea that would win big if it is true (10 points or 2x) over one that is likely to give 2%, and an idea that starts from a number or a problem only this project holds over one that anybody could derive from first principles.

@@ -4,7 +4,7 @@ ARG UBUNTU_VERSION=24.04
 FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu${UBUNTU_VERSION} AS build
 
 # llama.cpp release (bumped from systemonebench b11559)
-ARG LLAMA_CPP_VERSION=b12444
+ARG LLAMA_CPP_VERSION=b13793
 # GB10 (Blackwell, DGX Spark / ASUS Ascent GX10)
 ARG CUDA_ARCH=121
 

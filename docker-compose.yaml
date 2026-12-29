@@ -1,14 +1,15 @@
 # llama.cpp servers. Model and flags come from the Makefile / environment, e.g.
 #   MODEL=Qwen3-8B-Q4_K_M.gguf EXTRA="-ctk q8_0 -ctv q8_0" docker compose up -d llm
-# Engine: the image tag names it. `latest` is stock llama.cpp b12444, the reference of every earlier number.
-# `make image ENGINE=<name>` builds engine/<name>.patch on top of the release into the tag <name>.
+# Engine: the image tag names it. `stock-b13793` is the reference (stock llama.cpp b13793, since 2026-12-29).
+# `latest` is stock b12444, the reference of every earlier number; `embed` stays on it.
+# `make image ENGINE=<name>` builds engine/<name>.patch on top of the release into the tag <name>-b13793.
 x-engine: &engine
   build:
     context: .
     args:
       ENGINE: ${ENGINE_PATCH:-stock}
-      LLAMA_CPP_VERSION: ${LLAMA:-b12444}
-  image: inferenceoptimizationbench-llama:${ENGINE_TAG:-latest}
+      LLAMA_CPP_VERSION: ${LLAMA:-b13793}
+  image: inferenceoptimizationbench-llama:${ENGINE_TAG:-stock-b13793}
 
 x-llama: &llama
   user: "${UID_GID:-1000:1000}"

@@ -68,29 +68,35 @@ datasets-check: ## list downloaded dataset files
 SERVICES ?= llm
 export UID_GID := $(shell id -u):$(shell id -g)
 
-# Engine. Without ENGINE everything runs on the image `latest`: stock llama.cpp b12444, the reference.
+# Engine. Without ENGINE everything runs on the reference: stock llama.cpp b13793, image tag stock-b13793
+# (owner's decision, 2026-12-29). Every number before that day was measured on b12444: add LLAMA=b12444 for
+# that engine; its image tags carry no release (latest = stock, and stock, trace, twin, ...).
 #   make engine-src                       the source of the release in engine/src, to read and to edit
 #   make engine-patch ENGINE=x            save the changes made in engine/src as engine/x.patch
 #   make engine-reset                     engine/src back to the release
-#   make image ENGINE=x                   build the release with engine/x.patch into the image tag x
+#   make image ENGINE=x                   build the release with engine/x.patch into the image tag x-b13793
 #   make up ENGINE=x NP=12 ...            run it (llm and llm2; embed stays on the stock engine)
-#   make image ENGINE=stock               the unpatched release built the same way, tag stock (control arm)
-#   make image ENGINE=stock LLAMA=b12600  a newer upstream release, tag stock-b12600 (rival arm)
+#   make image ENGINE=stock               the reference itself, tag stock-b13793 (control arm)
+#   make image ENGINE=stock LLAMA=b14000  a newer upstream release, tag stock-b14000 (rival arm)
+#   make up LLAMA=b12444 ...              the old reference (image latest); ENGINE=x LLAMA=b12444 is the tag x
 ENGINE ?=
-LLAMA  ?= b12444
+LLAMA  ?= b13793
 export LLAMA
 export ENGINE_PATCH := $(or $(ENGINE),stock)
-export ENGINE_TAG   := $(if $(ENGINE),$(ENGINE)$(if $(filter b12444,$(LLAMA)),,-$(LLAMA)),latest)
+export ENGINE_TAG   := $(if $(filter b12444,$(LLAMA)),$(or $(ENGINE),latest),$(or $(ENGINE),stock)-$(LLAMA))
 
 .PHONY: image engine-src engine-patch engine-reset up down ready
 image: ## build an engine image: make image ENGINE=<patch name>
-	@if [ -z "$(ENGINE)" ] && [ -z "$(FORCE)" ]; then echo "refusing to rebuild the reference image 'latest'; name an engine: make image ENGINE=<name> (FORCE=1 to rebuild it anyway)"; exit 1; fi
+	@if [ -z "$(ENGINE)" ] && [ -z "$(FORCE)" ]; then echo "name an engine: make image ENGINE=<name> (ENGINE=stock is the reference; FORCE=1 builds without a name)"; exit 1; fi
 	@test -f engine/$(ENGINE_PATCH).patch || { echo "engine/$(ENGINE_PATCH).patch not found"; exit 1; }
 	docker compose build llm
 	@echo "built inferenceoptimizationbench-llama:$(ENGINE_TAG)"
 
-engine-src: ## clone the source of the llama.cpp release LLAMA into engine/src (git-ignored)
-	@test -d engine/src || git clone --depth 1 --branch $(LLAMA) https://github.com/ggml-org/llama.cpp engine/src
+engine-src: ## put the source of the llama.cpp release LLAMA into engine/src (git-ignored); moves an existing clone
+	@if [ ! -d engine/src ]; then git clone --depth 1 --branch $(LLAMA) https://github.com/ggml-org/llama.cpp engine/src; \
+	elif [ "$$(git -C engine/src describe --tags --exact-match 2>/dev/null)" != "$(LLAMA)" ]; then \
+		if [ -n "$$(git -C engine/src status --porcelain)" ]; then echo "engine/src has unsaved changes: make engine-patch ENGINE=<name>, then make engine-reset"; exit 1; fi; \
+		git -C engine/src fetch -q --depth 1 origin tag $(LLAMA) && git -C engine/src checkout -q $(LLAMA); fi
 	@git -C engine/src describe --tags --always
 
 engine-patch: ## save the changes in engine/src (new files too) as engine/$(ENGINE).patch

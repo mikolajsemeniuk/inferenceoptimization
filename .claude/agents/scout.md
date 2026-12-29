@@ -13,7 +13,7 @@ The search loop behind you tried about 250 ideas for a training-free inference m
 ## What the project can do about a problem
 
 * One machine with 128 GB of unified memory (NVIDIA GB10, the class of the DGX Spark); decoding there is bound by memory bandwidth, about 240 GB/s.
-* llama.cpp `llama-server`, release b12444, 12 slots. Its C++ source may be patched.
+* llama.cpp `llama-server`, release b13793, 12 slots. Its C++ source may be patched.
 * Qwen3-8B, a reasoning model with a thinking mode, at five weight precisions; Qwen3-1.7B and 0.6B; an embedding model.
 * No training and no fine-tuning. Leave out a problem whose only cure is training.
 

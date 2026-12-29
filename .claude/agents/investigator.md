@@ -8,7 +8,7 @@ You explain one anomaly: a number that this project measured, that departs from 
 
 ## The project in four lines
 
-* One machine with 128 GB of unified memory (NVIDIA GB10); decoding is bound by memory bandwidth, about 240 GB/s. llama.cpp `llama-server`, release b12444, 12 slots; its source is in `engine/src` and may be patched and instrumented.
+* One machine with 128 GB of unified memory (NVIDIA GB10); decoding is bound by memory bandwidth, about 240 GB/s. llama.cpp `llama-server`, release b13793, 12 slots (b12444 until 2026-12-29, and most rows of the facts file were measured there; `git -C engine/src describe --tags` says which source you are reading); the source in `engine/src` may be patched and instrumented.
 * Qwen3-8B (a reasoning model with a thinking mode) at five weight precisions, Qwen3-1.7B and 0.6B. No training and no fine-tuning.
 * The loop looks for one new training-free inference method. From round 121 a method is the fix of an explained cause.
 * The main session owns the GPU: it runs the measurement you ask for and sends you the numbers.
