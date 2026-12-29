@@ -79,8 +79,15 @@ export UID_GID := $(shell id -u):$(shell id -g)
 #   make image ENGINE=stock               the reference itself, tag stock-b13793 (control arm)
 #   make image ENGINE=stock LLAMA=b14000  a newer upstream release, tag stock-b14000 (rival arm)
 #   make up LLAMA=b12444 ...              the old reference (image latest); ENGINE=x LLAMA=b12444 is the tag x
-ENGINE ?=
-LLAMA  ?= b13793
+# ENGINE and LLAMA are taken from the command line only (make up ENGINE=x LLAMA=y). A value left in the
+# environment must not pick the engine: tmux keeps the environment of the make that started its server, and
+# on 2026-12-29 a stale LLAMA=b12444 there sent an hour of tests to the old engine.
+ifneq ($(origin ENGINE),command line)
+ENGINE :=
+endif
+ifneq ($(origin LLAMA),command line)
+LLAMA := b13793
+endif
 export LLAMA
 export ENGINE_PATCH := $(or $(ENGINE),stock)
 export ENGINE_TAG   := $(if $(filter b12444,$(LLAMA)),$(or $(ENGINE),latest),$(or $(ENGINE),stock)-$(LLAMA))
@@ -263,7 +270,7 @@ HOURS       ?= 10
 agent: ## start the research agent in tmux under the goal from goal.md; HOURS=<n> is its time limit
 	@if tmux has-session -t agent 2>/dev/null; then echo "tmux session 'agent' exists: make agent-attach (if claude has exited there, type exit first)"; exit 1; fi
 	@mkdir -p logs && date -u -d '+$(HOURS) hours' '+%Y-%m-%d %H:%M UTC' > logs/agent-until.txt
-	tmux new-session -d -s agent -c $(CURDIR) 'claude $(AGENT_FLAGS) --model $(AGENT_MODEL) "/goal $$(sed "s/{UNTIL}/$$(cat logs/agent-until.txt)/" goal.md)"; exec bash'
+	env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL -u MAKEOVERRIDES -u LLAMA -u ENGINE -u ENGINE_PATCH -u ENGINE_TAG tmux new-session -d -s agent -c $(CURDIR) 'claude $(AGENT_FLAGS) --model $(AGENT_MODEL) "/goal $$(sed "s/{UNTIL}/$$(cat logs/agent-until.txt)/" goal.md)"; exec bash'
 	@echo "started, time limit $$(cat logs/agent-until.txt); open it with: make agent-attach"
 
 agent-attach: ## open the agent's terminal; detach with Ctrl-b d
