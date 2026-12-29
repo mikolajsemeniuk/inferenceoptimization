@@ -224,3 +224,15 @@ Earlier analysis scripts and the full agent reports were removed from the workin
 ## Talking to the user
 
 Answer in Polish, very short, in plain words, with one concrete example where it helps. Report results faithfully, including failures and corrections of earlier statements.
+
+# Compact instructions
+
+When this conversation is summarised, the summary keeps the following, word for word where it is a number, a name or an id:
+
+* what is running now: every tmux session with its script, log and output file, its waiter and the time limit of the waiter, and what the result decides;
+* every open round and every open investigation: its number or name, the criteria and the predicted numbers that were written before the run, its arms, and every result that is not yet in `changelog.md` or `ideas/leads-and-facts.md`;
+* every subagent that is running or may be continued: its type, what it was asked, and its agent id for `SendMessage` (an investigator is continued with the numbers, not started again);
+* the time limit of the session and the engine that is up (the image tag);
+* decisions of the owner and messages from other sessions that are not yet in a file.
+
+Leave out tool output that is already in a file and name the file instead. After a summary, run Step 0 again.
