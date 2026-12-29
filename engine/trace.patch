@@ -1,8 +1,8 @@
 diff --git a/ggml/include/ggml-backend.h b/ggml/include/ggml-backend.h
-index afb8633..c7e0eac 100644
+index 2c8434b..f9d9bb5 100644
 --- a/ggml/include/ggml-backend.h
 +++ b/ggml/include/ggml-backend.h
-@@ -387,6 +387,9 @@ extern "C" {
+@@ -400,6 +400,9 @@ extern "C" {
      // Set a callback to be called for each resulting node during graph compute
      GGML_API void                 ggml_backend_sched_set_eval_callback(ggml_backend_sched_t sched, ggml_backend_sched_eval_callback callback, void * user_data);
  
@@ -13,10 +13,10 @@ index afb8633..c7e0eac 100644
      GGML_API void                 ggml_backend_sched_set_copy_callback(ggml_backend_sched_t sched, ggml_backend_sched_copy_callback callback, void * user_data);
  
 diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
-index 2e2f9c0..53ba2ae 100644
+index 2e7e0ed..aae106e 100644
 --- a/ggml/src/ggml-backend.cpp
 +++ b/ggml/src/ggml-backend.cpp
-@@ -1227,6 +1227,8 @@ struct ggml_backend_sched {
+@@ -1250,6 +1250,8 @@ struct ggml_backend_sched {
      ggml_backend_sched_eval_callback callback_eval;
      void * callback_eval_user_data;
  
@@ -25,8 +25,8 @@ index 2e2f9c0..53ba2ae 100644
      ggml_backend_sched_copy_callback callback_copy;
      void * callback_copy_user_data;
  
-@@ -2029,6 +2031,14 @@ void ggml_backend_sched_split_graph(ggml_backend_sched_t sched, struct ggml_cgra
-     }
+@@ -2188,6 +2190,14 @@ static size_t ggml_backend_sched_get_buffers_size(ggml_backend_sched_t sched) {
+     return size;
  }
  
 +static void ggml_backend_sched_wait(ggml_backend_sched_t sched, ggml_backend_t backend) {
@@ -40,7 +40,7 @@ index 2e2f9c0..53ba2ae 100644
  static bool ggml_backend_sched_alloc_splits(ggml_backend_sched_t sched) {
      bool backend_ids_changed = false;
      for (int i = 0; i < sched->graph.n_nodes; i++) {
-@@ -2075,7 +2085,7 @@ static bool ggml_backend_sched_alloc_splits(ggml_backend_sched_t sched) {
+@@ -2226,7 +2236,7 @@ static bool ggml_backend_sched_alloc_splits(ggml_backend_sched_t sched) {
          // the re-allocation may cause the split inputs to be moved to a different address
          // synchronize without ggml_backend_sched_synchronize to avoid changing cur_copy
          for (int i = 0; i < sched->n_backends; i++) {
@@ -48,8 +48,8 @@ index 2e2f9c0..53ba2ae 100644
 +            ggml_backend_sched_wait(sched, sched->backends[i]);
          }
  
-         if (!ggml_gallocr_reserve_n(sched->galloc, &sched->graph, sched->node_backend_ids, sched->leaf_backend_ids)) {
-@@ -2118,7 +2128,7 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+         const size_t size_prev = shared ? ggml_backend_sched_get_buffers_size(sched) : 0;
+@@ -2280,7 +2290,7 @@ static bool ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
          if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
              ggml_backend_event_synchronize(sched->events[split_backend_id][sched->cur_copy]);
          } else {
@@ -57,8 +57,8 @@ index 2e2f9c0..53ba2ae 100644
 +            ggml_backend_sched_wait(sched, split_backend);
          }
          ggml_backend_tensor_copy(input, input_cpy);
-         return;
-@@ -2128,7 +2138,7 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+         return false;
+@@ -2290,7 +2300,7 @@ static bool ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
      if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
          ggml_backend_event_wait(split_backend, sched->events[split_backend_id][sched->cur_copy]);
      } else {
@@ -67,7 +67,25 @@ index 2e2f9c0..53ba2ae 100644
      }
  
      if (sched->callback_copy != NULL && ggml_backend_sched_is_host_weight(input) &&
-@@ -2506,6 +2516,11 @@ void ggml_backend_sched_set_eval_callback(ggml_backend_sched_t sched, ggml_backe
+@@ -2405,7 +2415,7 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+         }
+         // the host data of async copies can be overwritten by later splits or by the user after this function returns
+         if (host_read_pending) {
+-            ggml_backend_synchronize(split_backend);
++            ggml_backend_sched_wait(sched, split_backend); // also waits for the copies of the inputs queued above
+         }
+         // after the copies above, which may read host memory reused by the copies of the next split
+         // before the weights, whose copy callback may queue large uploads
+@@ -2526,7 +2536,7 @@ static void ggml_backend_sched_fit_graph(ggml_backend_sched_t sched, const struc
+     // the previous graph may still use the split inputs in the context buffer
+     // synchronize without ggml_backend_sched_synchronize to avoid changing cur_copy
+     for (int i = 0; i < sched->n_backends; i++) {
+-        ggml_backend_synchronize(sched->backends[i]);
++        ggml_backend_sched_wait(sched, sched->backends[i]);
+     }
+     // twice the size keeps the hash table at most half full, as the hash table of a graph
+     ggml_backend_sched_set_graph_size(sched, 2*n);
+@@ -2756,6 +2766,11 @@ void ggml_backend_sched_set_eval_callback(ggml_backend_sched_t sched, ggml_backe
      sched->callback_eval_user_data = user_data;
  }
  
@@ -80,10 +98,10 @@ index 2e2f9c0..53ba2ae 100644
      GGML_ASSERT(sched);
      sched->callback_copy = callback;
 diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
-index cdd889c..81d2450 100644
+index 760a7d9..661c083 100644
 --- a/ggml/src/ggml-cuda/ggml-cuda.cu
 +++ b/ggml/src/ggml-cuda/ggml-cuda.cu
-@@ -5425,6 +5425,14 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+@@ -2961,6 +2961,15 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
      const void * graph_key = nullptr;
  
  #ifdef USE_CUDA_GRAPH
@@ -92,6 +110,7 @@ index cdd889c..81d2450 100644
 +    static const bool op_trace = getenv("LLAMA_OP_TRACE") != nullptr;
 +    if (op_trace && cgraph->uid == 0) {
 +        ggml_cuda_graph_evaluate_and_capture(cuda_ctx, cgraph, false, false, nullptr);
++        cuda_ctx->convert_scratch_clear(); // [TAG_CONVERT_SCRATCH], as at the end of this function
 +        return GGML_STATUS_SUCCESS;
 +    }
 +
@@ -99,7 +118,7 @@ index cdd889c..81d2450 100644
  
      ggml_cuda_graph_set_enabled(cuda_ctx, graph_key);
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 426c487..d574942 100644
+index 1638cd8..55544e0 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -39,6 +39,7 @@ set(LLAMA_CORE_SOURCES
@@ -108,10 +127,10 @@ index 426c487..d574942 100644
      llama-sampler.cpp
 +    llama-trace.cpp
      llama-vocab.cpp
+     llama-vocab-regex.cpp
      unicode-data.cpp
-     unicode.cpp
 diff --git a/src/llama-context.cpp b/src/llama-context.cpp
-index b66092b..6992d87 100644
+index 0cab799..8a1e387 100644
 --- a/src/llama-context.cpp
 +++ b/src/llama-context.cpp
 @@ -6,6 +6,7 @@
@@ -122,7 +141,7 @@ index b66092b..6992d87 100644
  #include "llama-memory.h"
  #include "llama-mmap.h"
  #include "llama-model.h"
-@@ -957,8 +958,15 @@ void llama_context::synchronize() {
+@@ -1395,8 +1396,15 @@ void llama_context::synchronize() {
          return;
      }
  
@@ -138,7 +157,7 @@ index b66092b..6992d87 100644
      // FIXME: if multiple single tokens are evaluated without a synchronization,
      // the stats will be added to the prompt evaluation stats
      // this should only happen when using batch size 1 to evaluate a batch
-@@ -1815,12 +1823,42 @@ bool llama_context::set_adapter_cvec(
+@@ -2330,12 +2338,42 @@ bool llama_context::set_adapter_cvec(
  }
  
  llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, llm_graph_type gtype, llama_memory_context_i * mctx, ggml_status & ret) {
@@ -172,7 +191,7 @@ index b66092b..6992d87 100644
 +        if (const auto * kv = dynamic_cast<const llama_kv_cache_context *>(mctx)) {
 +            trace.kv_used   = kv->get_n_used();
 +            trace.n_kv      = kv->get_n_kv();
-+            trace.n_kv_rows = cparams.fused_kv_rows ? kv->get_n_kv_rows() : 0;
++            trace.n_kv_rows = cparams.fused_kv_rows && cparams.kv_unified ? kv->get_n_kv_rows() : 0;
 +        }
 +
 +        lap();
@@ -181,8 +200,8 @@ index b66092b..6992d87 100644
      auto * res = get_gf_res_prev();
      auto * gf  = res->get_gf();
  
-@@ -1839,6 +1877,9 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
-         }
+@@ -2348,6 +2386,9 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         //LLAMA_LOG_DEBUG("%s: reusing previous graph\n", __func__);
  
          n_reused++;
 +
@@ -191,7 +210,7 @@ index b66092b..6992d87 100644
      } else {
          gf_res_prev_active = nullptr;
          res->reset();
-@@ -1858,12 +1899,16 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+@@ -2372,6 +2413,8 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
              return nullptr;
          }
  
@@ -199,7 +218,8 @@ index b66092b..6992d87 100644
 +
          if (!ggml_backend_sched_alloc_graph(sched.get(), gf)) {
              LLAMA_LOG_ERROR("%s: failed to allocate graph\n", __func__);
-             ret = GGML_STATUS_ALLOC_FAILED;
+             // a failed allocation can free the compute buffer, and a new one at the same address does not hold the MoE cache banks
+@@ -2382,6 +2425,8 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
              return nullptr;
          }
  
@@ -208,7 +228,7 @@ index b66092b..6992d87 100644
          gf_res_prev_active = res;
      }
  
-@@ -1877,7 +1922,26 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+@@ -2399,7 +2444,26 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
          //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
      }
  
@@ -235,7 +255,7 @@ index b66092b..6992d87 100644
      if (status != GGML_STATUS_SUCCESS) {
          LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
          ret = status;
-@@ -2143,6 +2207,13 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -2685,6 +2749,13 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
          return encode(batch_inp);
      }
  
@@ -249,7 +269,7 @@ index b66092b..6992d87 100644
      if (batch_inp.tokens.empty()) {
          LLAMA_LOG_ERROR("%s: n_tokens == 0\n", __func__);
          return -1;
-@@ -2252,6 +2323,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -2821,6 +2892,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
  
      llama_memory_context_ptr mctx;
  
@@ -258,7 +278,7 @@ index b66092b..6992d87 100644
      while (true) {
          mctx = memory->init_batch(*balloc, cparams.n_ubatch, embd_all);
          if (!mctx) {
-@@ -2295,6 +2368,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -2864,6 +2937,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
          break;
      }
  
@@ -267,7 +287,7 @@ index b66092b..6992d87 100644
      // reserve output buffer
      if (output_reserve(n_outputs_all) < n_outputs_all) {
          LLAMA_LOG_ERROR("%s: could not reserve space for batch with %d outputs\n", __func__, n_outputs_all);
-@@ -2343,9 +2418,28 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -2912,9 +2987,28 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
          ggml_backend_event_wait(h_nextn_backend, ev_h_nextn_read.get());
      }
  
@@ -296,7 +316,7 @@ index b66092b..6992d87 100644
          // count the outputs in this ubatch
          {
              int32_t n_outputs_new = 0;
-@@ -2402,6 +2496,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -2971,6 +3065,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
          //    ggml_graph_dump_dot(gf, NULL, "llama.dot");
          //}
  
@@ -305,7 +325,7 @@ index b66092b..6992d87 100644
          auto * t_logits  = res->get_logits();
          auto * t_embd    = cparams.embeddings       ? res->get_embd()     : nullptr;
          auto * t_h_nextn = cparams.embeddings_nextn ? res->get_h_nextn()  : nullptr;
-@@ -2528,6 +2624,14 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -3101,6 +3197,14 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
  
          n_outputs_prev += n_outputs;
          n_tokens_prev  += ubatch.n_tokens;
@@ -320,7 +340,7 @@ index b66092b..6992d87 100644
      } while (mctx->next());
  
      if (layer_inp_dev && ev_layer_inp_written) {
-@@ -2607,6 +2711,10 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+@@ -3185,6 +3289,10 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
      // wait for the computation to finish (automatically done when obtaining the model output)
      //synchronize();
  
@@ -332,7 +352,7 @@ index b66092b..6992d87 100644
  }
  
 diff --git a/src/llama-context.h b/src/llama-context.h
-index 45eca45..6ed234b 100644
+index 7e065e0..060ef2c 100644
 --- a/src/llama-context.h
 +++ b/src/llama-context.h
 @@ -8,6 +8,7 @@
@@ -343,7 +363,7 @@ index 45eca45..6ed234b 100644
  
  #include "ggml-cpp.h"
  #include "ggml-opt.h"
-@@ -510,4 +511,6 @@ private:
+@@ -557,4 +558,6 @@ private:
      mutable int32_t n_eval   = 0; // number of eval calls
  
      mutable int32_t n_reused = 0; // number of times the previous graph was reused
@@ -351,10 +371,10 @@ index 45eca45..6ed234b 100644
 +    llama_trace_step trace; // the last ubatch, see llama-trace.h
  };
 diff --git a/src/llama-ext.h b/src/llama-ext.h
-index 3ac617b..145cdf4 100644
+index 1f4e13c..d612f88 100644
 --- a/src/llama-ext.h
 +++ b/src/llama-ext.h
-@@ -159,3 +159,23 @@ LLAMA_API uint32_t llama_model_n_tokens_delay(const struct llama_model * model);
+@@ -267,3 +267,23 @@ LLAMA_API uint32_t llama_model_n_tokens_delay(const struct llama_model * model);
  
  // each sequence is paired with an unconditional one at n_seq_max / 2 + seq_id, in a unified KV cache
  LLAMA_API bool llama_model_classifier_free_guidance(const struct llama_model * model);
@@ -379,10 +399,10 @@ index 3ac617b..145cdf4 100644
 +LLAMA_API void llama_trace_set_server(const llama_trace_server & server);
 +LLAMA_API void llama_trace_flush();
 diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
-index 5dd0e5f..f56c77c 100644
+index faa80fd..33cb676 100644
 --- a/src/llama-kv-cache.cpp
 +++ b/src/llama-kv-cache.cpp
-@@ -1313,6 +1313,16 @@ uint32_t llama_kv_cache::get_n_kv(const slot_info & sinfo) const {
+@@ -1464,6 +1464,16 @@ uint32_t llama_kv_cache::get_n_kv(const slot_info & sinfo) const {
      return result;
  }
  
@@ -399,7 +419,7 @@ index 5dd0e5f..f56c77c 100644
  uint32_t llama_kv_cache::get_n_kv_slices(const llama_ubatch & ubatch) {
      if (ubatch.n_seqs_unq == 1) {
          return 1;
-@@ -3055,6 +3065,10 @@ uint32_t llama_kv_cache_context::get_n_kv() const {
+@@ -3354,6 +3364,10 @@ uint32_t llama_kv_cache_context::get_n_kv() const {
      return n_kv;
  }
  
@@ -411,10 +431,10 @@ index 5dd0e5f..f56c77c 100644
      return n_kv_rows;
  }
 diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
-index 1b40f6f..f26ee90 100644
+index 34796ea..35b26fc 100644
 --- a/src/llama-kv-cache.h
 +++ b/src/llama-kv-cache.h
-@@ -194,6 +194,9 @@ public:
+@@ -210,6 +210,9 @@ public:
  
      uint32_t get_n_kv(const slot_info & sinfo) const;
  
@@ -424,7 +444,7 @@ index 1b40f6f..f26ee90 100644
      // attention over the cells of each sequence of the ubatch instead of the whole cache (see ggml_flash_attn_ext_rows)
      // the ubatch splits into n_slices groups of tokens with one sequence each
      // if it cannot (f.ex. interleaved or coupled sequences), it is a single slice over the cells of all its sequences
-@@ -418,6 +421,7 @@ public:
+@@ -459,6 +462,7 @@ public:
      //
  
      uint32_t get_n_kv() const;
@@ -798,18 +818,19 @@ index 0000000..2d8e9ed
 +    int64_t t_run = 0;
 +};
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 28e01c6..fc8775e 100644
+index 23e79c0..ea248af 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -17,6 +17,7 @@
+@@ -17,7 +17,7 @@
  #include "common.h"
  #include "fit.h"
  #include "llama.h"
-+#include "../../src/llama-ext.h" // staging API: llama_trace_*
+-#include "../../src/llama-ext.h" // staging API: llama_get_embeddings_pool_span
++#include "../../src/llama-ext.h" // staging API: llama_get_embeddings_pool_span, llama_trace_*
  #include "log.h"
  #include "sampling.h"
  #include "speculative.h"
-@@ -3414,6 +3415,45 @@ private:
+@@ -3824,6 +3824,45 @@ private:
      };
  #endif
  
@@ -855,7 +876,7 @@ index 28e01c6..fc8775e 100644
      // fill slot.inp_embd with the next rows of the audio stream
      // returns false if the slot has nothing to decode now
      bool slot_audio_step(server_slot & slot) {
-@@ -3507,6 +3547,10 @@ private:
+@@ -3917,6 +3956,10 @@ private:
  
                  metrics_flush_idle();
  
@@ -866,7 +887,7 @@ index 28e01c6..fc8775e 100644
                  return; // skip further processing
  
              } else {
-@@ -3518,9 +3562,15 @@ private:
+@@ -3928,9 +3971,15 @@ private:
              }
          }
  
@@ -882,7 +903,7 @@ index 28e01c6..fc8775e 100644
          } catch (const std::exception & e) {
              SRV_ERR("pre_decode() failed: %s\n", e.what());
              abort_all_slots("pre_decode() failed: " + std::string(e.what()));
-@@ -3574,7 +3624,9 @@ private:
+@@ -3984,7 +4033,9 @@ private:
                  scoped_timer t(t_decode, n_decode);
                  // TODO @ngxson : maybe handle n_batch == 1 here instead of inside decode()
  
@@ -892,7 +913,7 @@ index 28e01c6..fc8775e 100644
                  bool ok = decode(n_batch, off);
  #ifdef DEBUG_TIMINGS
                  llama_synchronize(ctx_tgt);
-@@ -3598,13 +3650,17 @@ private:
+@@ -4008,13 +4059,17 @@ private:
  
              try {
                  scoped_timer t(t_post_decode, n_post_decode);
@@ -910,7 +931,7 @@ index 28e01c6..fc8775e 100644
      }
  
      // realtime conversations (SERVER_TASK_TYPE_REALTIME) drive their own decode loop, see server_realtime_slot
-@@ -4605,11 +4661,17 @@ private:
+@@ -5145,11 +5200,17 @@ private:
          // note: the sync is done here too, so that the wait is also covered by the yield
          int ret = 0;
          queue_tasks.yield_to_queue([&]() {
@@ -927,8 +948,8 @@ index 28e01c6..fc8775e 100644
 +        }
  
          if (ret != 0) {
-             {
-@@ -4788,7 +4850,9 @@ private:
+             // a failing batch is retried in halves, so with a single token the one at `off` is the one that cannot
+@@ -5340,7 +5401,9 @@ private:
              llama_token id;
              {
                  scoped_timer timer(t_sampl, n_sampl);

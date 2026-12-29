@@ -1,0 +1,1033 @@
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index b40eb55..8a289ce 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -1213,6 +1213,33 @@ public:
+ 
+         const int32_t n_ubatch = (int32_t) llama_n_ubatch(ctx_dft);
+ 
++        // LLAMA_SPEC_ONEPASS: bit 1 - inject the rows of all generating sequences (at most n_max + 1 rows each) with one decode
++        static const int onepass = getenv("LLAMA_SPEC_ONEPASS") ? atoi(getenv("LLAMA_SPEC_ONEPASS")) : 0;
++        if ((onepass & 2) && use_dev_features && has_tokens) {
++            const int32_t n_block = params.n_max + 1;
++
++            batch_inject.clear();
++            for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
++                if (i_batch_beg[seq_id] < 0 || i_batch_end[seq_id] - i_batch_beg[seq_id] + 1 != n_block || batch_inject.size() + n_block > n_ubatch) {
++                    continue;
++                }
++                for (int32_t row = i_batch_beg[seq_id]; row <= i_batch_end[seq_id]; ++row) {
++                    const llama_pos p          = batch_in.tokens[row].pos[0];
++                    const llama_pos pos_arr[4] = { p, p, p, 0 };
++                    batch_inject.add_embd_row(row, pos_arr, seq_id, false);
++                }
++                i_batch_beg[seq_id] = -1; // done, skipped below
++            }
++
++            if (batch_inject.size() > 0) {
++                const int32_t rc = llama_process(ctx_dft, LLAMA_PROCESS_TYPE_DECODE, batch_inject.get());
++                if (rc != 0) {
++                    LOG_ERR("%s: llama_process(ctx_dft) failed rc=%d (n_tokens=%d)\n", __func__, rc, batch_inject.size());
++                    return false;
++                }
++            }
++        }
++
+         for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+             if (i_batch_beg[seq_id] < 0) {
+                 continue;
+diff --git a/ggml/include/ggml-backend.h b/ggml/include/ggml-backend.h
+index afb8633..c7e0eac 100644
+--- a/ggml/include/ggml-backend.h
++++ b/ggml/include/ggml-backend.h
+@@ -387,6 +387,9 @@ extern "C" {
+     // Set a callback to be called for each resulting node during graph compute
+     GGML_API void                 ggml_backend_sched_set_eval_callback(ggml_backend_sched_t sched, ggml_backend_sched_eval_callback callback, void * user_data);
+ 
++    // Add to *t_us the time that the scheduler waits for earlier work of a backend while it allocates or submits a graph, NULL: off
++    GGML_API void                 ggml_backend_sched_set_wait_counter(ggml_backend_sched_t sched, int64_t * t_us);
++
+     // Set a callback to be called when the inputs weights of a split are being copied
+     GGML_API void                 ggml_backend_sched_set_copy_callback(ggml_backend_sched_t sched, ggml_backend_sched_copy_callback callback, void * user_data);
+ 
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 2e2f9c0..53ba2ae 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -1227,6 +1227,8 @@ struct ggml_backend_sched {
+     ggml_backend_sched_eval_callback callback_eval;
+     void * callback_eval_user_data;
+ 
++    int64_t * t_wait_us; // see ggml_backend_sched_set_wait_counter
++
+     ggml_backend_sched_copy_callback callback_copy;
+     void * callback_copy_user_data;
+ 
+@@ -2029,6 +2031,14 @@ void ggml_backend_sched_split_graph(ggml_backend_sched_t sched, struct ggml_cgra
+     }
+ }
+ 
++static void ggml_backend_sched_wait(ggml_backend_sched_t sched, ggml_backend_t backend) {
++    const int64_t t_start_us = sched->t_wait_us ? ggml_time_us() : 0;
++    ggml_backend_synchronize(backend);
++    if (sched->t_wait_us) {
++        *sched->t_wait_us += ggml_time_us() - t_start_us;
++    }
++}
++
+ static bool ggml_backend_sched_alloc_splits(ggml_backend_sched_t sched) {
+     bool backend_ids_changed = false;
+     for (int i = 0; i < sched->graph.n_nodes; i++) {
+@@ -2075,7 +2085,7 @@ static bool ggml_backend_sched_alloc_splits(ggml_backend_sched_t sched) {
+         // the re-allocation may cause the split inputs to be moved to a different address
+         // synchronize without ggml_backend_sched_synchronize to avoid changing cur_copy
+         for (int i = 0; i < sched->n_backends; i++) {
+-            ggml_backend_synchronize(sched->backends[i]);
++            ggml_backend_sched_wait(sched, sched->backends[i]);
+         }
+ 
+         if (!ggml_gallocr_reserve_n(sched->galloc, &sched->graph, sched->node_backend_ids, sched->leaf_backend_ids)) {
+@@ -2118,7 +2128,7 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+         if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
+             ggml_backend_event_synchronize(sched->events[split_backend_id][sched->cur_copy]);
+         } else {
+-            ggml_backend_synchronize(split_backend);
++            ggml_backend_sched_wait(sched, split_backend);
+         }
+         ggml_backend_tensor_copy(input, input_cpy);
+         return;
+@@ -2128,7 +2138,7 @@ static void ggml_backend_sched_copy_input(ggml_backend_sched_t sched, struct ggm
+     if (sched->events[split_backend_id][sched->cur_copy] != NULL) {
+         ggml_backend_event_wait(split_backend, sched->events[split_backend_id][sched->cur_copy]);
+     } else {
+-        ggml_backend_synchronize(split_backend);
++        ggml_backend_sched_wait(sched, split_backend);
+     }
+ 
+     if (sched->callback_copy != NULL && ggml_backend_sched_is_host_weight(input) &&
+@@ -2506,6 +2516,11 @@ void ggml_backend_sched_set_eval_callback(ggml_backend_sched_t sched, ggml_backe
+     sched->callback_eval_user_data = user_data;
+ }
+ 
++void ggml_backend_sched_set_wait_counter(ggml_backend_sched_t sched, int64_t * t_us) {
++    GGML_ASSERT(sched);
++    sched->t_wait_us = t_us;
++}
++
+ void ggml_backend_sched_set_copy_callback(ggml_backend_sched_t sched, ggml_backend_sched_copy_callback callback, void * user_data) {
+     GGML_ASSERT(sched);
+     sched->callback_copy = callback;
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index cdd889c..81d2450 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -5425,6 +5425,14 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend,
+     const void * graph_key = nullptr;
+ 
+ #ifdef USE_CUDA_GRAPH
++    // LLAMA_OP_TRACE: the scheduler runs the graph in pieces (views, uid 0), execute them directly
++    // else a piece would be captured, and the first one would reset the captured graph of the whole split
++    static const bool op_trace = getenv("LLAMA_OP_TRACE") != nullptr;
++    if (op_trace && cgraph->uid == 0) {
++        ggml_cuda_graph_evaluate_and_capture(cuda_ctx, cgraph, false, false, nullptr);
++        return GGML_STATUS_SUCCESS;
++    }
++
+     graph_key = ggml_cuda_graph_get_key(cgraph);
+ 
+     ggml_cuda_graph_set_enabled(cuda_ctx, graph_key);
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 426c487..d574942 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -39,6 +39,7 @@ set(LLAMA_CORE_SOURCES
+     llama-model.cpp
+     llama-quant.cpp
+     llama-sampler.cpp
++    llama-trace.cpp
+     llama-vocab.cpp
+     unicode-data.cpp
+     unicode.cpp
+diff --git a/src/llama-batch.cpp b/src/llama-batch.cpp
+index 7fce662..1a5e98b 100644
+--- a/src/llama-batch.cpp
++++ b/src/llama-batch.cpp
+@@ -827,6 +827,22 @@ llama_ubatch llama_batch_allocr::split_equal(uint32_t n_ubatch, bool sequential,
+     return ubatch_add(idxs, n_seqs, true);
+ }
+ 
++bool llama_batch_allocr::is_equal_blocks(uint32_t n_ubatch) const {
++    if (has_cpl || get_n_tokens() > n_ubatch || seq_set_map.empty()) {
++        return false;
++    }
++
++    const size_t n_seq_tokens = seq_set_map.begin()->second.size();
++
++    for (const auto & [set, idxs] : seq_set_map) {
++        if (idxs.size() != n_seq_tokens) {
++            return false;
++        }
++    }
++
++    return true;
++}
++
+ llama_ubatch llama_batch_allocr::split_seq(uint32_t n_ubatch) {
+     // find the first unused token
+     uint32_t cur_idx = 0;
+diff --git a/src/llama-batch.h b/src/llama-batch.h
+index d166628..de5ed44 100644
+--- a/src/llama-batch.h
++++ b/src/llama-batch.h
+@@ -192,6 +192,10 @@ public:
+     // n_keep_tail = minimum trailing tokens of a seq that must land in the same ubatch
+     llama_ubatch split_equal(uint32_t n_ubatch, bool sequential, uint32_t n_keep_tail);
+ 
++    // true if the whole batch fits in one ubatch and all its sequence sets have the same length,
++    // then split_equal() never cuts a sequence and can replace split_seq()
++    bool is_equal_blocks(uint32_t n_ubatch) const;
++
+     // sequence-set-wise split - each ubatch contains a single sequence-set
+     // TODO: extend to support multiple _full_ sequences in the ubatch
+     llama_ubatch split_seq(uint32_t n_ubatch);
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index b66092b..6992d87 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -6,6 +6,7 @@
+ #include "llama-impl.h"
+ #include "llama-batch.h"
+ #include "llama-io.h"
++#include "llama-kv-cache.h"
+ #include "llama-memory.h"
+ #include "llama-mmap.h"
+ #include "llama-model.h"
+@@ -957,8 +958,15 @@ void llama_context::synchronize() {
+         return;
+     }
+ 
++    const int64_t t_sync = llama_trace_now();
++
+     ggml_backend_sched_synchronize(sched.get());
+ 
++    if (trace.pending) {
++        trace.sync = llama_trace_now() - t_sync;
++        trace.write();
++    }
++
+     // FIXME: if multiple single tokens are evaluated without a synchronization,
+     // the stats will be added to the prompt evaluation stats
+     // this should only happen when using batch size 1 to evaluate a batch
+@@ -1815,12 +1823,42 @@ bool llama_context::set_adapter_cvec(
+ }
+ 
+ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, llm_graph_type gtype, llama_memory_context_i * mctx, ggml_status & ret) {
++    const bool tracing = llama_trace_enabled();
++    int64_t t_trace = llama_trace_now();
++
++    // time since the previous lap
++    auto lap = [&]() {
++        const int64_t t_prev = t_trace;
++        t_trace = llama_trace_now();
++        return t_trace - t_prev;
++    };
++
++    if (tracing) {
++        // the previous ubatch may still run, count the time that the scheduler waits for it
++        ggml_backend_sched_set_wait_counter(sched.get(), &trace.in_wait);
++    }
++
+     if (mctx && !mctx->apply()) {
+         LLAMA_LOG_ERROR("%s: failed to apply memory context\n", __func__);
+         ret = GGML_STATUS_FAILED;
+         return nullptr;
+     }
+ 
++    if (tracing) {
++        trace.apply     = lap();
++        trace.n_tokens  = ubatch.n_tokens;
++        trace.n_seqs    = ubatch.n_seqs_unq;
++        trace.n_outputs = n_outputs;
++
++        if (const auto * kv = dynamic_cast<const llama_kv_cache_context *>(mctx)) {
++            trace.kv_used   = kv->get_n_used();
++            trace.n_kv      = kv->get_n_kv();
++            trace.n_kv_rows = cparams.fused_kv_rows ? kv->get_n_kv_rows() : 0;
++        }
++
++        lap();
++    }
++
+     auto * res = get_gf_res_prev();
+     auto * gf  = res->get_gf();
+ 
+@@ -1839,6 +1877,9 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         }
+ 
+         n_reused++;
++
++        trace.reused = true;
++        trace.graph  = lap();
+     } else {
+         gf_res_prev_active = nullptr;
+         res->reset();
+@@ -1858,12 +1899,16 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+             return nullptr;
+         }
+ 
++        trace.graph = lap();
++
+         if (!ggml_backend_sched_alloc_graph(sched.get(), gf)) {
+             LLAMA_LOG_ERROR("%s: failed to allocate graph\n", __func__);
+             ret = GGML_STATUS_ALLOC_FAILED;
+             return nullptr;
+         }
+ 
++        trace.alloc = lap();
++
+         gf_res_prev_active = res;
+     }
+ 
+@@ -1877,7 +1922,26 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
+     }
+ 
++    trace.inputs = lap();
++
++    // every N-th ubatch: synchronize after each class of nodes and time it
++    std::unique_ptr<llama_trace_ops> ops;
++    if (llama_trace_ops::due()) {
++        ops = std::make_unique<llama_trace_ops>(sched.get(), res->get_gf());
++        ggml_backend_sched_set_eval_callback(sched.get(), llama_trace_ops::callback, ops.get());
++        lap();
++    }
++
+     const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
++
++    trace.submit = lap();
++
++    if (ops) {
++        ggml_backend_sched_set_eval_callback(sched.get(), cparams.cb_eval, cparams.cb_eval_user_data);
++        trace.op_trace = true;
++        ops->write(trace);
++    }
++
+     if (status != GGML_STATUS_SUCCESS) {
+         LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
+         ret = status;
+@@ -2143,6 +2207,13 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+         return encode(batch_inp);
+     }
+ 
++    // nobody waited for the previous decode, write it without the wait
++    if (trace.pending) {
++        trace.write();
++    }
++
++    const int64_t t_decode = llama_trace_now();
++
+     if (batch_inp.tokens.empty()) {
+         LLAMA_LOG_ERROR("%s: n_tokens == 0\n", __func__);
+         return -1;
+@@ -2252,6 +2323,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+ 
+     llama_memory_context_ptr mctx;
+ 
++    const int64_t t_split = llama_trace_now();
++
+     while (true) {
+         mctx = memory->init_batch(*balloc, cparams.n_ubatch, embd_all);
+         if (!mctx) {
+@@ -2295,6 +2368,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+         break;
+     }
+ 
++    const int64_t t_split_end = llama_trace_now();
++
+     // reserve output buffer
+     if (output_reserve(n_outputs_all) < n_outputs_all) {
+         LLAMA_LOG_ERROR("%s: could not reserve space for batch with %d outputs\n", __func__, n_outputs_all);
+@@ -2343,9 +2418,28 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+         ggml_backend_event_wait(h_nextn_backend, ev_h_nextn_read.get());
+     }
+ 
++    int32_t i_ubatch = 0;
++
+     do {
+         const auto & ubatch = mctx->get_ubatch();
+ 
++        if (llama_trace_enabled()) {
++            const int64_t t_now = llama_trace_now();
++
++            if (trace.pending) {
++                trace.write();
++            }
++            trace = {};
++            trace.i_ubatch = i_ubatch;
++            trace.t        = i_ubatch == 0 ? t_decode : t_now;
++            if (i_ubatch == 0) {
++                trace.split = t_split_end - t_split;
++                trace.prep  = t_now - t_decode - trace.split;
++                trace.take_server();
++            }
++            i_ubatch++;
++        }
++
+         // count the outputs in this ubatch
+         {
+             int32_t n_outputs_new = 0;
+@@ -2402,6 +2496,8 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+         //    ggml_graph_dump_dot(gf, NULL, "llama.dot");
+         //}
+ 
++        const int64_t t_out = llama_trace_now();
++
+         auto * t_logits  = res->get_logits();
+         auto * t_embd    = cparams.embeddings       ? res->get_embd()     : nullptr;
+         auto * t_h_nextn = cparams.embeddings_nextn ? res->get_h_nextn()  : nullptr;
+@@ -2528,6 +2624,14 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+ 
+         n_outputs_prev += n_outputs;
+         n_tokens_prev  += ubatch.n_tokens;
++
++        if (llama_trace_enabled()) {
++            const int64_t t_now = llama_trace_now();
++
++            trace.logits  = t_now - t_out;
++            trace.total   = t_now - trace.t;
++            trace.pending = true;
++        }
+     } while (mctx->next());
+ 
+     if (layer_inp_dev && ev_layer_inp_written) {
+@@ -2607,6 +2711,10 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+     // wait for the computation to finish (automatically done when obtaining the model output)
+     //synchronize();
+ 
++    if (trace.pending) {
++        trace.total = llama_trace_now() - trace.t;
++    }
++
+     return 0;
+ }
+ 
+diff --git a/src/llama-context.h b/src/llama-context.h
+index 45eca45..6ed234b 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -8,6 +8,7 @@
+ #include "llama-impl.h"
+ #include "llama-memory.h"
+ #include "llama-moe-cache.h"
++#include "llama-trace.h"
+ 
+ #include "ggml-cpp.h"
+ #include "ggml-opt.h"
+@@ -510,4 +511,6 @@ private:
+     mutable int32_t n_eval   = 0; // number of eval calls
+ 
+     mutable int32_t n_reused = 0; // number of times the previous graph was reused
++
++    llama_trace_step trace; // the last ubatch, see llama-trace.h
+ };
+diff --git a/src/llama-ext.h b/src/llama-ext.h
+index 3ac617b..145cdf4 100644
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -159,3 +159,23 @@ LLAMA_API uint32_t llama_model_n_tokens_delay(const struct llama_model * model);
+ 
+ // each sequence is paired with an unconditional one at n_seq_max / 2 + seq_id, in a unified KV cache
+ LLAMA_API bool llama_model_classifier_free_guidance(const struct llama_model * model);
++
++//
++// step tracing (LLAMA_STEP_TRACE=<file>)
++//
++
++// time of the server between two decodes in us, written with the first ubatch of the next llama_decode
++struct llama_trace_server {
++    int64_t gap;    // end of the previous decode -> start of this one, -1 if the server was idle in between
++    int64_t sample; // common_sampler_sample, all slots
++    int64_t post;   // the rest of post_decode: accept, detokenize, stop strings, send
++    int64_t queue;  // task queue and task handling on the main thread
++    int64_t batch;  // pre_decode and rendering of the batch
++    int64_t other;
++    int32_t n_gen;    // slots in generation
++    int32_t n_prompt; // slots in prompt processing
++};
++
++LLAMA_API bool llama_trace_enabled();
++LLAMA_API void llama_trace_set_server(const llama_trace_server & server);
++LLAMA_API void llama_trace_flush();
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 5dd0e5f..a056f00 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -742,6 +742,12 @@ llama_memory_context_ptr llama_kv_cache::init_batch(
+             llama_batch_allocr & balloc,
+             uint32_t n_ubatch,
+             bool embd_all) {
++    // LLAMA_SPEC_ONEPASS: bit 0 - keep blocks of equal length of several sequences in one ubatch
++    static const int onepass = getenv("LLAMA_SPEC_ONEPASS") ? atoi(getenv("LLAMA_SPEC_ONEPASS")) : 0;
++    if ((onepass & 1) && embd_all && n_stream > 1 && balloc.is_equal_blocks(n_ubatch)) {
++        embd_all = false;
++    }
++
+     do {
+         balloc.split_reset();
+ 
+@@ -1313,6 +1319,16 @@ uint32_t llama_kv_cache::get_n_kv(const slot_info & sinfo) const {
+     return result;
+ }
+ 
++uint32_t llama_kv_cache::get_n_used() const {
++    uint32_t result = 0;
++
++    for (uint32_t s = 0; s < n_stream; ++s) {
++        result += v_cells[s].get_used();
++    }
++
++    return result;
++}
++
+ uint32_t llama_kv_cache::get_n_kv_slices(const llama_ubatch & ubatch) {
+     if (ubatch.n_seqs_unq == 1) {
+         return 1;
+@@ -3055,6 +3071,10 @@ uint32_t llama_kv_cache_context::get_n_kv() const {
+     return n_kv;
+ }
+ 
++uint32_t llama_kv_cache_context::get_n_used() const {
++    return kv->get_n_used();
++}
++
+ uint32_t llama_kv_cache_context::get_n_kv_rows() const {
+     return n_kv_rows;
+ }
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index 1b40f6f..f26ee90 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -194,6 +194,9 @@ public:
+ 
+     uint32_t get_n_kv(const slot_info & sinfo) const;
+ 
++    // number of used cells in all streams
++    uint32_t get_n_used() const;
++
+     // attention over the cells of each sequence of the ubatch instead of the whole cache (see ggml_flash_attn_ext_rows)
+     // the ubatch splits into n_slices groups of tokens with one sequence each
+     // if it cannot (f.ex. interleaved or coupled sequences), it is a single slice over the cells of all its sequences
+@@ -418,6 +421,7 @@ public:
+     //
+ 
+     uint32_t get_n_kv() const;
++    uint32_t get_n_used() const;
+     uint32_t get_n_kv_rows() const;
+ 
+     ggml_type type_k() const;
+diff --git a/src/llama-trace.cpp b/src/llama-trace.cpp
+new file mode 100644
+index 0000000..7881ef8
+--- /dev/null
++++ b/src/llama-trace.cpp
+@@ -0,0 +1,278 @@
++#include "llama-trace.h"
++
++#include "llama-impl.h"
++
++#include <cinttypes>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <mutex>
++
++// LLAMA_STEP_TRACE=<file>  one line {"kind":"step",...} per ubatch
++// LLAMA_OP_TRACE=<N>       also, for every N-th ubatch, one line {"kind":"op",...} (needs LLAMA_STEP_TRACE)
++
++namespace {
++
++struct llama_trace_file {
++    FILE *      file = nullptr;
++    int64_t     every = 0; // LLAMA_OP_TRACE
++    int64_t     t_flush = 0;
++    std::string buf;
++    std::mutex  mutex;
++
++    bool               has_server = false;
++    llama_trace_server server = {};
++
++    llama_trace_file() {
++        const char * path = getenv("LLAMA_STEP_TRACE");
++        const char * n    = getenv("LLAMA_OP_TRACE");
++        if (path && *path) {
++            file = fopen(path, "a");
++            if (!file) {
++                LLAMA_LOG_ERROR("%s: cannot open LLAMA_STEP_TRACE file '%s'\n", __func__, path);
++            }
++        }
++        if (n) {
++            every = atoll(n);
++            if (!file) {
++                LLAMA_LOG_WARN("%s: LLAMA_OP_TRACE needs LLAMA_STEP_TRACE\n", __func__);
++            }
++        }
++    }
++
++    ~llama_trace_file() {
++        flush();
++        if (file) {
++            fclose(file);
++        }
++    }
++
++    void flush() {
++        if (file && !buf.empty()) {
++            fwrite(buf.data(), 1, buf.size(), file);
++            fflush(file);
++            buf.clear();
++        }
++    }
++
++    void append(const std::string & line) {
++        std::lock_guard<std::mutex> lock(mutex);
++        buf += line;
++        const int64_t now = ggml_time_us();
++        if (now - t_flush > 1000000) {
++            flush();
++            t_flush = now;
++        }
++    }
++};
++
++llama_trace_file & llama_trace_out() {
++    static llama_trace_file res;
++    return res;
++}
++
++std::string llama_trace_json(const char * key, int64_t val) {
++    return std::string(",\"") + key + "\":" + std::to_string(val);
++}
++
++std::string llama_trace_json_common(const char * kind, const llama_trace_step & s) {
++    return std::string("{\"kind\":\"") + kind + "\"" +
++        llama_trace_json("t", s.t) + llama_trace_json("ubatch", s.i_ubatch) +
++        llama_trace_json("n_tokens", s.n_tokens) + llama_trace_json("n_seqs", s.n_seqs) + llama_trace_json("n_outputs", s.n_outputs) +
++        llama_trace_json("kv_used", s.kv_used) + llama_trace_json("n_kv", s.n_kv) + llama_trace_json("n_kv_rows", s.n_kv_rows);
++}
++
++} // namespace
++
++bool llama_trace_enabled() {
++    static const bool res = llama_trace_out().file != nullptr;
++    return res;
++}
++
++void llama_trace_set_server(const llama_trace_server & server) {
++    llama_trace_out().server     = server;
++    llama_trace_out().has_server = true;
++}
++
++void llama_trace_flush() {
++    if (llama_trace_enabled()) {
++        std::lock_guard<std::mutex> lock(llama_trace_out().mutex);
++        llama_trace_out().flush();
++    }
++}
++
++int64_t llama_trace_now() {
++    return llama_trace_enabled() ? ggml_time_us() : 0;
++}
++
++void llama_trace_step::take_server() {
++    has_server = llama_trace_out().has_server;
++    server     = llama_trace_out().server;
++    llama_trace_out().has_server = false;
++}
++
++void llama_trace_step::write() {
++    std::string s = llama_trace_json_common("step", *this) +
++        llama_trace_json("reused", reused) + llama_trace_json("op_trace", op_trace) +
++        llama_trace_json("prep_us", prep) + llama_trace_json("split_us", split) + llama_trace_json("apply_us", apply) +
++        llama_trace_json("graph_us", graph) + llama_trace_json("alloc_us", alloc) + llama_trace_json("inputs_us", inputs) +
++        llama_trace_json("submit_us", submit) + llama_trace_json("in_wait_us", in_wait) + llama_trace_json("logits_us", logits) +
++        llama_trace_json("total_us", total) + llama_trace_json("sync_us", sync);
++
++    if (has_server) {
++        const auto & srv = server;
++        s += llama_trace_json("srv_gap_us", srv.gap) + llama_trace_json("srv_sample_us", srv.sample) + llama_trace_json("srv_post_us", srv.post) +
++             llama_trace_json("srv_queue_us", srv.queue) + llama_trace_json("srv_batch_us", srv.batch) + llama_trace_json("srv_other_us", srv.other) +
++             llama_trace_json("slots_gen", srv.n_gen) + llama_trace_json("slots_prompt", srv.n_prompt);
++    }
++
++    llama_trace_out().append(s + "}\n");
++    pending = false;
++}
++
++//
++// op classes
++//
++
++static bool llama_trace_is_noop(const ggml_tensor * t) {
++    return t->op == GGML_OP_NONE || t->op == GGML_OP_VIEW || t->op == GGML_OP_RESHAPE || t->op == GGML_OP_PERMUTE ||
++           t->op == GGML_OP_TRANSPOSE || ggml_is_empty(t);
++}
++
++// true if t is a view of a KV cache tensor (cache_k_l*, cache_v_l*)
++static bool llama_trace_is_kv(const ggml_tensor * t) {
++    while (t && t->view_src) {
++        t = t->view_src;
++    }
++    return t && strncmp(t->name, "cache_", 6) == 0;
++}
++
++static llama_trace_ops::op_class llama_trace_classify(const ggml_tensor * t) {
++    using ops = llama_trace_ops;
++
++    switch (t->op) {
++        case GGML_OP_MUL_MAT:
++            {
++                // strstr: a scheduler copy of a weight has a prefix and a suffix around the name
++                const char * w = t->src[0]->name;
++                if (strstr(w, ".weight")) {
++                    return strstr(w, ".ffn_")  ? ops::FFN :
++                           strstr(w, ".attn_") ? ops::ATTN_PROJ :
++                           strstr(w, "output") || strstr(w, "token_embd") ? ops::HEAD : ops::OTHER;
++                }
++                return ops::ATTN; // KQ and KQV without flash attention
++            }
++        case GGML_OP_GLU:
++            return ops::FFN; // CUDA fuses it with the two products before it
++        case GGML_OP_FLASH_ATTN_EXT:
++        case GGML_OP_SOFT_MAX:
++            return ops::ATTN;
++        case GGML_OP_SET_ROWS:
++        case GGML_OP_CPY:
++            if (llama_trace_is_kv(t)) {
++                return ops::KV_WRITE;
++            }
++            break;
++        default:
++            break;
++    }
++
++    if ((t->op == GGML_OP_GET_ROWS || t->op == GGML_OP_CPY || t->op == GGML_OP_CONT || t->op == GGML_OP_DUP) &&
++            t->src[0] && llama_trace_is_kv(t->src[0])) {
++        return ops::KV_READ;
++    }
++
++    return ops::OTHER;
++}
++
++// size of the operands and of the result, each counted once
++static int64_t llama_trace_bytes(const ggml_tensor * t) {
++    switch (t->op) {
++        case GGML_OP_GET_ROWS:
++            return 2*ggml_nbytes(t) + ggml_nbytes(t->src[1]);
++        case GGML_OP_SET_ROWS:
++            return 2*ggml_nbytes(t->src[0]) + ggml_nbytes(t->src[1]);
++        case GGML_OP_CPY:
++            return ggml_nbytes(t->src[0]) + ggml_nbytes(t); // src[1] is the destination
++        default:
++            break;
++    }
++
++    int64_t res = ggml_nbytes(t);
++    for (int i = 0; i < GGML_MAX_SRC; ++i) {
++        const ggml_tensor * src = t->src[i];
++        if (!src) {
++            continue;
++        }
++        const ggml_tensor * rows = t->op == GGML_OP_FLASH_ATTN_EXT ? t->src[5] : nullptr;
++        if (rows && (i == 1 || i == 2)) {
++            // k and v are [head, cells, heads], each slice reads only the cells in its list (the padding is counted too)
++            res += ggml_row_size(src->type, src->ne[0])*src->ne[2]*ggml_nelements(rows);
++        } else {
++            res += ggml_nbytes(src);
++        }
++    }
++
++    return res;
++}
++
++bool llama_trace_ops::due() {
++    static int64_t n = 0;
++    return llama_trace_enabled() && llama_trace_out().every > 0 && ++n % llama_trace_out().every == 0;
++}
++
++// the runs are cut where the class or the backend changes, so most of the fusions inside a class are kept
++llama_trace_ops::llama_trace_ops(ggml_backend_sched_t sched, ggml_cgraph * gf) {
++    const ggml_tensor * prev = nullptr;
++    for (int i = 0; i < ggml_graph_n_nodes(gf); ++i) {
++        ggml_tensor * t = ggml_graph_node(gf, i);
++        if (llama_trace_is_noop(t)) {
++            continue;
++        }
++
++        const op_class c = llama_trace_classify(t);
++        stats[c].nodes++;
++        stats[c].bytes += llama_trace_bytes(t);
++
++        if (prev && (c != llama_trace_classify(prev) ||
++                ggml_backend_sched_get_tensor_backend(sched, t) != ggml_backend_sched_get_tensor_backend(sched, const_cast<ggml_tensor *>(prev)))) {
++            run_ends.insert(prev);
++        }
++        prev = t;
++    }
++    if (prev) {
++        run_ends.insert(prev);
++    }
++}
++
++bool llama_trace_ops::callback(ggml_tensor * t, bool ask, void * user_data) {
++    auto & self = *static_cast<llama_trace_ops *>(user_data);
++
++    if (ask) {
++        if (self.t_run == 0) {
++            self.t_run = ggml_time_us();
++        }
++        return self.run_ends.count(t) > 0;
++    }
++
++    // the scheduler has synchronized the backend
++    auto & st = self.stats[llama_trace_classify(t)];
++    st.us += ggml_time_us() - self.t_run;
++    st.runs++;
++    self.t_run = 0;
++
++    return true;
++}
++
++void llama_trace_ops::write(const llama_trace_step & step) const {
++    static const char * names[COUNT] = { "ffn", "attn_proj", "head", "attn", "kv_read", "kv_write", "other" };
++
++    std::string s = llama_trace_json_common("op", step) + llama_trace_json("compute_us", step.submit) + ",\"ops\":{";
++    for (int c = 0; c < COUNT; ++c) {
++        char buf[160];
++        snprintf(buf, sizeof(buf), "%s\"%s\":{\"us\":%" PRId64 ",\"bytes\":%" PRId64 ",\"nodes\":%d,\"runs\":%d}",
++                c ? "," : "", names[c], stats[c].us, stats[c].bytes, stats[c].nodes, stats[c].runs);
++        s += buf;
++    }
++    llama_trace_out().append(s + "}}\n");
++}
+diff --git a/src/llama-trace.h b/src/llama-trace.h
+new file mode 100644
+index 0000000..2d8e9ed
+--- /dev/null
++++ b/src/llama-trace.h
+@@ -0,0 +1,75 @@
++#pragma once
++
++// step tracing, off unless LLAMA_STEP_TRACE=<file> is set; see llama-trace.cpp for the format
++
++#include "llama-ext.h"
++
++#include "ggml.h"
++#include "ggml-backend.h"
++
++#include <array>
++#include <string>
++#include <unordered_set>
++
++// microsecond clock, 0 when tracing is off
++int64_t llama_trace_now();
++
++// one ubatch of llama_decode, times in us
++struct llama_trace_step {
++    bool pending = false; // complete except for the wait for the GPU
++
++    int64_t t = 0; // start, the first ubatch of a decode starts at the entry of decode()
++
++    int32_t i_ubatch  = 0;
++    int32_t n_tokens  = 0;
++    int32_t n_seqs    = 0;
++    int32_t n_outputs = 0;
++    int32_t kv_used   = -1;
++    int32_t n_kv      = -1;
++    int32_t n_kv_rows = -1; // cells per sequence that attention reads, 0: it reads all n_kv cells
++    bool    reused    = false;
++    bool    op_trace  = false;
++
++    int64_t prep    = 0; // batch checks, output buffer, pending KV updates (first ubatch only)
++    int64_t split   = 0; // memory->init_batch: ubatch split + find_slot (first ubatch only)
++    int64_t apply   = 0; // memory context apply
++    int64_t graph   = 0; // graph reuse check + build
++    int64_t alloc   = 0;
++    int64_t inputs  = 0;
++    int64_t submit  = 0; // graph_compute_async
++    int64_t in_wait = 0; // part of alloc + submit: the scheduler waits for the previous GPU work
++    int64_t logits  = 0; // queueing the copies of the outputs, the copies themselves end in sync
++    int64_t total   = 0;
++    int64_t sync    = -1; // first synchronize() after the decode, -1: none before the next decode
++
++    bool               has_server = false;
++    llama_trace_server server     = {};
++
++    void take_server(); // what llama_trace_set_server() has set since the last call
++    void write(); // append the line and clear pending
++};
++
++// one ubatch run with a synchronization after each run of nodes of the same class
++struct llama_trace_ops {
++    enum op_class { FFN, ATTN_PROJ, HEAD, ATTN, KV_READ, KV_WRITE, OTHER, COUNT };
++
++    struct stat {
++        int64_t us    = 0;
++        int64_t bytes = 0;
++        int32_t nodes = 0;
++        int32_t runs  = 0;
++    };
++
++    // true for every LLAMA_OP_TRACE-th call
++    static bool due();
++
++    llama_trace_ops(ggml_backend_sched_t sched, ggml_cgraph * gf);
++
++    static bool callback(ggml_tensor * t, bool ask, void * user_data); // ggml_backend_sched_eval_callback
++
++    void write(const llama_trace_step & step) const;
++
++    std::array<stat, COUNT> stats;
++    std::unordered_set<const ggml_tensor *> run_ends;
++    int64_t t_run = 0;
++};
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 28e01c6..fc8775e 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -17,6 +17,7 @@
+ #include "common.h"
+ #include "fit.h"
+ #include "llama.h"
++#include "../../src/llama-ext.h" // staging API: llama_trace_*
+ #include "log.h"
+ #include "sampling.h"
+ #include "speculative.h"
+@@ -3414,6 +3415,45 @@ private:
+     };
+ #endif
+ 
++    // time between two decodes, for LLAMA_STEP_TRACE (us)
++    struct {
++        const bool on = llama_trace_enabled();
++
++        int64_t t_decode_end = 0; // 0: the server was idle since the last decode
++        int64_t t_update_end = 0;
++
++        int64_t sample = 0;
++        int64_t post   = 0; // includes sample
++        int64_t queue  = 0;
++        int64_t batch  = 0;
++
++        int64_t now() const {
++            return on ? ggml_time_us() : 0;
++        }
++    } step_trace;
++
++    // call right before the decode
++    void trace_decode_start() {
++        if (!step_trace.on) {
++            return;
++        }
++
++        llama_trace_server res = {};
++        for (const auto & slot : slots) {
++            res.n_gen    += slot.state == SLOT_STATE_GENERATING;
++            res.n_prompt += slot.state == SLOT_STATE_PROCESSING_PROMPT || slot.state == SLOT_STATE_DONE_PROMPT;
++        }
++        res.sample = step_trace.sample;
++        res.post   = step_trace.post - step_trace.sample;
++        res.queue  = step_trace.queue;
++        res.batch  = step_trace.batch;
++        res.gap    = step_trace.t_decode_end ? step_trace.now() - step_trace.t_decode_end : -1;
++        res.other  = step_trace.t_decode_end ? res.gap - step_trace.post - step_trace.queue - step_trace.batch : 0;
++        llama_trace_set_server(res);
++
++        step_trace.sample = step_trace.post = step_trace.queue = step_trace.batch = 0;
++    }
++
+     // fill slot.inp_embd with the next rows of the audio stream
+     // returns false if the slot has nothing to decode now
+     bool slot_audio_step(server_slot & slot) {
+@@ -3507,6 +3547,10 @@ private:
+ 
+                 metrics_flush_idle();
+ 
++                llama_trace_flush();
++                step_trace.t_decode_end = step_trace.t_update_end = 0;
++                step_trace.sample = step_trace.post = step_trace.queue = step_trace.batch = 0;
++
+                 return; // skip further processing
+ 
+             } else {
+@@ -3518,9 +3562,15 @@ private:
+             }
+         }
+ 
++        const int64_t t_trace_batch = step_trace.now();
++        if (step_trace.t_update_end) {
++            step_trace.queue += t_trace_batch - step_trace.t_update_end;
++        }
++
+         try {
+             scoped_timer t(t_pre_decode, n_pre_decode);
+             pre_decode();
++            step_trace.batch += step_trace.now() - t_trace_batch;
+         } catch (const std::exception & e) {
+             SRV_ERR("pre_decode() failed: %s\n", e.what());
+             abort_all_slots("pre_decode() failed: " + std::string(e.what()));
+@@ -3574,7 +3624,9 @@ private:
+                 scoped_timer t(t_decode, n_decode);
+                 // TODO @ngxson : maybe handle n_batch == 1 here instead of inside decode()
+ 
++                const int64_t t_render = step_trace.now();
+                 batch.render(off, n_tokens);
++                step_trace.batch += step_trace.now() - t_render;
+                 bool ok = decode(n_batch, off);
+ #ifdef DEBUG_TIMINGS
+                 llama_synchronize(ctx_tgt);
+@@ -3598,13 +3650,17 @@ private:
+ 
+             try {
+                 scoped_timer t(t_post_decode, n_post_decode);
++                const int64_t t_post = step_trace.now();
+                 post_decode(n_tokens, off);
++                step_trace.post += step_trace.now() - t_post;
+             } catch (const std::exception & e) {
+                 SRV_ERR("post_decode() failed: %s\n", e.what());
+                 abort_all_slots("post_decode() failed: " + std::string(e.what()));
+                 break; // stop any further processing
+             }
+         }
++
++        step_trace.t_update_end = step_trace.now();
+     }
+ 
+     // realtime conversations (SERVER_TASK_TYPE_REALTIME) drive their own decode loop, see server_realtime_slot
+@@ -4605,11 +4661,17 @@ private:
+         // note: the sync is done here too, so that the wait is also covered by the yield
+         int ret = 0;
+         queue_tasks.yield_to_queue([&]() {
++            trace_decode_start();
+             ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, batch.view.get());
+             if (ret == 0 && has_output) {
+                 llama_synchronize(ctx_tgt);
+             }
++            step_trace.t_decode_end = step_trace.now();
+         });
++        if (step_trace.on) {
++            // the end of the yield waits for the task that the queue worker is handling
++            step_trace.queue += step_trace.now() - step_trace.t_decode_end;
++        }
+ 
+         if (ret != 0) {
+             {
+@@ -4788,7 +4850,9 @@ private:
+             llama_token id;
+             {
+                 scoped_timer timer(t_sampl, n_sampl);
++                const int64_t t_sample = step_trace.now();
+                 id = common_sampler_sample(slot.smpl.get(), slot.ctx_tgt, tok_idx);
++                step_trace.sample += step_trace.now() - t_sample;
+             }
+ 
+             slot.i_batch = -1;

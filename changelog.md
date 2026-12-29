@@ -2919,3 +2919,282 @@ REKOMENDACJA: nie robić kolejnych rund w tej przestrzeni; zmienić ograniczenie
 
 Przegląd końcowy: `ideas/review-120.md`; część A zastosowana w `ideator.md`. Część B CZEKA NA WŁAŚCICIELA (zmiany w `CLAUDE.md`): (1) „równa dokładność" tylko, gdy cały przedział leży powyżej dopuszczalnej straty; (2) twierdzenie o czasie dopiero po zmierzeniu narzutu własnej metody; (3) naprawdę zastępować soczewkę po ok. 15 nieudanych pomysłach.
 Stan maszyny: zwykły silnik `latest`, NP=12, `--kv-unified`; żadne zadanie nie biegnie.
+
+# Sesja 2026-12-29 (od 08:19 UTC, limit 18:19 UTC)
+
+## Dochodzenie: schodki w czasie czytania promptu (`tile96`)
+
+Start 08:21 UTC, subagent `investigator`. Anomalia: Q8_0, jeden slot, 512 tokenów 168 ms, 768 tokenów 189 ms (0,33 wobec 0,25 ms na token). Hipotezy i ich liczby dopiszę przed biegiem.
+Równolegle: budowa najnowszego wydania silnika `stock-b13793` (tmux `build13793`, `logs/build13793.log`), ramię rywala dla każdej zmiany w silniku.
+
+## Pomiar: ruch agentowy (`agent121`)
+
+Nigdy tu niemierzony: 24 sesje, każda 8 tur; start 2000-4000 tokenów, co turę wynik narzędzia (mediana 300 tokenów, do 2000) i 40-160 tokenów odpowiedzi, 1 s przerwy; żądania dokładne co do tokenu, slot na sesję. 12 i 4 sesje naraz. Skrypt `scratch/agent121.py`, `logs/agent121.sh`, wiersze `output/explore/loop3/agent121.jsonl`.
+Oczekiwanie (prawo kroku + 0,30 ms na czytany token, `sim`): przy 12 sesjach 175 s bez podatku mieszanej paczki, 256 s z podatkiem 7 ms na 1000 komórek na paczkę 512 (układ wspólny), czyli podatek = 32% czasu serwera; przy 4 sesjach 104 i 114 s (9%).
+Ramiona, dwa powtórzenia: wspólny 512, wspólny 768, bez wspólnego 768, najnowsze wydanie b13793 wspólny 768; raz domyślne czyszczenie slotów. Rozstrzyga: czy ruch agentowy ma podatek ponad 20% i czy któryś układ albo nowe wydanie już go usuwa.
+
+## Pomiar: gotowe głowice szkicujące pod obciążeniem (`stack121`)
+
+Luka w linii stałych ramion: dla Qwen3-8B są publiczne głowice DFlash2, DSpark i DFlash (GGUF, pobrane do `models/`), a b12444 je obsługuje (`--spec-type draft-dflash2` itd.). Szkicują cały blok jednym przejściem, więc szerokość jest równa we wszystkich slotach. Nigdy tu nie mierzone.
+Obciążenie: myślenie na ok. 3300 tokenach dokumentu, zachłannie, cięcie na 512 tokenach, 48 pytań przy 12 pracownikach i 6 przy jednym; układ bez `--kv-unified`, `-ub 768`. Skrypt `scratch/stack121.py`, `logs/stack121a.sh`, wiersze `output/explore/loop3/stack121.jsonl`.
+Oczekiwanie z tabeli szerokości (krok 62 ms bez szkicu, 77 przy 4, 83 przy 8, 127 przy 16 dodatkowych na slot): przy przyjęciu ok. 3 tokenów na krok i darmowej głowicy 2,3x szybsze pisanie dla 7 szkicowanych, ok. 1,7x dla 15. Karta autora podaje 2,1x dla jednego użytkownika i ostrzega, że przy wielu użytkownikach zysk może zniknąć. Rozstrzyga: czy szkic wchodzi do stałej linii jako rywal wszystkiego, co przyspiesza myślenie, i ile kosztuje sama głowica pod obciążeniem.
+
+Hipotezy dochodzenia (subagent, 08:24 UTC): H1 kolejność pracy: w `launch_mul_mat_q` (`mmq.cuh`) przy wypełnieniu ostatniej fali 48 jednostek poniżej 90% kafelki idą trybem stream-k i sąsiednie jednostki czytają te same wagi osobno z pamięci zamiast razem z L2; dotyczy `ffn_down` przy 4, 5 i 8 kafelkach. H2 narzut samego stream-k. H3 szum albo liczba kafelków. Ta sama wada jest nazwana i naprawiona w llama.cpp PR 32921 (scalony 2026-12-08, zawarty w b13793).
+Pomiar rozstrzygający (`logs/tile121.sh`, 8 startów po ok. 1 min): te same szerokości na b12444 i b13793, ABBA. H1/H2: 512 spada ze 168 do ok. 138 ms, 1024 z 326 do ok. 255, 768 bez zmian (189), 392 zostaje ok. 147. H3: bez zmian. H1 od H2 nie rozdzielam (wymaga łatki), bo naprawa jest w obu przypadkach ta sama i już wydana, a koszt (5% przy jednym slocie, 10-12% przy 12, liczony) leży pod progiem 20%.
+Kolejka GPU (tmux `queue1`): `tile121` -> `stack121a` -> `agent121`; logi `logs/{tile121,stack121a,agent121}.log`.
+
+Wynik (`tile121`, 4 min GPU, mediany ms, b12444 / b13793): Q8_0 512 tok 168,6 / 136,0; 1024 323,2 / 248,8; 768 185,0 / 182,8; 392 146,5 / 147,2; Q4_K_M 512 146,0 / 136,0; 1024 290,2 / 271,7. Zgodne z H1/H2 (przewidywane 138, 255, 189, 147), H3 odpada. **Dochodzenie zamknięte, `explained: yes`**: tryb stream-k przy niepełnej ostatniej fali kafelków; koszt 17-19% czytania przy `-ub 512`, 5-12% czasu serwera (liczony); naprawione w wydaniu, więc fakt, nie runda. Flaga `-ub 768` już to zbiera.
+Ten sam subagent sprawdza na sucho drugą anomalię: dziury przy szerokości 17 i przy 7 czytających.
+
+## Dochodzenie: dziury przy szerokości 17 i przy 7 czytających
+
+Raport na sucho (ten sam subagent, bez GPU): przyczyna w `launch_fattn` (`fattn-common.cuh:1207-1250`), nie w mnożeniu wag. Zapytania idą kafelkami po 8 albo 16 kolumn; szerokość 17 to dwa kafelki nad tymi samymi komórkami, a przy wypełnieniu poniżej 75% z 96 bloków (k = 4, 7, 8) kafelki trafiają do różnych bloków i pamięć jest czytana dwa razy. Model `P(k*w) + 0,614 * k * C * odczyty` ma medianę błędu 1,7% na wierszach `width65-trace` (k = 4 / 7 / 8: 117 / 173 / 209 ms liczone, 115 / 175 / 208 zmierzone; dziury bez dopasowanego parametru). Dziura przy 7 czytających wspólne komórki: 7,0 odczytów liczone i zmierzone, ale dla 5 i 9-12 czytających model się myli. Nie dowiedzione przełącznikiem. Koszt omija się za darmo: szkic najwyżej 15 tokenów. Nie runda.
+Użyteczne: przy 12 slotach i 3,3 tys. komórek przejście o szerokości 4 / 8 / 10 / 11 / 16 na slot kosztuje (model) 74 / 82 / 86 / 106 / 114 ms: próg na 128 kolumnach łącznie.
+
+## Dochodzenie: szkic blokowy traci zysk pod obciążeniem (`stack121`)
+
+Pierwsze wiersze (08:37 UTC): DFlash2 ze szkicem 3 trafia 2,9 tokena na krok. Jeden slot: 38,1 -> 16,8 ms na token (2,3x). Dwanaście slotów: 99,3 -> 90,5 ms (1,10x), czyli ok. 264 ms na cykl zamiast oczekiwanych 100-130. Brakuje ok. 140 ms na cykl. Ten sam objaw jest opisany publicznie jako nierozwiązany (`ideas/problems.md`: DFlash2 na DGX Spark nie skaluje się z liczbą klientów).
+Subagent `investigator` czyta drogę jednego cyklu; hipotezy z liczbami dopiszę przed pomiarem. Dalsze ramiona (`stack121a`: szkic 7 i 15, DSpark, DFlash, układ wspólny, wydanie b13793) biegną.
+
+Hipotezy (subagent, 08:47 UTC; `scratch/inv173/`). Czysty cykl przy 12 slotach: DFlash2 ze szkicem 3 / 7 / 15 = 208 / 229 / 264 ms, z tego przejście modelu 71 / 78 / 109, reszta 13-15 ms NA SLOT, prawie niezależnie od szerokości (jeden slot: 10-13 ms). Głowica zachowuje się, jakby biegła raz na slot.
+- H1: uwaga głowicy nie jest przyczynowa, więc `embd_all` = true i bez `--kv-unified` `llama_kv_cache::init_batch` woła `split_seq`: jedna mikropaczka na sekwencję; do tego `process()` w `speculative.cpp` wstrzykuje cechy modelu osobnym przejściem na slot. H2: tylko wstrzyknięcia są szeregowe. H3: praca na kolumnę (próbkowanie).
+- Pomiar: silnik `onepass` (zegary + przełącznik `LLAMA_SPEC_ONEPASS`: 1 = jeden szkic na wszystkie sloty, 3 = także jedno wstrzyknięcie), `logs/onepass121.sh`, log `logs/onepass121.log`, ślady `slots/op*.jsonl`, 8 startów. Przewidywany czysty cykl dla szkicu 7: ustawienie 0 / 1 / 3: H1 229 / 140-150 / 100-110 ms; H2 229 / 229 / 95; H3 bez zmian. Liczę też tokeny na krok (dziś 3,86), bo wspólne przejście mogłoby zepsuć trafność.
+- Koszt przy H1 (liczony): głowica 41% czasu serwera; najwyżej 158 -> 105 s wobec 198 s bez szkicu. Wydanie b13793 ma w kodzie to samo (zegar w kolejce). To przyczyna warta rundy, jeśli się potwierdzi.
+Kolejka: `stack121a` -> `onepass121` (z budową silnika) -> `agent121real`.
+
+## Runda 121: jedno przejście głowicy szkicującej dla wszystkich slotów
+
+Soczewka `cause`, z dochodzenia wyżej. Stos: wagi Q8/Q4 + gotowa głowica blokowa DFlash2 + układ bez wspólnej pamięci; element własny (warianty): (a) jedno wstrzyknięcie i jeden szkic na wszystkie zajęte sloty; (b) wstrzyknięcie wprost w przejściu modelu; (c) szerokość szkicu z liczby zajętych slotów, tak by suma kolumn stała na progu sprzętu (128 na mnożenie wag, 16 na odczyt KV).
+Oś: czas pisania przy 12 slotach. Rywale: ta sama głowica w zwykłym silniku (158 s na 48 pytań), z `--kv-unified`, w wydaniu b13793; brak szkicu (198 s). Górna granica (liczona): 158 -> 105 s.
+Sprawdzenie literatury biegnie w tle (08:50 UTC). Kryteria testu dopiszę przed liczbami.
+
+## Runda 122: resztki cech (stany ukryte odrzuconych kolumn)
+
+Soczewka `odwrócenie` (ideator). Mechanizm: przejście sprawdzające liczy stany ukryte dla wszystkich 15 szkicowanych kolumn, a zostają tylko te przyjęte (ok. 3-4); reszta jest wyrzucana. Głowica dostaje je jeszcze przez jeden cykl jako dodatkowy kontekst następnego bloku. Sprawdzanie zostaje dokładne, więc wynik się nie zmienia. Podstawa: 4,36 tokena na krok przy 15 szkicowanych, ok. 11 opłaconych kolumn na slot idzie na straty.
+Przewidywanie: 4,36 -> 5,4 tokena na krok; jeden slot 11,9 -> 9,6 ms na token (-19%). Rywal: ponowne podanie odrzuconych tokenów jako szkicu (Token Recycling, Jacobi).
+Kryterium przed liczbami (24 pytania, jeden slot, szkic 15, przełącznik 0/1/2): koniec poniżej 4,7 tokena na krok albo gdy przedział różnicy (bootstrap po pytaniach) obejmuje zero. Łatka `engine/leftover.patch` (subagent) i literatura w toku, 08:58 UTC.
+Drugi pomysł ideatora (kontrast z rzędem bez dokumentu sprawdzany tym samym szkicem) odłożony: zapas ok. 3 pkt F1, a dekodowanie kontrastowe jest opublikowane.
+
+Wynik `stack121a` (jeden bieg na ramię; sekundy na 48 pytań / tokeny na krok / czysty cykl w ms, 12 slotów): bez szkicu 198 / 1 / 70; DFlash2 3 / 7 / 15: 182 / 2,92 / 208, 158 / 3,86 / 229, 161 / 4,36 / 264; DSpark 3 / 7: 197 / 2,57 / 206, 186 / 3,38 / 243; DFlash 7: 221 / 2,47 / 214; DFlash2 7 na b13793: 151 / 3,92 / 219; **DFlash2 7 z `--kv-unified`: 115 / 3,90 / 130**.
+Wniosek: H1 potwierdzona zwykłą flagą (przewidywane 110-135). Wspólna pamięć scala szkic wszystkich slotów w jedno przejście; zostaje ok. 48 ms ponad przejście modelu (82), z tego większość to osobne wstrzyknięcia na slot. Najlepsze stałe ramię dla myślenia: `--kv-unified -b 2304 -ub 768` + DFlash2 ze szkicem 7: 1,72x szybciej niż bez szkicu. W tym ramieniu czytanie promptów to już 54% zegara.
+Skutek dla rundy 121: flaga zabiera większość zysku. Na promptach 3,3 tys. tokenów jedno wstrzyknięcie może dać najwyżej ok. 10% (115 -> 103 s); na krótkich promptach z długim myśleniem ok. 20-25% cyklu (liczone). Pomiar `onepass121` to sprawdzi.
+Pomysły ideatora `stos`: „czytanie pod otwarciem myśli" odrzucone rachunkiem (12 x 32 kolumny to dwa odczyty KV: ok. 146 ms zamiast 82, czyli 0,22 ms na token wobec 0,25 najlepszą flagą); „nierówne szkice na wspólnych komórkach" niewybrane (wybór szkiców w paczce pod budżetem kolumn jest opublikowany).
+
+Runda 122 zamknięta (09:03 UTC): ZAJĘTE. ReAnchor (2610.26531) robi to bez uczenia na gotowych głowicach (+15% długości, +13% szybkości), Carryover Drafting (2609.14717) dokładnie tym mechanizmem po douczeniu. Łatka `engine/leftover.patch` jest gotowa, niezbudowana i nietestowana.
+
+Literatura do rundy 121 (09:06 UTC): ZAJĘTE we wszystkich wariantach. vLLM wstrzykuje i szkicuje jednym przejściem dla wszystkich żądań, wzorcowy kod DFlash łączy oba w jedno, EdgeAgent i PlateauTree trzymają budżet szkicu na progu mnożenia. Bieg `onepass121` dokańcza dochodzenie (nie rundę).
+
+## Pomiar: cały stos znanych części (`stackfull`)
+
+Zegar przed pomysłami soczewki `stos`: te same 48 pytań, myślenie na 3,3 tys. tokenów, 12 pracowników, silnik b13793 z `--kv-unified -b 2304 -ub 768` (ma naprawę kwantowanej KV). Ramiona: bez głowicy; + DFlash2 7; + Q4_K_M; + NVFP4 (nowe wagi `models/Qwen3-8B-NVFP4.gguf`, W4A4 przy czytaniu); + KV q8_0; wszystko razem; bez jednej części. Skrypt `logs/stackfull121.sh`, log `logs/stackfull121.log`.
+Oczekiwanie: sama głowica 198 -> 115 s; Q4_K_M sama ok. 1,2x; q8_0 KV sama ok. 1,1x; NVFP4 czytanie ok. 1,5x szybsze. Gdyby się mnożyły: 198 / (1,72 * 1,2 * 1,1) = 87 s. Mniejszy zysk łączny = zderzenie = wiersz anomalii.
+
+## Runda 123: głowica szkicująca jako naprawa kwantyzacji
+
+Soczewka `stos` (z głównej sesji, z zapasu między wagami). Mechanizm: gotowa głowica była uczona na wyjściach modelu w pełnej precyzji. Gdy model biegnie na wagach Q2_K/Q3_K_M, głowica i tak stoi obok jako szkicownik, więc jej rozkład niesie za darmo wiedzę o modelu niezepsutym. Sprawdzanie decyduje na mieszance obu rozkładów tylko tam, gdzie model niskobitowy jest niepewny. Dwa zyski naraz: więcej przyjętych tokenów i mniejsza strata jakości.
+Podstawa: Q2_K na MMLU-Pro 0,70 wobec 0,80 (Q4_K_M) i 0,78 (Q6_K), myśli 1445 tokenów dłużej; zapas 10 pkt. Rywal: Q4_K_M z tą samą głowicą (zwykłe sprawdzanie).
+Granica na sucho przed łatką: na tych samych prefiksach policzyć pozycje, gdzie Q2_K i Q8_0 wybierają inny token, i sprawdzić, jak często głowica stoi po stronie Q8_0. Koniec, gdy na tych pozycjach głowica wskazuje token Q8_0 nie częściej niż token Q2_K.
+Literatura w toku (09:07 UTC). Równolegle ideator `problem`.
+
+Uwaga organizacyjna (09:08 UTC): inna sesja na tej maszynie przekazała decyzję właściciela, że silnikiem odniesienia staje się wydanie b13793 zamiast b12444; to ona zmienia `Makefile`, `docker-compose.yaml` i `CLAUDE.md`. Moje skrypty w kolejce nazywają wersję jawnie (`stackfull121`: b13793; `agent121last`: b12444 i b13793; `r123a`: silnik `lean` na b12444), więc zmiana ustawień domyślnych ich nie dotyka.
+
+### Dochodzenie stack121: wynik testu przełącznika (09:11 UTC)
+
+Szkic 7, 12 slotów, układ bez `--kv-unified`, mediana czystego cyklu: przełącznik 0 (jak w wydaniu) 227 ms, 1 (jedno przejście szkicujące) 141 ms, 3 (jeszcze jedno wspólne wstrzyknięcie) 137 i 136 ms. Ściana 155 / 124 / 120 i 118 s. Przewidywania H1: 229 / 140-150 / 100-110. H1 potwierdzona co do przejścia szkicującego (różnica 86 ms), a jej druga część NIE: wspólne wstrzyknięcie daje 4 ms zamiast ok. 40. Zostaje ok. 50 ms cyklu ponad samo przejście modelu docelowego; na co idzie, jeszcze nie wiadomo (ślady `slots/op*.jsonl`).
+
+## Pomiar: podstawa na b13793 (`base13793`)
+
+Nowy silnik odniesienia. Skrypt `logs/base13793.sh`, log `logs/base13793.log`, wiersze `law13793.jsonl`, `readsweep.jsonl` (etykiety `r13793-*`), `output/baseline/Q8_0-b13793/`. Kolejka `queue1` w tmux: `onepass121` -> `base13793` -> `r123a` -> `stackfull121` -> `agent121last`.
+1. Prawo kroku (12/8/4/2/1 slotów, 0,3 / 3,5 / 7 / 14 tys. komórek) dla KV f16, q8_0, q4_0, z `--kv-unified` i bez. Oczekiwanie: f16 wspólne 36,1 + 0,37k + 0,611kC jak na b12444; kwantowana KV ze wspólną pamięcią już nie wolniejsza od f16 (naprawa z 1 grudnia), współczynnik ok. 0,47 (q8_0) i 0,38 (q4_0).
+2. Zimne czytanie, 72 pytania na 12 pracowników i 20 na jednego, po dwa razy. Oczekiwanie z PR 32921: 512 dogania 768, więc przewaga 768 maleje z 12% do ok. 0-3%.
+3. Celność MMLU-Pro bez myślenia (200) i z myśleniem do 4096 tokenów (100), w parach z wierszami b12444. Oczekiwanie: różnica w szumie (poniżej 3 pkt bez myślenia).
+
+### Dochodzenie stack121: zamknięte, wyjaśnione
+
+Oś czasu jednego pełnego cyklu ze śladu (12 slotów po 8 kolumn): przejście modelu docelowego 82 ms, wstrzyknięcia 0,6 ms każde (12 osobnych 8 ms, jedno wspólne 1 ms), przejście głowicy 19 ms, wybór tokenów i obsługa ok. 8 ms; razem 119 ms (przełącznik 1) i 111 ms (przełącznik 3). Mój wcześniejszy szacunek ok. 40 ms na wstrzyknięcia był zły: kosztują 8. Przyczyna utraty zysku: bez `--kv-unified` głowica przebiega raz na każdy zajęty slot (ok. 86 ms z 227). W układzie wspólnym wydanie robi to samo jednym przejściem, więc wady do usunięcia nie ma.
+Runda 121 zamknięta: ZAJĘTE (vLLM, SGLang, wzorcowy kod DFlash), 0 min GPU poza dochodzeniem.
+Dochodzenia: 3 rozpoczęte, 3 wyjaśnione (schodki czytania; dziury przy szerokości 17, bez dowodu przełącznikiem; głowica pod obciążeniem).
+
+## Runda 124: szerokie czytanie z zapasu i doklejony mostek
+
+Soczewka `problem` (linia o ponownym użyciu KV poza przedrostkiem, 2610.15186). Każdy fragment zbioru czytany raz, osobno; przy pytaniu komórki ok. 8000 tokenów fragmentów dołączane bez czytania, a 2 najlepsze fragmenty (ok. 700 tokenów) i pytanie doklejane jeszcze raz zwykłym tekstem, więc widzą całość. Nasz element: naprawa przez doklejenie i szerokość zamiast przeliczania komórek.
+Podstawa: czytanie to 54% ściany z głowicą; krótkie odpowiedzi psuje głównie brak fragmentu (F1 0,58-0,68 z nim, 0,19-0,24 bez). Przewidywanie (z prawa kroku, nie z zegara): 0,55 wobec 1,3 s na pytanie przy F1 w granicach 3 pkt. Rywal: te same sklejone bloki bez mostka; drugi: 1000 zimnych tokenów.
+
+## Runda 125: zapomnij, co głowica i tak zgadła
+
+Soczewka `problem` (linia o wyrzucaniu KV w długim myśleniu, 2610.20641). Każdy token myślenia ma za darmo znak: zgadnięty przez głowicę albo poprawiony przez model. Poza ostatnimi 512 tokenami serwer wyrzuca komórki zgadniętych, poprawione zostawia.
+Podstawa: przy 3,9 tokena na cykl ok. 74% tokenów jest zgadniętych; KV to ok. 22% czasu na AR-LSAT przy 12 slotach. Przewidywanie: -13% czasu (AR-LSAT), ok. -20% przy myślach ok. 7 tys. komórek. Rywal: tyle samo komórek losowo albo według własnego prawdopodobieństwa modelu. Zegar najpierw: narzut powyżej 4% kończy rundę.
+Literatura obu w toku.
+
+## Runda 126: zwiadowca z dłuższym kontekstem
+
+Soczewka `stos`. Duży model (8B z głowicą) zaczyna myśleć na 1000 tokenów. Qwen3-0.6B przeczytał 3000 i co ok. 64 tokeny ocenia bieżącą myśl. Gdy jego najlepszy ciąg dalszy zaczyna nazwę, która stoi tylko w nieprzeczytanym przez 8B fragmencie, brama dokleja ten fragment. Nasz element: niezgodność szkicownika wynikająca z nierównych kontekstów wskazuje, co doczytać.
+Podstawa (300 pytań siatki, wiersze `reread`): F1 z myśleniem 0,530 / 0,593 / 0,659 przy 1000 / 2000 / 3000 tokenów, czyli 13 pkt zapasu; ok. 10 z nich niesie 45 pytań. Przewidywanie (z modelu czasu): 92 wobec 115 s przy F1 w granicach 3 pkt. Rywal: następne 700 tokenów z wyszukiwarki, bez zwiadowcy.
+Test odrzucający (`scratch/r126/`, ok. 15 min GPU, bez łatki): model 0.6B czyta 3000 tokenów i dopisuje po 12 tokenów w miejscach nazw i początków zdań zapisanych myśli. Koniec, gdy wskaże brakujący fragment w mniej niż 60% pytań potrzebujących, gdy odezwie się w ponad 35% pozostałych, albo gdy następne 700 tokenów z wyszukiwarki trafia równie często.
+Drugi pomysł ideatora (przerzedzenie tokenów po 14 warstwach i łączenie reszty z kilku pytań w szerokie przejście) odłożony: rdzeń pokrywa się z rundą 73 (LazyLLM, GemFilter).
+Łatka zegarów przeniesiona na b13793 (`engine/trace.patch`; stara wersja: `engine/trace-b12444.patch`), niezbudowana.
+
+Runda 124 zamknięta (09:18 UTC): ZAJĘTE. 2611.06397 przenosi najlepszy fragment (albo trzy) tuż przed pytanie i przelicza go nad sklejoną pamięcią, bez uczenia, na Qwen3-8B; APE kupuje jakość szerokością. 0 min GPU.
+
+## Przekazanie: stan na 09:19 UTC (restart sesji na prośbę drugiej sesji; limit nadal 18:19 UTC)
+
+Czekacze i subagenci tej sesji giną z nią. Zadania w tmux żyją dalej: sprawdź `pgrep -af '[b]ash \./logs'` i logi, potem ustaw nowy czekacz. Uwaga: czekacz z `pgrep -f 'bash ./logs/x.sh'` wewnątrz `bash -c` trafia we własny wiersz poleceń i nie kończy się nigdy; pewny jest znacznik w logu (`grep -q ALLDONE log`).
+
+**Kolejka GPU: sesja tmux `queue1`, jedno zadanie po drugim.** Trwa `logs/onepass121.sh`, potem `logs/agent121real.sh` uruchamia po kolei (każdy log kończy się `ALLDONE`, całość `QUEUEDONE` w `logs/agent121real.log`; działającego skryptu nie edytować, bo bash czyta go w trakcie):
+1. `onepass121` (log `logs/onepass121.log`): zostało ramię `op3-7-uni` (jedno przejście głowicy, układ wspólny). Tylko dopełnia zamknięte dochodzenie; porównać ze 115 s z `stack121`. Powtórka `op0-7b` dała 151,6 s (pierwsza 154,7).
+2. `base13793` (`logs/base13793.log`, ok. godziny): podstawa na nowym silniku. Oczekiwania w sekcji `## Pomiar: podstawa na b13793`. Dopasowanie prawa: `python3 -I scratch/base13793/law.py fit`. Wynik idzie do sekcji 1 faktów z nazwą wydania i jest rywalem każdego testu czasu.
+3. `r123a` (`logs/r123a.log`, wiersze `side123-*.jsonl`): test odrzucający rundy 123; sam buduje obraz `lean` na b12444.
+4. Zaczepy `logs/hook1.sh` do `hook3.sh`, jeśli istnieją: miejsce na dopuszczony test. Teraz puste.
+5. `stackfull121` (`logs/stackfull121.log`, wiersze `stack121.jsonl`, etykiety `f-*`): części stosu osobno, razem i bez jednej; dodatkowo `-b 9216` z głowicą (przewidywane -6% ściany). Zderzenie części = wiersz anomalii.
+6. Zaczepy 4-6, potem `agent121last` (`logs/agent121last.log`, `agent121.jsonl`, etykiety `new-*`): ruch agentowy. Zmiana wobec planu: tylko b13793, bez ramion b12444. Rozstrzyga, czy podatek mieszanej paczki przekracza 20% czasu; wtedy dochodzenie, inaczej fakt. Zaczepy 7-9 na końcu.
+Skrypty zatrzymują kontener `embed`; po kolejce przywrócić: `make up SERVICES="llm embed" ...`.
+
+**Rundy otwarte (bez wiersza w `rounds.csv`):**
+* 123 (`stos`, głowica jako naprawa Q2_K/Q3_K_M). Literatura: NARROW (CoSpec 2605.24793, CoS 2502.01662, DIVERSED 2604.07622, MARS 2601.15498, ASD 2608.03447, AASD 2505.13204). Wolne tylko pytanie, czy głowica niesie wiedzę o pełnej precyzji, którą model niskobitowy stracił. Dowody przeciw: luźne progi wydłużają myśli 1,54x (2610.23818); głowica czyta stany modelu niskobitowego, więc jej błędy mogą być te same. Test `r123a` jest tani, więc biegnie: 24 pytania MMLU-Pro, po 1024 tokeny; na pozycjach niezgody Q8_0 rozstrzyga, kto ma rację. Koniec, gdy głowica ma rację nie częściej niż model niskobitowy w każdym przedziale marginesu. Gdy przejdzie, rywalem jest ta sama reguła marginesu bez głowicy, RATIO (2609.39801) i ta sama reguła na Q8_0. Do `occupiedideas.md` jeszcze niewpisana.
+* 126 (`stos`, zwiadowca z dłuższym kontekstem). Literatura: NARROW. AsymSpec (2608.26004) ma szkicownika z pełnym kontekstem i model ze skróconym na tych samych zbiorach, ale steruje rozkładem i niczego nie dokleja; pisze, że szkicowniki do 0.6B nie dają pewnego sygnału, a minimum to 1.7B. Wolne: niezgodność jako wskaźnik fragmentu, który doklejamy do otwartej myśli. Test dopuszczony, bo jest tani (ok. 20 min, bez łatki), a zapas to 13 pkt; dopisany zwiadowca 1.7B. NIE jest w kolejce: `cp scratch/r126/job.sh logs/hook1.sh` przed końcem `r123a`, później wolny numer 4-9. Skrypt nie był jeszcze uruchamiany. Progi w sekcji rundy, liczone osobno dla 0.6B i 1.7B. Gdy przejdzie, następnym rywalem jest wyszukiwarka z ostatnim zdaniem myśli jako zapytaniem w tych samych chwilach, a potem AsymSpec. Do `occupiedideas.md` jeszcze niewpisana (wiersz niżej).
+Pomysłów czekających na sprawdzenie literatury nie ma. Zamknięte w tej sesji: 121, 122, 124, 125 (wszystkie zajęte). Dochodzenia: 3 rozpoczęte, 3 wyjaśnione, żadne nie dało rundy z wolnym elementem.
+
+**Silnik.** `engine/src` czysty, nadal na b12444; po sprawdzeniu, że nikt go nie czyta: `make engine-src`. Osobny klon b13793: `scratch/port/src`. Łatki:
+* `engine/trace.patch`: zegary przeniesione na b13793, sprawdzone tylko składniowo; `ggml-cuda.cu` nigdy niekompilowany, obraz niezbudowany. Po budowie: krok bez śladu ma być równy wydaniu, `in_wait_us` > 0 przy dalszych paczkach długiego promptu. Stara wersja: `engine/trace-b12444.patch` (obraz `trace` istnieje).
+* `engine/onepass.patch` (b12444, zawiera zegary; `LLAMA_SPEC_ONEPASS` 0-3, tylko układ bez `--kv-unified`): zrobiła swoje, nie przenosić.
+* `engine/lean.patch` (b12444, onepass + `LLAMA_SPEC_LEAN` próg marginesu i `LLAMA_SPEC_LOG`): używa jej runda 123; przenieść tylko, gdy runda przejdzie.
+* `engine/leftover.patch` (b12444, `LLAMA_SPEC_LEFTOVER` 0-3): runda 122 zajęta, niebudowana, nie przenosić.
+
+**Terminy:** blok statusu z zapisem do repozytorium najpóźniej ok. 11:20 UTC (trzy godziny od startu o 08:19) albo po 10 rundach. Przegląd `retro` na koniec: warunek trzech zamkniętych dochodzeń jest już spełniony.
+
+Runda 125 zamknięta (po przekazaniu): NARROW, bez testu. Counter-Causal Surprise (2607.27600) wyrzuca przewidywalne tokeny bez uczenia na Qwen3-8B, a Random Attention (2609.03430) pokazuje, że przy zachowanym prompcie losowe wyrzucanie dorównuje najlepszym ocenom. Wolny jest tylko sam znak przyjęcia. Granica: KV to ok. 22% czasu na AR-LSAT, z tego do usunięcia najwyżej ok. 74%, czyli poniżej progu 20%. 0 min GPU.
+
+Wiersz do `occupiedideas.md` dla rundy 126, gdy zostanie zamknięta (09:20 UTC):
+`* [Scout with the longer context (a small model that read more scores the large model's thought; a mismatch points to the passage to append; search loop, round 126) - AsymSpec runs a full-context drafter against a compressed-context verifier, training-free, Qwen3, same LongBench sets, and steers logits by the drafter's with/without-context difference; reports that drafters of 0.6B and below fail; also SpecSteer (2603.16219), ReaLM-Retrieve (2604.26649), SlimPLM (2402.12052), SAGE (2604.15583), Streaming-VR (2501.07824), RAPID (2502.20330, inverse). Left: the mismatch as a pointer that appends the unread passage to an open thought; incremental.](https://arxiv.org/abs/2608.26004)`
+Wiersz dla rundy 123:
+`* [Draft head as quantisation repair (a head trained on the full-precision model overrides its Q2_K/Q3_K_M verifier at uncertain tokens by mixture or margin; search loop, round 123) - CoSpec lets the drafter override the target at mismatches and beats target-only accuracy, with a trained arbiter; p/q mixture verification is CoS (2502.01662) and DIVERSED (2604.07622), margin rules MARS (2601.15498) and ASD (2608.03447), entropy-adaptive acceptance with an accuracy gain AASD (2505.13204); 2607.26627 finds interpolation does not preserve quality; 2610.23818: lossy rules lengthen thinking; 2607.04244 runs a BF16-trained DFlash on an INT4 target losslessly. Left: only whether the head carries full-precision information the low-bit target lost; must beat the same margin rule without the head and RATIO (2609.39801).](https://arxiv.org/abs/2605.24793)`
+Żaden subagent już nie pracuje.
+
+## Wznowienie sesji (09:21 UTC)
+
+`onepass121` zakończony: `op3-7-uni` 110,5 s (wspólny układ, jedno przejście i jedno wstrzyknięcie) wobec 115,3 s dla samej flagi `--kv-unified`: 4%, jeden bieg. Potwierdza, że po fladze nie ma czego usuwać.
+`scratch/r126/job.sh` wstawiony jako `logs/hook1.sh` (po `r123a`). Biegnie `base13793` (czekacz na `ALLDONE`, limit 2 h).
+Subagenci od ok. 09:22 UTC: `investigator` (niżej) oraz dwaj ideatorzy: `stos` (numery od 127) i `silnik` (od 129).
+
+## Dochodzenie: zbyt surowy werdykt jednego tokenu (`judge127`)
+
+Wiersze anomalii: najlepsze cięcie werdyktu tak/nie stoi przy logarytmie szans -14,8, nie przy 0 (77,4 -> 86,6% na ocenach odpowiedzi; 0,687 -> 0,813 na parach pytań medycznych). Luka 9-13 pkt, więc wolno badać mimo że to anomalia zachowania. Zapisane anomalie czasu są już wyjaśnione; nowe mogą dać `base13793`, `stackfull` i `agent121last`. Hipotezy z liczbami dopiszę przed biegiem.
+
+## Pomiar: wyjście wymuszone schematem (`gram127`)
+
+Nigdy tu niemierzone. Lista 12 faktów z tekstu (ok. 1500 tokenów) jako JSON do 400 tokenów; ramiona: bez schematu, prosty schemat, `maxLength` w polach, wyliczenie do 300 nazw; zachłannie i przy temperaturze 0,6; 12 i 1 slot; bez głowicy i z DFlash2 (7). Silnik b13793, wspólny układ, `-ub 768`. Skrypt `scratch/gram/gram.py`, `logs/hook2.sh`, log `logs/hook2.log`, wiersze `output/explore/loop3/gram127.jsonl`.
+Oczekiwanie: gramatyka jest sprawdzana na CPU po wyborze tokenu, a pełny słownik dopiero po odrzuceniu, więc bez głowicy narzut poniżej 1 ms na token i slot (krok z prawa: ok. 55 ms przy 12 slotach); próbkowanie przy 0,6 ok. 0,1-0,3 ms na slot. Z głowicą: więcej tokenów na krok niż w myśleniu (3,9), bo format jest przewidywalny. Anomalia: narzut ponad 10% kroku albo mniej tokenów na krok ze schematem niż bez.
+
+### Dochodzenie judge127: hipotezy przed biegiem
+
+Rachunek na zapisanych wierszach (subagent `investigator`): liczenie tokenów, częstość klas (0,53) i skala nie tłumaczą przesunięcia; środek krzywej logistycznej -12,2 [-13,6; -10,7]; z 75 odpowiedzi między -14,8 a 0 poprawnych jest 58.
+- A (słowa polecenia): przesunięte polecenia żądają kompletności („partial are incorrect", „fully satisfy"), więc każda drobna wada daje „nie". Przewiduje: środek przy neutralnym brzmieniu -5 do 0 i trafność przy cięciu 0 co najmniej 0,84; przy łagodnym powyżej -2.
+- B (brak rozumowania): neutralne brzmienie nadal -9 lub niżej; werdykt po krótkich krokach -3 do +3.
+- C (format): zamiana słów tak/nie daje ok. +12; bez pustego bloku myślenia przesunięcie o +8 lub więcej.
+- Kontrola: ramię `g_strict` musi odtworzyć -12 (+-2), inaczej koniec.
+Pomiar: `scratch/inv127/why.py run`, 6258 zapytań po jednym tokenie, ok. 5 min GPU, `logs/hook3.sh` (po `hook2`), log `logs/hook3.log`, wiersze `output/explore/loop3/why127.jsonl`. Wynik odesłać temu samemu subagentowi.
+Wartość: wobec cięcia 0 +9 do +15 pkt, ale wobec najlepszego stałego ramienia tylko +2,0 (idealne cięcie na pytanie +4). Spodziewany fakt, nie runda.
+Uwaga do danych: pole `lo` w `cut80.jsonl` jest obcięte przy -13,8 (stała 1e-6); cięcia brać z `content`.
+
+## Runda 129: czytanie o precyzji zależnej od rangi fragmentu
+
+Soczewka `silnik` (ideator, ok. 09:27 UTC). Mechanizm: jedna pamięć KV f16, dwa zestawy wag. Najlepsze ok. 800 tokenów z wyszukiwarki czyta Q8_0 (idą pierwsze, więc ich KV nie zależy od zgrubnych), ogon ok. 2500 tokenów czyta NVFP4 (arytmetyka 4-bitowa), pytanie i odpowiedź znowu Q8_0. Element własny: ranga fragmentu wybiera precyzję, z jaką jest czytany.
+Podstawa: czytanie to w 87% arytmetyka wag i ok. 90% czasu przy krótkich odpowiedziach; fragment z odpowiedzią jest w pierwszych 1000 tokenów w 67% pytań, w 3000 w 87,5%.
+Przewidywanie (liczone): -20% czasu serwera, gdy NVFP4 czyta 1,5x szybciej, -27% przy 1,8x; strata F1 najwyżej 1,5. Rywale: NVFP4 czyta wszystko, a Q8_0 pisze; NVFP4 do wszystkiego; najlepsza flaga Q8_0.
+Kryterium pierwsze (bez dodatkowego GPU, z `stackfull`): koniec, gdy NVFP4 czyta mniej niż 1,5x szybciej od Q8_0. Kryterium drugie przed testem trafności: „NVFP4 czyta wszystko" musi tracić ponad 2 pkt, bo inaczej element nic nie wnosi. Literatura w toku (od ok. 09:27 UTC).
+Drugi pomysł tego ideatora (uwaga głowicy szkicującej wybiera komórki dokumentu dla przejścia sprawdzającego) niewybrany: rdzeń mają Dustin (2606.24957) i SpecPV z wpisu rundy 125, a wobec KV q8_0 zostaje ok. 15%.
+
+## Runda 127: niższe warstwy z półki
+
+Soczewka `stos` (ideator, ok. 09:28 UTC). Mechanizm: zbiór dokumentów jest stały. Poza serwerem każdy fragment przechodzi sam przez warstwy 0-23; zapisujemy jego KV, stan po warstwie 23 i cechy dla głowicy (ok. 130 KB na token). Przy pytaniu silnik wczytuje to, przesuwa klucze i liczy tylko warstwy 24-35 dla wszystkich fragmentów RAZEM. Pytanie idzie pełną głębokością. Element własny: cięcie w głębokości; niższe warstwy z pamięci, wyższe przywracają uwagę między fragmentami i cechy (26, 34) potrzebne głowicy.
+Podstawa: czytanie to 54% ściany z głowicą i ok. 90% przy krótkich odpowiedziach. Przewidywanie (z modelu czasu): -27% przy myśleniu, 1,50 -> 0,8 s przy krótkich odpowiedziach, strata F1 poniżej 3 pkt. Rywale: KV sklejone na wszystkich warstwach (L = 36), CacheBlend, 1500 tokenów czytanych zwyczajnie.
+Test odrzucający przed kodem magazynu (sama maska, bez zysku czasu): fragmenty nie widzą się nawzajem poniżej warstwy L = 0 / 18 / 24 / 36, 300 krótkich odpowiedzi, ok. 32 min GPU i łatka. Koniec, gdy L = 24 traci ponad 3 pkt F1 do pełnego czytania albo gdy L = 36 mu dorównuje (w szumie). Wczytanie ok. 390 MB na żądanie trzeba zegarować przed jakimkolwiek twierdzeniem o czasie. Literatura w toku (od 09:28 UTC).
+Drugi pomysł (fragmenty kończą po warstwie 19, cechy głowicy dopełniane) niewybrany: POP (2602.03295) robi pomijanie głębokich warstw bez uczenia i spada na HotpotQA z 65,5 do 34,7 przy 1,67x; też LazyLLM.
+Rachunek ideatora na śladzie `op3-7-uni`: paczki z promptem to ok. 54 z 111 s ściany, z tego 37 s czystego czytania i ok. 12 s podatku mieszanej paczki (runda 61).
+
+Literatura do rundy 129: NARROW (Cocktail 2503.23294: precyzja z podobieństwa fragmentu, ale dla zapisanej KV; MoBiQuant 2602.20191: precyzja wag na token przy czytaniu, z uczonym wyborem). Recenzent powie „reguła Cocktail na osi MoBiQuant", więc element jest przyrostowy. GPU na trafność nie dostaje, dopóki `stackfull` nie pokaże, że NVFP4 czyta co najmniej 1,5x szybciej od Q8_0 (to nic nie kosztuje); wtedy decyzja od nowa, z dodatkowymi rywalami: ta sama reguła z rangą losową i odwróconą oraz W8A8 wszędzie. Runda czeka na ten zegar, wiersza jeszcze nie ma.
+
+Wynik cząstkowy `base13793` (09:33 UTC), prawo kroku na b13793, układ wspólny / osobny: f16 `36,1+0,34k+0,629kC` / `35,8+0,46k+0,632kC`; q8_0 współczynnik 0,530 / 0,460; q4_0 0,475 / 0,370. Oczekiwane 0,611, 0,47 i 0,38: f16 i układ osobny zgodne, a w układzie wspólnym kwantowana KV zyskuje mniej, niż zakładałem (0,53 i 0,48), ale nie jest już wolniejsza od f16. Wiersz w faktach dodany. Trwa zimne czytanie.
+
+Runda 127 zamknięta: ZAJĘTE. Kamera (2606.23581) ma dokładnie „płytkie z pamięci, głębokie przeliczone" bez uczenia; żeby dorównać swojej łatce musi powtórzyć 0,89 warstw na Qwen3-VL-8B, a my chcieliśmy 1/3. DroidSpeak zapisuje stan po warstwie przejścia. 0 min GPU.
+
+### Wynik `base13793` (10:40 UTC, zamknięty, ok. 80 min GPU)
+
+Zimne czytanie, 12 pracowników, dwa biegi: układ wspólny 512 / 768 / 2048 = 1,57 i 1,55 / 1,59 i 1,56 / 2,11 i 2,11 s na pytanie; osobny 1,52 i 1,52 / 1,50 i 1,51 / 1,52 i 1,49. Oczekiwane 0-3% przewagi paczki 768: zgodne (różnica w szumie). Skutek: oba jedyne powtórzone zyski z rund 1-120 (flagi, -12% i -17%) na nowym silniku znikają, bo wydanie ma je domyślnie. Zostaje kara `--kv-unified -ub 2048` (+35%).
+Celność MMLU-Pro: bez myślenia +2,0 [-1,5; +5,5] (n 200), z myśleniem do 4096 -3,0 [-11,0; +5,0] (n 100). Przesunięcia nie widać, ale połówka z myśleniem jest za mała, żeby wykluczyć stratę 3 pkt: „nierozstrzygnięte".
+Biegnie `r123a` (czekacz na `ALLDONE`, limit 3 h), potem `hook1` (runda 126), `hook2` (`gram127`), `hook3` (`judge127`), `stackfull121`, `agent121last`.
+
+Runda 123 zamknięta (10:48 UTC): ODPADŁA, brak zapasu; ok. 7 min GPU. Wynik częściowy: skrypt oceniający przerwał się (brak pola `completion_probabilities`) po 4 z 24 pytań dla Q2_K i 7 z 24 dla Q3_K_M. Q2_K, margines poniżej 0,5: Q8_0 staje po stronie głowicy w 55%, po stronie modelu Q2_K w 35% ze 116 przypadków; Q3_K_M: głowica przegrywa w każdym przedziale. Kryterium „głowica nie częściej w każdym przedziale" formalnie więc nie zaszło dla Q2_K, ale rachunek, który powinienem był zrobić przed testem, zamyka rundę: nawet idealna naprawa daje wobec Q4_K_M z tą samą głowicą ok. 9% cyklu przy 12 slotach i 15% przy jednym (liczone z rozmiaru wag). Powtórki oceny nie robię.
+
+Runda 126 zamknięta (11:18 UTC): ODPADŁA, ok. 30 min GPU. Zwiadowca 0.6B / 1.7B wskazuje właściwy fragment w 31% [17; 49] / 29% [14; 46] z 35 pytań potrzebujących (próg 60%), a fałszywy alarm podnosi w 58% / 64% z 265 pozostałych (próg 35%). Następne 700 tokenów z wyszukiwarki ma ten fragment w 40%, czyli zwiadowca jest o 9 [-11; +31] i 11 [-9; +31] pkt gorszy od zwykłego doczytania. Większy zwiadowca nie pomaga.
+
+# Status po 127 zamkniętych rundach (2026-12-29 11:19 UTC; KONIEC SESJI na prośbę drugiej sesji właściciela, nie z powodu limitu czasu)
+
+Powód końca: właściciel zamyka otwarte poszukiwanie; następna sesja pracuje tylko nad „sweet spot" (`ideas/sweetspot.md`, nowy `CLAUDE.md`). Warunki `METHOD CONFIRMED` i `STOP: time limit` NIE zaszły.
+
+Rundy 121-127 zamknięte: 5 zajętych, 2 odpadły, 37 min GPU w rundach. Numer 128 nieużyty. Runda 129 OTWARTA. Razem 127 zamkniętych rund: 75 zajętych, 52 odpadły, 1558 min GPU.
+
+| soczewka | wybrane | TAKEN | NARROW | FREE | testowane na GPU | przeszły | GPU min |
+|---|---|---|---|---|---|---|---|
+| stos | 3 (123, 126, 127) | 1 | 2 | 0 | 2 | 0 | 37 |
+| problem | 2 (124, 125) | 1 | 1 | 0 | 0 | 0 | 0 |
+| odwrócenie | 1 (122) | 1 | 0 | 0 | 0 | 0 | 0 |
+| przyczyna | 1 (121) | 1 | 0 | 0 | 0 | 0 | 0 |
+| silnik | 1 (129, otwarta) | 0 | 1 | 0 | 0 | 0 | 0 |
+
+Kontynuacje (`wynik`): żadna w tej sesji.
+
+Dochodzenia: 4 rozpoczęte, 3 zakończone i wyjaśnione.
+1. Schodki w czasie czytania: tryb stream-k w mnożeniu wag; 17-19% czytania przy paczce 512; naprawione w b13793.
+2. Dziury przy 17 kolumnach: podwójny odczyt KV przy ponad 16 kolumnach na slot (model, bez dowodu przełącznikiem); omija się szkicem do 15 tokenów.
+3. Głowica szkicująca pod obciążeniem: osobny przebieg głowicy na slot bez `--kv-unified`, ok. 86 z 227 ms cyklu; usuwa go zwykła flaga.
+4. Zbyt surowy werdykt jednego tokenu (`judge127`): NIEDOKOŃCZONE. Hipotezy z liczbami zapisane wyżej, pomiar nigdy nie ruszył.
+
+Pomiary: `tile121`, `stack121a`, `onepass121`, `base13793` (prawo kroku, zimne czytanie i celność na nowym silniku). Anomalie z nich: głowica pod obciążeniem (wyjaśniona). Nie wykonane: `gram127`, `agent121last`.
+
+Cztery sygnały:
+1. Przyczyny warte rundy: jedna (głowica raz na slot), ale zajęta i usuwana flagą. Żadnej wolnej.
+2. Werdykty FREE: 0 (w tej sesji 8 sprawdzeń: 4 TAKEN, 4 NARROW).
+3. Testy z przedziałem wyraźnie powyżej zera: żaden.
+4. Najlepszy trop bez zmian: runda 20 (+0,7 [-0,2; +1,7]).
+Wszystkie cztery puste, więc zmiana kierunku jest zgodna z danymi. Przeglądu `retro` nie uruchomiono (prośba: żadnych nowych subagentów); warunek trzech zamkniętych dochodzeń jest spełniony, więc należy się na końcu następnej sesji.
+
+## Przekazanie (11:19 UTC)
+
+**Co biegnie.** Sesja tmux `queue1`, skrypt `logs/agent121real.sh`. Zostało tylko `logs/stackfull121.sh` (start 11:18 UTC, 12 ramion, szacuję 30-40 min; log `logs/stackfull121.log`, koniec: `ALLDONE`; wiersze `output/explore/loop3/stack121.jsonl`, etykiety `f-*`). Potem kolejka zgłosi brak pliku `agent121last.sh` (odłożony celowo) i skończy się `QUEUEDONE` w `logs/agent121real.log`. Żaden czekacz tej sesji nie przeżyje: ustawić nowy na `ALLDONE`. Silnik w tym czasie: `stock-b13793`, `embed` zatrzymany; po kolejce `make up SERVICES="llm embed" ...`.
+Co rozstrzyga `stackfull121` (48 pytań, myślenie na ok. 3300 tokenach, 12 pracowników, b13793):
+* linię stałych ramion z głowicą: `f-q8`, `f-q4`, `f-nv`, każde samo i z DFlash2, z KV q8_0 i bez. Oczekiwanie: 198 -> 115 s dla samej głowicy (Q8_0), ok. 87 s, gdyby głowica, Q4_K_M i KV q8_0 się mnożyły. Mniej = zderzenie = wiersz anomalii;
+* rundę 129: koniec, gdy NVFP4 czyta mniej niż 1,5x szybciej od Q8_0 (`read_ms_tok` i czas na pytanie, `f-nv` wobec `f-q8`);
+* `f-q8-head-b9216` wobec `f-q8-head`: czy większa paczka zdejmuje podatek mieszania (przewidywane -6%).
+Uwaga: to zegar bez pomiaru F1; myśli są cięte na 512 tokenach.
+
+**Odłożone, nie skasowane** (`scratch/parked/`): `hook2.sh` = `gram127` (wyjście wymuszone schematem), `hook3.sh` = `judge127` (`scratch/inv127/why.py run`, ok. 5 min), `agent121last.sh` = ruch agentowy na b13793.
+
+**Runda otwarta: 129** (`silnik`, precyzja czytania według rangi fragmentu). NARROW: reguła Cocktail (2503.23294) na osi MoBiQuant (2602.20191), przyrostowa; wpis w `occupiedideas.md` jest, wiersza w `rounds.csv` nie ma. Brakuje zegara NVFP4 (wyżej). Gdy przejdzie 1,5x: drugi warunek, zanim powstanie łatka, to że „NVFP4 czyta wszystko, Q8_0 pisze" traci ponad 2 pkt F1 na 3000 tokenów, bo inaczej ranga nic nie wnosi. Rywale: ranga losowa i odwrócona, ogon wyrzucony przy równym czasie, W8A8. Przewidywanie: -20% czasu przy 1,5x, -27% przy 1,8x, strata F1 do 1,5. Wymaga kolejności „najlepsze fragmenty pierwsze", której wpływ na F1 nie jest zmierzony.
+
+**Silnik.** `engine/src` czysty, nadal na b12444 (`make engine-src` przenosi na wydanie); klon b13793: `scratch/port/src`. Łatki: `trace.patch` (zegary na b13793, NIEZBUDOWANA i nieskompilowana), `trace-b12444.patch`, `onepass.patch`, `lean.patch` i `leftover.patch` (wszystkie trzy na b12444, rundy zamknięte, nie przenosić; `leftover` nigdy nie budowana).
+
+**Fakty przeniesione dziś do `ideas/leads-and-facts.md`:** prawo kroku na b13793, zimne czytanie na b13793, celność b13793 wobec b12444, głowice szkicujące w stałej linii, 35 pytań potrzebujących ponad 1000 tokenów, trzy wyjaśnione anomalie.
+
+### Co z tej sesji dotyczy sweet spotu (ok. 3000 tokenów wybranego kontekstu)
+
+Wybór kontekstu i budżety:
+* F1 z myśleniem przy 1000 / 2000 / 3000 tokenów: 0,530 / 0,593 / 0,659 (300 pytań siatki, b12444). Zapas 13 pkt niesie mała grupa: 45 pytań daje ok. 10 pkt; przy ostrzejszym liczeniu 35 pytań idzie z F1 0,05 na 0,94. To podział według wyniku, a nie wyzwalacz.
+* W tych 35 pytaniach brakujący fragment leży między 1000. a 3000. tokenem w 91% przypadków, a w następnych 700 tokenach z wyszukiwarki tylko w 40%. Szczebel „doczytaj 700" traci więc ponad połowę.
+* Wszystko to na pytaniach strojeniowych; na świeżych nie sprawdzone.
+
+Małe modele jako czytelnicy:
+* Zwiadowca 0.6B / 1.7B z całymi 3000 tokenów (runda 126): 31% / 29% trafień, 58% / 64% fałszywych alarmów, gorszy od zwykłego doczytania. Większy nie jest lepszy.
+
+Stosy na długich dokumentach:
+* Głowica DFlash2 (7 tokenów) na 3300 tokenach: 1 slot 38,1 -> 12,6 ms na token (3,0x); 12 slotów 198 -> 115 s na 48 pytań z `--kv-unified -b 2304 -ub 768` (1,72x; bez tej flagi tylko 1,25x). Jeden bieg na ramię, b12444. To nowe stałe ramię dla myślenia na wybranym kontekście.
+* W tym ramieniu czytanie promptów to ok. 54% ściany (w tym wg rachunku na śladzie ok. 37 s czystego czytania ze 111 s i ok. 12 s podatku mieszanej paczki). Skrócenie kontekstu działa więc teraz głównie przez czytanie, nie przez ponowne odczyty KV: argument „każdy token czyta prompt od nowa" słabnie z głowicą, bo jeden odczyt obsługuje ok. 3,9 tokena. Przewagi 3000 tokenów nad pełnym dokumentem z głowicą NIKT nie zegarował; to pierwszy pomiar, którego brakuje.
+* Zajęte w literaturze: sklejone KV z doklejonym mostkiem (124), niższe warstwy z półki (127), wyrzucanie KV zgadniętych tokenów (125, granica poniżej 20%).
+
+Podstawa na b13793:
+* Prawo kroku, układ wspólny: f16 36,1+0,34k+0,629kC; q8_0 0,530; q4_0 0,475. Osobny: 0,632 / 0,460 / 0,370. Dla 12 slotów x 14 tys.: 147 / 120 / 104 ms w układzie osobnym. Celność z kwantowaną KV nie zmierzona.
+* Zimne czytanie ok. 3317 tokenów + 62 pisane, 12 pracowników: 1,49-1,59 s na pytanie w każdym układzie poza `--kv-unified -ub 2048` (2,11). Na b12444 było 1,8. Zyski z flag (-12%, -17%) zniknęły, bo wydanie ma je w sobie.
+* Skutek: wszystkie stare zegary sweet spotu (2,5x, 1,72 s dla krótkich odpowiedzi) są z b12444 i z `--kv-unified` przy paczce 512. Pełny dokument był tam karany podatkiem mieszanej paczki (szacunek 17-27% jego czasu), więc uczciwe 2,5x na b13793 z najlepszą flagą może być mniejsze (szacunek z faktów: ok. 1,85x). Trzeba powtórzyć.
+* Celność MMLU-Pro b13793 wobec b12444: bez myślenia +2,0 [-1,5; +5,5]; z myśleniem do 4096 -3,0 [-11,0; +5,0], czyli nierozstrzygnięte. Na LongBench nie sprawdzona.
+
+Uwaga: `ideas/sweetspot.md` pisała w tym samym czasie druga sesja; powyższych liczb z nim nie porównywałem.

@@ -119,3 +119,10 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 119,2026-12-29,workload,Two literal rows and an induced tail,NARROW,smoke,failed,control,2,,,
 120,2026-12-29,result,One-row template certified by two literal rows (after 119),NARROW,offline,failed,control,0,-12.1,-17.6,-6.2
 117,2026-12-29,inversion,FFN output copied from an earlier similar token while a prompt is read,NARROW,smoke,failed,small,100,,,
+122,2026-12-29,inversion,Hidden states of rejected draft columns condition the next block,TAKEN,prior-art,occupied,published,0,,,
+121,2026-12-29,cause,One head pass for all busy slots,TAKEN,prior-art,occupied,published,0,,,
+124,2026-12-29,problem,Wide stitched reading with an appended bridge,TAKEN,prior-art,occupied,published,0,,,
+125,2026-12-29,problem,Evict KV cells of tokens the draft head guessed,NARROW,prior-art,occupied,incremental,0,,,
+127,2026-12-29,stack,Lower layers of passages from a store with the upper layers recomputed jointly,TAKEN,prior-art,occupied,published,0,,,
+123,2026-12-29,stack,Draft head as a repair of low-bit weights,NARROW,smoke,failed,headroom,7,,,
+126,2026-12-29,stack,Small scout with a longer context points to the passage to append,NARROW,smoke,failed,control,30,-9,-31,11
