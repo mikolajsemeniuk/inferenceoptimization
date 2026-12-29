@@ -104,3 +104,16 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 80,2026-12-29,workload,Few thoughts place the accept cut of a cheap ranking,NARROW,smoke,failed,control,17,-2.5,-5.0,-0.2
 108,2026-12-29,interaction,Short lines plug the leak of a thinking cap,TAKEN,prior-art,occupied,published,0,,,
 110,2026-12-29,anomaly,Form requests the model ignores but that shorten the thought,TAKEN,prior-art,occupied,published,0,,,
+107,2026-12-29,interaction,Question count per thought from its own cell cost,NARROW,prior-art,occupied,incremental,0,,,
+84,2026-12-29,problem,Cached answer re-scored under the new question,NARROW,smoke,failed,control,6,-0.9,-4.4,2.8
+112,2026-12-29,engine,Attention output of old cells held between steps,TAKEN,prior-art,occupied,published,0,,,
+115,2026-12-29,anomaly,Judge cut taken from the answers of the model itself,NARROW,prior-art,occupied,incremental,0,,,
+88,2026-12-29,inversion,Program output as the draft of a long mechanical answer,NARROW,smoke,failed,worse,15,,,
+111,2026-12-29,anomaly,Verdict cut placed by answers known to be wrong,NARROW,smoke,failed,control,1,-4.4,-8.8,0.7
+113,2026-12-29,engine,Small drafter with held attention output of the document,NARROW,offline,failed,control,2,,,
+114,2026-12-29,engine,Branch at the end of every sentence to label it,NARROW,smoke,failed,worse,3,-48.0,-53.0,-43.4
+116,2026-12-29,result,Model reads the script output and objects (after 88),NARROW,smoke,failed,control,5,-6.0,,
+100,2026-12-29,anomaly,Form of a forced write-up decides stop or reopen,NARROW,smoke,failed,control,25,-5.2,,
+105,2026-12-29,analogy,Question translation under a grammar of harvested atoms,NARROW,smoke,failed,control,25,-6.8,-15.4,0.5
+118,2026-12-29,anomaly,Ledger of rows skipped by a model-written script,NARROW,offline,failed,control,4,-0.5,-5.0,3.9
+119,2026-12-29,workload,Two literal rows and an induced tail,NARROW,smoke,failed,control,2,,,
