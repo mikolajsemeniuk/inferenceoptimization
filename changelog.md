@@ -3198,3 +3198,150 @@ Podstawa na b13793:
 * Celność MMLU-Pro b13793 wobec b12444: bez myślenia +2,0 [-1,5; +5,5]; z myśleniem do 4096 -3,0 [-11,0; +5,0], czyli nierozstrzygnięte. Na LongBench nie sprawdzona.
 
 Uwaga: `ideas/sweetspot.md` pisała w tym samym czasie druga sesja; powyższych liczb z nim nie porównywałem.
+
+# Poszukiwanie wokół sweet spotu (sesja od 2026-12-29 11:21 UTC, limit 21:21 UTC)
+
+Start sesji: krok 0 wykonany, `stackfull121` biegnie nadal w tmux `queue1`. Ruszyły trzy ideatory (wild, signal, stack). W tmux `getwiki` pobiera się zrzut Wikipedii 20231101.en i 2WikiMultihopQA dev (`logs/getwiki.sh`, koniec `WIKIDONE`), potrzebne do nowych zestawów pytań. Pobieranie idzie obok zegara `stackfull121` (sieć i dysk, bez GPU); ramiona `f-q8` i `f-q8-head` mogą mieć z tego drobny szum.
+
+Nowe zestawy pytań: `cmd/tools/buildsets` składa dokumenty tak jak LongBench: pełne artykuły Wikipedii tytułów złotych i mylących (HotpotQA, 2Wiki, MuSiQue dev), losowa kolejność, do 12 000 słów. Pytania z LongBench i LongBench-E są wyłączone. Wynik: `datasets/sweetspot/sealed.jsonl` (250 na zadanie) i `a1`, `a2`, ... (po 100 na zadanie). Do tego 584 nowe pytania LongBench-E (290 HotpotQA, 294 2Wiki), których stary silnik nigdy nie widział (`lbe`).
+
+## Pomiar: mapa reguły na b13793 (wieloetapowe pytania, siatka)
+Cel: zegar reguły i linii stałych ramion na silniku odniesienia, bez głowicy i z głowicą DFlash2. Skrypt `logs/map1.sh` (tmux `map1`), wspólny kod `scratch/ss/lib.py`, wiersze `output/explore/ss/map1.jsonl`. 96 pytań siatki (32 na zadanie), 12 pracowników, `--kv-unified -b 2304 -ub 768`, Q8_0.
+Oczekiwanie (z prawa kroku na b13793 i zimnego czytania ok. 1,5 s na 3300 tokenów):
+* myślenie na pełnym dokumencie ok. 14 s na pytanie, na 3000 tokenów ok. 5,8 s, czyli reguła daje ok. 2,3-2,4x (na b12444 było 2,45-2,6x; szacunek bez podatku mieszania 1,85x);
+* z głowicą (ok. 3,5 tokena na krok przy temperaturze 0,6) ok. 10,5 s i 3,7 s, czyli reguła daje ok. 2,8x: czytanie waży więcej, a głowica go nie skraca;
+* 1000 tokenów z głowicą ok. 2,6 s, czyli 30% mniej niż 3000: tyle najwyżej może oszczędzić metoda schodząca poniżej reguły;
+* krótkie kroki: 3000 / 2000 / 1000 tokenów ok. 1,5 / 1,05 / 0,6 s; na pełnym dokumencie ok. 6 s.
+
+## Pomiar: mapa innych prac z długim kontekstem (celność, b13793 z głowicą)
+Skrypt `logs/map2.sh` (rusza po `MAP1DONE`), wiersze `output/explore/ss/map2.jsonl`. Zbiory: LoCoMo (rozmowa na 12-24 tys. tokenów, pytania o fakt, czas i kilka sesji naraz), CUAD (umowy 9-29 tys. tokenów, przepisanie właściwych klauzul), `long30/a1` (pytania wieloetapowe na dokumentach po ok. 26 tys. słów, dopełnionych artykułami podobnych pytań), NarrativeQA. Ramiona: krótkie kroki i myślenie na 3000 tokenów, myślenie na całości, dla dwóch pierwszych także krótkie kroki na całości. To NIE jest zegar (dokumenty w pamięci prefiksu).
+Szukam miejsca, gdzie reguła traci co najmniej 8 pkt do całego dokumentu albo myślenie bije krótkie kroki o 8 pkt.
+Oczekiwanie: LoCoMo -5 (odpowiedzi rozsiane po sesjach, za mało kontekstu wokół zdania), CUAD -5 do -10 (klauzule rozsiane), long30 -5 do 0 (gorszy wybór w dłuższym dokumencie, ale i model gubi się w całości), NarrativeQA -3 (tak było na b12444).
+
+Zmiana kolejki (11:35 UTC): `map1` i `map2` zastąpione przez `logs/q1.sh` (zestawy pytań, osadzenia, mapa z głowicą, testy rund 130-133; koniec `S130DONE`), `logs/q2.sh` (inne prace; `MAP2DONE`) i `logs/q3.sh` (mapa bez głowicy; `MAP1DONE`, czeka). Sesje tmux `q1`, `q2`, `q3`, logi `logs/q1.log`, `logs/q2.log`. Zegary mają teraz też `--no-cache-idle-slots`.
+
+Partia pomysłów 1 (ideatorzy signal i wild; stack jeszcze pracuje). Wspólny test: `scratch/ss/s130.py`, wiersze `output/explore/ss/s130.jsonl`, 300 pytań odbiorczych `a1` (nowe, 100 na zadanie), b13793 z głowicą DFlash2, 12 pracowników, Q8_0. Sekundy = ściana ramienia / pytania; zasady złożone z dwóch ramion mają czas z sumy zegarów (modelowany), żywy bieg dopiero po zaliczeniu.
+Ramiona: krótkie kroki na 3000 / 2000 tokenów, `fade-2000`, `tele-2000`, `hop-1000-1000`, `hopq-1000-1000`; myślenie na 3000, 2000, połowie dokumentu i `hopt-1000-1000`.
+
+## Runda 130: Niepotwierdzona odpowiedź kupuje myślenie
+Soczewka: signal. Mechanizm: krótkie kroki na 3000 tokenów dla każdego; gdy napis odpowiedzi NIE występuje w przeczytanym tekście (tak/nie zwolnione) albo model pisze „brak informacji", pytanie dostaje myślenie na połowie dokumentu. Podstawa: na 600 pytaniach strojeniowych sygnał pada w 17%, tam F1 krótkich kroków 0,18 wobec 0,68; myślenie na połowie daje tam +13,1 / +22,2, gdzie indziej +2,0 / -1,5. Oś: czas przy równym F1 wobec reguły. Ściany 3 i 7: sygnał wskazuje, gdzie myślenie pomaga, a nie tylko gdzie trudno. Rywale: ten sam potok z wyzwalaczem „odpowiedź dłuższa niż 4 słowa" i losowym przy tym samym odsetku; mieszanka stałych ramion o równym koszcie.
+Przewidywanie: F1 równe myśleniu na 3000 (+0,2 [-2,2; +2,7]) przy ok. 0,5x czasu; +2,1 pkt nad mieszanką.
+Zalicza: przedział wobec myślenia na 3000 w całości powyżej -3 pkt, czas najwyżej 0,7x, i nad linią krótkie kroki - myślenie dolny koniec przedziału powyżej 0. Zabija: punkt nad linią poniżej +1 albo losowy / długościowy wyzwalacz w odległości poniżej 1 pkt.
+
+## Runda 131: Amnestia (porzuć długą myśl)
+Soczewka: wild. Mechanizm: myślenie na 3000 tokenów; myśl otwarta przy 700 tokenach jest wyrzucana, a na tym samym zapamiętanym prompcie model pisze krótkie kroki (ok. 55 tokenów). Wariant z soczewki signal: porzucić tylko wtedy, gdy krótka odpowiedź jest potwierdzona napisem w tekście. Podstawa: 600 pytań, +0,4 [-1,4; +2,0] wobec pełnego myślenia przy 455 zamiast 751 tokenów. Rywale: krótkie kroki dla wszystkich, zamknięcie myśli siłą przy 700 tokenach, mieszanka o równym koszcie.
+Przewidywanie: 20-25% mniej czasu serwera (z głowicą mniej, bo pisanie to połowa ściany) przy F1 w granicach 3 pkt.
+Zalicza: przedział wobec myślenia powyżej -3 pkt, co najmniej 15% czasu mniej, nad linią krótkie kroki - myślenie dolny koniec powyżej 0 (na odtworzeniu z zapisanych myśli). Zabija: punkt nad linią poniżej +1.
+
+## Runda 132: Blaknący druk
+Soczewka: wild. Mechanizm: fragmenty tracą słowa z rangą: pierwsze 40% budżetu cały tekst, następne 40% bez słów funkcyjnych, ostatnie 20% same nazwy, daty i liczby; bez modelu. Podstawa: napis odpowiedzi obecny w 88,1% przy 2000 tokenach wobec 83,3% dla całych fragmentów i 89,2% przy 3000. Oś: czas krótkich kroków (czytanie to ok. 90%). Ściany 2 i 5: rywalem jest usunięcie słów funkcyjnych wszędzie (`tele`), znane z kompresji promptu.
+Zalicza: `fade-2000` powyżej -3 pkt wobec `terse-3000` (cały przedział) i co najmniej +3 pkt nad `terse-2000`; element własny wymaga jeszcze przewagi nad `tele-2000`. Zabija: `fade-2000` nie lepszy od `terse-2000`.
+
+## Runda 133: Druga porcja dla każdego
+Soczewka: result (dźwignia z briefu po rundzie 8). Mechanizm: 1000 tokenów, krótkie kroki, ich tekst jako zapytanie o następne 1000, dopisane do tego samego prefiksu, potem odpowiedź krótkimi krokami (`hop`) albo myślenie (`hopt`). Bez decyzji modelu, czy doczytać (na niej padła runda 8). Kontrola: drugą porcję wybiera samo pytanie (`hopq`). Rywal: 2000 i 3000 tokenów naraz.
+Przewidywanie: F1 3000 tokenów przy 2000 przeczytanych; dla myślenia ok. 15-20% mniej czasu niż reguła.
+Zalicza: `hop` / `hopt` powyżej -3 pkt wobec ramienia 3000 (cały przedział) i co najmniej 10% szybciej, a `hop` nad `hopq` o co najmniej 2 pkt. Zabija: `hop` nie lepszy od `terse-2000`.
+
+Ideator stack (11:32 UTC) oddał trzy pomysły; pierwszy to ta sama amnestia co runda 131 (dwie soczewki niezależnie), drugi idzie jako runda 134, trzeci (cały stos: 134 + amnestia) czeka na wyniki obu. Uwaga zegarowa: jego skrypty na CPU biegły przez chwilę obok ramion `f-q8-head` - `f-q4-head`; ramię `f-q8-head-b` powtarza najważniejsze.
+
+## Runda 134: Kroki wybierają obrzeże
+Soczewka: stack. Mechanizm: 1000 tokenów całych fragmentów, krótkie kroki bez myślenia, a ich tekst jest zapytaniem BM25 o ok. 700 tokenów POJEDYNCZYCH zdań z tytułem artykułu; dopisane do tego samego prefiksu dla KAŻDEGO pytania, potem krótkie kroki (`hops`) albo myślenie (`hopst`). Podstawa (siatka / świeże, napis odpowiedzi w tekście): 1000 tokenów 0,706 / 0,674; +700 zdaniami według kroków 0,896 / 0,885; według pytania 0,825 / 0,793; 3000 tokenów całych 0,903 / 0,874. Ściany: 3 (nic nie jest decydowane, porcję dostaje każdy), 8 (zapytaniem jest tekst napisany po czytaniu), 2 (kontrole niżej). Rywale: te same 700 tokenów całymi fragmentami według kroków (`hopb`, styl ITER-RETGEN) i zdania według pytania (`hopsq`); 2000 i 3000 naraz.
+Przewidywanie: F1 krótkich kroków na 3000 tokenach (w granicach 3 pkt) przy 25% mniej czasu; dla myślenia ok. 20% mniej niż reguła.
+Zalicza: `hops` (albo `hopst`) wobec ramienia 3000 cały przedział powyżej -3 pkt i co najmniej 10% szybciej, `hops` nad `hopsq` i nad `hopb` co najmniej 2 pkt. Zabija: `hops` nie lepszy od `terse-2000`.
+
+## Wynik `stackfull121` (11:45 UTC) i koniec rundy 129
+Tabela w `ideas/leads-and-facts.md` (sekcja szybkości). Głowica 1,55x; NVFP4 1,19x, z głowicą 1,23x; Q4_K_M pod głowicą już tylko 1,04x; KV q8_0 pod głowicą KOSZTUJE 19-24% (nowy wiersz anomalii). Najszybszy stos: NVFP4 + głowica, 91,7 s wobec 175,5 s.
+Runda 129 (czytanie według rangi): NVFP4 czyta 1,33-1,40x szybciej na token niż Q8_0, a kryterium zapisane wcześniej to 1,5x. Koniec, przyczyna: za mały zysk (`small`).
+Zestawy pytań zbudowane: `sealed` 750 (250 na zadanie), `a1` 300, `a2` 262 (MuSiQue 62), dalej tylko HotpotQA i 2Wiki; `long30/a1` 300, `a2` 272. Odrzucone pytania: brak artykułu w zrzucie (20-50%), za długie złote artykuły, brak odpowiedzi w złotych artykułach.
+
+## KOREKTA: testy poszły na starym silniku (wykryte 13:01 UTC)
+Kolejka `logs/q1.sh` (od 11:57 UTC) pracowała na obrazie `latest` = b12444, a nie na b13793. Przyczyna: serwer tmux trzyma w środowisku `LLAMA=b12444` z czasu, gdy Makefile miał taką wartość domyślną, a `LLAMA ?=` słucha środowiska. `stackfull121` podawał `LLAMA=b13793` w wywołaniu, więc jego wyniki są ważne (potwierdza to KV q8_0: 175,9 s wobec 175,5; na b12444 byłaby dużo wolniejsza).
+Unieważnione jako pomiar na odniesieniu: mapa z głowicą (4 ramiona) i sześć ramion testu rund 130-134. Wiersze zostają jako `output/explore/ss/{map1,s130}-b12444.jsonl`, log `logs/q1-b12444.log`. Liczby z b12444 (z głowicą, 12 pracowników):
+* mapa, 96 pytań siatki, F1 / s na pytanie: myślenie na całości 0,680 / 13,06; 3000 0,665 / 3,13; 2000 0,599 / 2,91; 1000 0,528 / 2,27;
+* `a1`, 300 pytań: krótkie kroki 3000 0,628 / 1,31; 2000 0,604 / 0,90; `fade-2000` 0,617 / 0,90; `tele-2000` 0,597 / 0,92; `hops-1000-700` 0,633 / 0,95; `hopsq-1000-700` 0,605 / 0,95.
+Widziałem te liczby, zanim ruszyło powtórzenie. Kryteria rund 130-134 zostają bez zmian, a decyduje WYŁĄCZNIE bieg na b13793 (te same pytania `a1`, żadne ramię nie jest zmieniane ani dodane). Biegów nie łączę, choć b12444 jest niezależnym powtórzeniem: podam go obok.
+Zabezpieczenie: `scratch/ss/lib.py` sprawdza obraz przed każdym ramieniem i zapisuje go w każdym wierszu (`image`); skrypty kolejki podają `ENGINE=stock LLAMA=b13793` w wywołaniu.
+
+Biegnie (13:05 UTC): tmux `q5`, `logs/q5.sh`, log `logs/q5.log`, zamiast q1-q4. Kolejno: test rund 130-134 (`THINKDONE` po ramionach myślenia, `S130DONE` po całości), mapa z głowicą i pełny dokument na 96 pytaniach `a1` jako sprawdzenie nowych zestawów (`MAPHDONE`), inne prace (`MAP2DONE`), mapa bez głowicy (`MAP1DONE`), NVFP4 z głowicą na `a1` (`NVDONE`). Szacunek: ok. 6 h; kolejność z tyłu może się zmienić, gdy test wymaga GPU.
+
+Partia pomysłów 2 (13:06 UTC): ideatorzy `wild`, `inversion`, `engine` w tle. `break` czeka na mapę innych prac (`MAP2DONE`).
+
+Ideator wild (partia 2) oddał trzy pomysły; wszystkie idą dalej. Test: `scratch/ss/live.py`, zestaw `a2` (262 pytania, nieużyty), wiersze w `output/explore/ss/s130.jsonl`, b13793 z głowicą, 12 pracowników.
+
+## Runda 135: Rzut oka na każdy artykuł
+Soczewka: wild. Mechanizm: bez modelu osadzeń; połowa budżetu idzie równo na początki WSZYSTKICH artykułów (pytanie pominięte), druga połowa to najlepsze pozostałe fragmenty według BM25 z tytułem. Oś: czas krótkich kroków (mniej czytania i brak 0,42 s osadzania zimnego dokumentu). Moje sprawdzenie obecności napisu odpowiedzi (siatka / świeże, `scratch/ss/skim.py`): `skim` 2000 tokenów 0,881 / 0,870, bge-m3 na 3000 0,896 / 0,877, na 2000 0,833 / 0,828 (różnica skim 2000 - bge 3000: -1,5 [-6,3; +3,3] i -0,8 [-5,7; +4,2]).
+OSTRZEŻENIE znalezione przed testem: same początki artykułów, bez pytania i bez BM25 (`lead`), mają 0,888 / 0,881 przy 2000 tokenów; mediana pierwszego wystąpienia odpowiedzi to 115. / 111. znak artykułu. To cecha pytań z Wikipedii. `lead` jest więc głównym rywalem i wchodzi do stałej linii (także na `a1`).
+Ściana 8 (drugi skok niepodobny do pytania): artykuł-most jest w prompcie niezależnie od pytania. Ściana 2: rywale `lead-2000`, `terse-2000`, `terse-3000`.
+Przewidywanie: F1 `terse-3000` w granicach 2 pkt przy 30% mniej czasu (z osadzaniem ok. 45%), ale `lead-2000` zremisuje.
+Zalicza: `skim-2000` powyżej -3 pkt wobec `terse-3000` (cały przedział), co najmniej 10% szybciej, i nad `lead-2000` co najmniej +2 pkt z przedziałem powyżej zera. Zabija: remis z `lead-2000`.
+
+## Runda 136: Dowody zasadzone w myśli
+Soczewka: wild. Mechanizm: użytkownik zadaje samo pytanie, a wybrane 3000 tokenów wchodzi do otwartej myśli jako własna lektura modelu („przejrzałem dokument, ważne jest to: ..."). Podstawa: ok. połowa znaków myśli to przegląd fragmentów (wyrażenie regularne, 600 myśli). Oś: tokeny i czas myślenia. Rywal: pytanie przed fragmentami (`qfirst`).
+Przewidywanie: 35% mniej tokenów, 15-20% mniej czasu niż reguła przy równym F1.
+Zalicza: przedział F1 wobec `think-3000` powyżej -3 pkt, co najmniej 15% mniej czasu niż `think-3000` i 10% mniej niż `qfirst`. Zabija: mniej niż 20% tokenów oszczędności wobec `qfirst` albo punkt F1 poniżej -3.
+
+## Runda 137: Formularz skoków przed fragmentami
+Soczewka: wild. Mechanizm: z samego pytania model pisze 2-3 podpytania z pustymi miejscami (bez zgadywania nazw), a pytanie i formularz stoją PRZED fragmentami i są powtórzone po nich; fragmenty są czytane ze świadomością skoków. Podstawa: gdy odpowiedź jest w tekście, krótkie kroki mają F1 tylko 0,67-0,68. Oś: celność krótkich kroków na 3000 tokenów. Rywal: samo pytanie przed i po (`qboth`).
+Przewidywanie: +3 F1 nad `terse-3000` za ok. 0,15 s.
+Zalicza: `form-3000` nad `terse-3000` co najmniej +3 z przedziałem powyżej zera i nad `qboth-3000` co najmniej +2. Zabija: poniżej +2 nad `qboth-3000`.
+
+Kolejka od 13:16 UTC: tmux `q6`, `logs/q6.sh`, log `logs/q6.log` (zastąpił `q5`; biegnące ramiona krótkich kroków dokańcza ten sam proces, log `logs/q5.log`). Dodane: `lead-1000/2000/3000` i `leadt-2000` na `a1` (pełna linia dla rund 130-134), rundy 135-137 na `a2` (koniec `B135DONE`), potem mapy jak wcześniej.
+
+Ideator engine (partia 2) oddał trzy pomysły. Nie wybrane: „półpiętro" (warstwy 1-9 czytają 6000 tokenów z BM25 i ich uwaga wybiera 2000): jego zysk to brak osadzeń, a `lead-2000` daje to samo bez modelu (obecność 0,888 / 0,881 wobec progu 0,86); wybór zatrzymujący się, gdy zbiór stoi: 9% i remis ze stałym „górna połowa BM25". W zapasie: słowa funkcyjne wychodzą z modelu po warstwie 9 (test maską, gdyby `fade`/`tele` pokazały, że ich usunięcie z tekstu szkodzi).
+
+## Pomiar: dwie flagi, których brakowało w zegarach
+1. `--cache-ram 0`: przy starcie zapytania serwer kopiuje poprzedni stan slotu do pamięci hosta w pętli głównej, więc czekają wszystkie sloty (30-33 us na token poprzedniego zapytania, odczyt ideatora). Oczekiwanie: krótkie kroki na 3000 tokenów -9% (1,28 -> ok. 1,17 s), myślenie -5%. Ramiona `a1:terse-3000:head0`, `a1:think-3000:head0`.
+2. Serwer osadzeń ma `-np 4`, więc jedna paczka mieści najwyżej 4 fragmenty. Z `-np 32` spodziewam się 0,42 -> ok. 0,15 s na dokument przy tych samych wektorach (cosinus powyżej 0,999). Skrypt `logs/emb.sh`, `scratch/ss/embclock.py`, 96 dokumentów siatki.
+Rundy 135-137 i mapy idą już z `--cache-ram 0` (etykieta `head0`), żeby liczyć czas wobec najlepszych flag. Kolejka: tmux `q7`, `logs/q7.sh`, `logs/q7.log` (zastąpił `q6`).
+
+Ideator inversion (partia 2) oddał trzy pomysły. Wybrane: karta z powiązaniami (138). Z niej i z rundy 134 wychodzi stos 139. Odłożone: „kupuj dowody, nie precyzję" (lekkie wagi NVFP4 na karcie; po zmierzeniu NVFP4 na `a1`), „dokument czyta pytania" (wiele pytań o jedną rozmowę; czeka na mapę LoCoMo: potrzebne 8 pkt między całością a 3000 tokenów).
+Moje sprawdzenie obecności napisu odpowiedzi (`scratch/ss/t4.py`, siatka / świeże): reguła bge-m3 2970 tokenów 0,896 / 0,877; karta z powiązaniami 1140 tokenów 0,859 / 0,820; równe początki 1140 tokenów 0,818 / 0,801; 1590 tokenów 0,892 / 0,854 i 0,874 / 0,843; początki 900 + 700 tokenów wybranych przez KROKI 0,922 / 0,897 (z powiązaniami 0,929 / 0,889), przez pytanie 0,840 / 0,828; sam BM25 na 3000 0,829 / 0,805. Kroki pochodzą tu ze starych biegów na 1000 tokenów z bge-m3, więc to przybliżenie.
+
+## Runda 138: Karta z powiązaniami tytułów
+Soczewka: inversion. Mechanizm: bez modelu osadzeń; każdy artykuł daje tytuł i początek, a artykuły powiązane (tytuł w pytaniu, tytuły przez nie wymienione i te, które je wymieniają) dostają 3x dłuższy początek; razem 1150 tokenów, krótkie kroki. Oś: czas. Ściana 8: powiązanie to tytuł, a nie podobieństwo. Rywale: równe początki (`flat-1150`), BM25 na 3000 (`bm-3000`).
+Przewidywanie: F1 reguły w granicach 3 pkt przy ok. 0,55 s zamiast 1,28 s (plus osadzanie).
+Zalicza: `card-1150` wobec `terse-3000` cały przedział powyżej -3 pkt i co najmniej +2 pkt nad `flat-1150`. Zabija: remis z `flat-1150` (poniżej +1).
+
+## Runda 139: Przejrzyj, zrób kroki, doczytaj
+Soczewka: stack (135/138 + 134). Mechanizm: (1) 900 tokenów początków WSZYSTKICH artykułów, bez oglądania się na pytanie; (2) krótkie kroki bez myślenia; (3) ich tekst jest zapytaniem BM25 o 700 dalszych tokenów, dopisanych do tego samego prefiksu dla każdego pytania; (4) krótkie kroki jeszcze raz. Bez modelu osadzeń. Oś: czas (ok. połowy czytania, brak 0,42 s osadzania) przy F1 reguły, być może wyższym. Ściana 8: zapytanie powstaje po czytaniu; ściana 3: nic nie jest decydowane; ściana 4: druga odpowiedź to tylko ok. 50 tokenów na prefiksie z pamięci. Rywale: ta sama objętość bez kroków (`flat-1600`, `skim-1600`, gdzie drugą część wybiera pytanie), `terse-2000`, `lead-2000`, `hops-1000-700` (pierwsza porcja z bge-m3).
+Przewidywanie: F1 +1 wobec `terse-3000` przy ok. 0,85 s zamiast 1,28 s.
+Zalicza: `flats-900-700` (albo `cards-900-700`) wobec `terse-3000` cały przedział powyżej -3 pkt, co najmniej 15% szybciej, i nad lepszym z `flat-1600` / `skim-1600` co najmniej +2 pkt. Zabija: punkt nad nimi poniżej +1 (kroki nic nie wnoszą).
+
+(13:20 UTC) Druga sesja właściciela naprawiła przyczynę w Makefile: `ENGINE` i `LLAMA` liczą się tylko z wiersza poleceń. Kolejka bez zmian; kontrola obrazu w `scratch/ss/lib.py` zostaje. Zmian w Makefile i CLAUDE.md nie dodaję do commitów tej sesji.
+
+## Wynik testu rund 130-134 na `a1` (b13793 z głowicą, 300 pytań, 14:47 UTC)
+F1 / sekundy na pytanie: krótkie kroki 3000 0,627 / 1,28; 2000 0,611 / 0,89; początki artykułów `lead` 1000 0,591 / 0,48, 2000 0,605 / 0,87, 3000 0,644 / 1,27; `fade` 0,616 / 0,88; `tele` 0,596 / 0,90; `hop` 0,640 / 1,05; `hopq` 0,601 / 1,06; `hops` 0,640 / 0,94; `hopsq` 0,608 / 0,94; `hopb` 0,627 / 0,94; myślenie 3000 0,664 / 3,18; myślenie na połowie 0,684 / 5,73.
+* Runda 130 odpada: nad linią -0,1 [-2,7; +2,6] (miało być co najmniej +1). Sygnał działa (0,331 -> 0,506 tam, gdzie pada), ale naprawa kosztuje 9 s na oznaczone pytanie.
+* Runda 131 odpada: -1,7 [-3,9; +0,3] wobec myślenia, nad linią +0,4 [-1,1; +1,9].
+* Runda 132 odpada: +0,5 [-2,6; +3,7] nad `terse-2000`, a miało być +3.
+* Runda 134 odpada na własnym elemencie: zdania nad całymi fragmentami +1,2 [-1,8; +4,3], a miało być +2. Zysk daje zapytanie napisane po czytaniu, czyli rzecz znana.
+* Runda 133 PRZECHODZI w wersji z krótkimi krokami: `hop` wobec `terse-3000` +1,3 [-2,1; +4,6] przy 0,82x czasu, nad `hopq` +3,9 [+0,7; +7,3]. Zastrzeżenie: nad pełną linią (z `lead`) tylko +1,2 [-2,6; +4,9], więc to nie jest jeszcze zysk nad linią. Wersja z myśleniem (`hopt`) czeka w kolejce (`S130DONE`). Sprawdzenie literatury (133 i 139 razem) biegnie w tle.
+* Nowe wobec briefu: na `a1` myślenie bije krótkie kroki na 3000 tokenach o 3,7 [0,8; 6,6], czyli różnica jest prawdziwa, choć mała; na 2Wiki 6,4 pkt.
+Kolejka przestawiona (`logs/queue.txt`): najpierw `FLAGDONE`, potem rundy 138 i 139 na `a2` (`A2CARDDONE`), 135 i 137 (`A2TERSEDONE`), 136 (`B135DONE`), `hopst`/`hopt` (`S130DONE`), skrócone mapy innych prac (`MAP2DONE`), NVFP4, mapa siatki. Mapa bez głowicy wypadła z kolejki z braku czasu: potwierdzenie na 750 pytaniach zajmie ok. 2,5 h, więc musi ruszyć najpóźniej ok. 18:30 UTC.
+
+# Status po 132 zamkniętych rundach (2026-12-29 14:48 UTC)
+
+Od początku tej sesji (11:21 UTC) zamknięte: 129, 130, 131, 132, 134, wszystkie odpadły w teście; 99 min GPU w rundach. Razem 132 zamknięte rundy: 75 zajętych, 57 odpadło. Ponad godzina testów (11:57-13:01) poszła na stary silnik i została powtórzona.
+
+| soczewka (od rundy 130) | wybrane | TAKEN | NARROW | FREE | testowane | przeszły test | GPU min |
+|---|---|---|---|---|---|---|---|
+| signal | 1 (130) | 0 | 0 | 0 | 1 | 0 | 34 |
+| wild | 5 (131, 132, otwarte 135-137) | 0 | 0 | 0 | 2 | 0 | 25 |
+| stack | 2 (134, otwarta 139) | 0 | 0 | 0 | 1 | 0 | 15 |
+| inversion | 1 (otwarta 138) | 0 | 0 | 0 | 0 | 0 | 0 |
+| engine | 0 z 3 pomysłów | 0 | 0 | 0 | 0 | 0 | 0 |
+| result | 1 (otwarta 133) | w toku | | | 1 | 1 | 11 |
+
+Przepis: dalej sama reguła (3000 tokenów z bge-m3 + myślenie), zysk 0, elementów własnych brak.
+Zmierzone prace: pytania wieloetapowe na b13793 z głowicą (300 nowych pytań). Myślenie bije tam krótkie kroki o 3,7 [0,8; 6,6] pkt za 2,5x czasu. Inne prace (rozmowy, umowy, bardzo długie dokumenty) czekają w kolejce.
+Obserwacje: 4 dopisane w tej sesji, 2 użyte (130, 135). Nowa i ważna: początki wszystkich artykułów, bez patrzenia na pytanie, dają 0,644 przy 3000 tokenów, tyle co wybór z bge-m3 (0,627).
+Dochodzenia: brak nowych; jedna nowa anomalia bez wyjaśnienia (KV q8_0 zwalnia serwer z głowicą).
+Kontynuacje: brak.
+
+Cztery sygnały:
+1. Przyjęte do przepisu: 0.
+2. Test z przedziałem wyraźnie powyżej zera w porównaniu, o które chodzi: jeden, ale cząstkowy: zapytanie z kroków bije zapytanie z pytania o +3,9 [+0,7; +7,3] przy równym czasie (133). Nad pełną linią +1,2 [-2,6; +4,9].
+3. Elementy własne: żadnego potwierdzonego; kandydat to przegląd początków + kroki + doczytanie (139).
+4. Najlepszy trop: runda 133, F1 +1,3 [-2,1; +4,6] wobec krótkich kroków na 3000 tokenach przy 0,82x czasu.
+
+Biegnie: tmux `runner`, `logs/runner.sh`, kolejka `logs/queue.txt`, log `logs/runner.log`; teraz zegar osadzeń (`EMBDONE`), potem flagi (`FLAGDONE`) i rundy 138/139 (`A2CARDDONE`).

@@ -1,19 +1,8 @@
 # The sweet spot: brief of the search
 
-State on 2026-12-29, written by the owner's session before round 130. This file is the state of the search for a method around the sweet spot. The main session keeps it current; the `ideator` and `miner` subagents read it in full. Sections 1-4 say where we stand, 5 why earlier attempts died, 6-7 what could be used, 8 which questions may be touched, 9 lists every earlier attempt.
+State on 2026-12-29, kept current from round 130 on. This file is the state of the search for a method around the sweet spot. The main session keeps it current; the `ideator` and `miner` subagents read it in full. Sections 1-4 say where we stand, 5 why earlier attempts died, 6-7 what could be used, 8 which questions may be touched, 9 lists every earlier attempt.
 
 Common setting of the numbers unless a line says otherwise: Qwen3-8B Q8_0, llama.cpp b12444 (the old reference), `--kv-unified`, 12 workers, LongBench HotpotQA + 2WikiMQA + MuSiQue (one question per document of 6-17 thousand tokens). "Grid" = 300 questions in `output/explore/reread/`, "fresh" = 300 others in `output/explore/held/`; both are tuning data now. Intervals are 95% bootstrap over questions; with 300 questions, differences under about 3 F1 points are noise.
-
-## 0. Before round 130
-
-The first session of this search starts here. Delete a line when it is done.
-
-1. `stackfull121` runs in tmux `queue1` (started 11:18 UTC on 2026-12-29, log `logs/stackfull121.log`, ends with `ALLDONE`). It clocks the line with a draft head, Q4_K_M, NVFP4 weights and quantised KV on b13793 (speed only, 48 questions) and gives the first criterion of the open round 129. Put its numbers into sections 2-4.
-2. Build the acceptance and the sealed question sets (section 8) and calibrate them: the full document and the 3000-token rule on a sample.
-3. Clock the rule and the line of fixed arms on b13793 (section 3), with and without the draft head. Nobody has clocked 3000 tokens against the full document under a head, where one read of the context serves about 3.9 tokens: the rule may shrink there.
-4. Map two or three other kinds of work (section 4).
-
-Ideators and the miner need no GPU: start the first batch beside these jobs. The handover of the last session of the old search is in `changelog.md` under `## Przekazanie (11:19 UTC)`; the open round 129 and the parked jobs are described there.
 
 ## 1. The rule
 
@@ -54,7 +43,8 @@ Total gain over the rule: 0 (the recipe is the rule). Elements of ours: none.
 Measured candidates that are not in the recipe:
 
 * Terse steps instead of thinking ("write 2 or 3 very short steps, then the answer"): fresh 0.574 at 54 output tokens, -2.2 [-5.4, +0.9] against thinking, at 1.72 server seconds per question against about 7.2 (4.2x). Published (Chain of Draft). A fixed arm of the line.
-* A published draft head (DFlash2, drafts of 7) on thinking over about 3300 tokens at 12 slots: 198 -> 115 s for 48 questions (1.72x) with `--kv-unified -b 2304 -ub 768`; without the unified layout only 1.09-1.25x. Reading is then 54% of the wall. One run, b12444.
+* A published draft head (DFlash2, drafts of 7) on thinking over about 3300 tokens at 12 slots: on b13793 175.5 -> 112.6 s for 48 questions (1.55x) with `--kv-unified -b 2304 -ub 768`, thoughts cut at 512; with `-b 9216` 104.9 s. It is part of the server configuration of every arm since round 130.
+* NVFP4 weights: 1.19x, 1.23x under the head (91.7 s, the fastest known stack); accuracy on selected context not measured. Q4_K_M under the head gives only 1.04x. Quantised KV under the head costs 19-24%.
 * Q4_K_M weights: +23% speed on 3000 tokens and -3.7 points [-6.9, -0.7]; on the full document +14% and -0.1. The parts collide.
 * Quantised KV on b13793: context coefficient 0.530 (q8_0) and 0.475 (q4_0) against 0.629; on 3000 tokens that is a few percent of a step. Accuracy with quantised KV on long documents was never measured.
 
@@ -74,6 +64,19 @@ Server seconds per question = wall time / questions at 12 workers.
 | | 1500 retrieved tokens instead of the cached document | 0.758 | slower and no better than the cached document |
 | NarrativeQA + QMSum, many askers of one document | 3000 selected tokens against the full document | -3.1 [-5.8, -0.6] on NarrativeQA | both halve the time of own copies and tie |
 
+**The line on the reference b13793 with the draft head** (300 new multi-hop questions `a1`, 100 per task, 12 workers, clocked, cached embeddings: add 0.42 s for every arm that embeds a cold document):
+
+| arm | F1 | server s per question |
+|---|---|---|
+| thinking, half of the document | 0.684 | 5.73 |
+| thinking, 3000 tokens (the rule) | 0.664 | 3.18 |
+| terse, openings of all articles, 3000 tokens (question ignored, no embedding) | 0.644 | 1.27 |
+| terse, 3000 / 2000 selected tokens | 0.627 / 0.611 | 1.28 / 0.89 |
+| terse, openings of all articles, 2000 / 1000 tokens | 0.605 / 0.591 | 0.87 / 0.48 |
+| terse, 1000 tokens + 1000 more chosen by the first steps (round 133) | 0.640 | 1.05 |
+
+Here thinking beats terse steps on 3000 tokens by 3.7 [0.8, 6.6], on 2WikiMQA by 6.4. With the head the thinking rule costs only 2.5x of the terse answer (4.2x without).
+
 On the reference b13793 so far: the step law (above), cold reading of about 3300 tokens with terse answers 1.50-1.59 server seconds per question at 12 workers in every layout but `--kv-unified -ub 2048`, MMLU-Pro accuracy unchanged within noise. The LongBench line itself is not measured there yet.
 
 ## 4. Where the rule leaves room
@@ -82,7 +85,7 @@ A method needs a gap of about 8 points, or 20% of server time, between the arm i
 
 | place | gap | state |
 |---|---|---|
-| multi-hop, between terse steps on 3000 tokens and thinking on anything | 2.2 points | no room; ten attempts died here |
+| multi-hop, between terse steps on 3000 tokens and thinking on anything | 2.2 points on b12444, 3.7 [0.8, 6.6] on b13793 (`a1`) | little room; twelve attempts died here (rounds 130, 131 the last) |
 | multi-hop, between 1000 and 3000 tokens | 13 points with thinking (0.530 -> 0.659), 9 points with terse steps (0.497 -> 0.589), for 2.5x of the reading | room BELOW the rule: the accuracy of 3000 tokens at the cost of 1000-1500 |
 | multi-hop, missing answer passage | the passage with the answer is kept for 67 / 74 / 81 / 87.5% of questions at 1000 / 1500 / 2000 / 3000 tokens; F1 is 0.58-0.68 with it and 0.19-0.24 without | better selection at the same budget is worth up to about 5 points at 3000 tokens and 14 at 1000 |
 | NarrativeQA | 3.1 points lost by the rule | small; the kind of document matters, not its length |
@@ -114,7 +117,7 @@ Patterns in our own rows. `used` says whether a round has started from the row. 
 |---|---|---|---|
 | The thought says when evidence is missing ("doesn't mention", "not provided") | on about 1000 tokens the phrase occurs in 49% / 59% of thoughts (grid / fresh); there 3000 tokens add +24.5 [+17.6, +31.4] / +22.1 [+15.7, +28.9] F1, elsewhere +1.8 / +0.5. It comes late: only 0.28-0.35 of questions show it within 300 thinking tokens | `scratch/anom2/nm2.py` | round 76 (no room); never tried on a workload with room or as a trigger for anything but reading more |
 | Selected passages often lack the title of their article | 34-48% of kept passages have no title line; with the answer passage kept, F1 is 0.67-0.68 with the title and 0.58-0.64 without | replay of `output/explore/loop2/full.jsonl` by an ideator; a correlation, never tested | no |
-| A query made of question + the model's own terse steps + its answer finds the text the first selection missed | the next 700 tokens hold the missing gold text in 71% of the missing cases; with the question alone 33% (42 cases) | first-round outputs of the instalment test | round 8 let the model decide when to read more, and it stopped after the first portion in 225 of 300 questions; a second portion for EVERY question was never run |
+| A query made of question + the model's own terse steps + its answer finds the text the first selection missed | the next 700 tokens hold the missing gold text in 71% of the missing cases; with the question alone 33% (42 cases) | first-round outputs of the instalment test | round 8 let the model decide when to read more, and it stopped after the first portion in 225 of 300 questions; a second portion for EVERY question: rounds 133, 134, 139 |
 | Where a second portion was read, it worked | 35 questions: 0.191 at 1000 tokens, 0.526 after the second portion, 0.536 at 3000 tokens | round 8, fresh questions | no |
 | Less context makes the thought longer | fresh: +113 tokens [+46, +182] at half the document, +137 [+68, +211] at 3000 tokens, +380 at a tenth; on the grid the first two intervals include zero | paired per question | no |
 | A third of the questions hold most of the thinking and are mostly wrong | questions that think more than 700 tokens on 3000 tokens: a third of all, 71% / 75% of thinking tokens, F1 0.431 / 0.305 against 0.764 / 0.748 for the rest; no context arm repairs them | grid and fresh | no |
@@ -124,7 +127,10 @@ Patterns in our own rows. `used` says whether a round has started from the row. 
 | A few questions carry the gap between 1000 and 3000 tokens | in 45 of 300 questions the gold string appears only in the thought on 3000 tokens; they go from 0.05 to 0.74 and carry 10.4 of the 13 points | grid, split by outcome (an upper bound, not a trigger) | no |
 | Low-bit weights hurt on the short context, not on the long one | Q4_K_M: -3.7 [-6.9, -0.7] on 3000 tokens, -0.1 on the full document | grid, one run | no |
 | Short documents lose first when the budget falls | documents under about 10k tokens at 2000 selected tokens: -8.3 [-14.6, -2.8] on the grid, -3.2 [-8.5, +1.9] on fresh questions; the middle and long thirds lose less | `output/explore/reread`, `held`, owner's session 2026-12-29 | no; half of it did not repeat |
+| **An answer whose string is not in the text just read is mostly wrong** | terse answer on 3000 tokens "unverified" (string absent from the read text, yes/no exempt, or "not mentioned"): 17% of 600 questions, F1 0.18 there against 0.68 elsewhere; thinking on half of the document adds +13.1 / +22.2 there (grid / fresh) and +2.0 / -1.5 elsewhere | grid + fresh, ideator `signal`, `scratch/ss/ideas/sig_lens/c.py`; chosen on these rows. Seen again on `a1`: 15.7% of questions, 0.331 against 0.682, half of the document lifts them to 0.506 | round 130 (failed: the repair costs 9 s per marked question) |
+| The Q4_K_M loss on the short context sits in answers that are not in the read text | Q8_0 is better by +12.5 [+2.4, +23.1] on the 60 of 300 questions where the Q4 answer is not in the text, +1.5 [-1.3, +4.6] elsewhere | grid, one run, ideator `signal` | no |
 | A model-written extract beats every selector without thinking | `llm-0.10` / `llm-0.03` (the model reads the whole document and writes the relevant part): F1 0.496 / 0.494 on 100-1000 tokens against 0.431 for the full document and 0.464 for a quarter chosen by bge-m3 | `output/promptcompress`, 150 questions, direct answer, one run | it is the published notes idea; it needs one full read |
+| **On these question sets the openings of all articles hold the answer as often as any selection, with the question ignored** | answer string in the text at 1000 / 1500 / 2000 / 3000 tokens (269 grid / 261 fresh questions): equal shares of every article's opening 0.80 / 0.86 / 0.89 / 0.94 and 0.77 / 0.84 / 0.88 / 0.93; bge-m3 0.70 / 0.80 / 0.83 / 0.90 and 0.67 / 0.74 / 0.83 / 0.88. The first occurrence of the answer is at character 115 / 111 of its article (median). It is a property of questions written from Wikipedia openings, not of long documents | `scratch/ss/skim.py`, `skim2.py`, offline, 2026-12-29 | round 135; `lead-N` is a control arm of the line on multi-hop from now on |
 
 ### Looked at, nothing found
 
@@ -195,12 +201,20 @@ From the entries themselves (their "Open", "Left:" and "a different verdict need
 | LongBench multi-hop grid | 300, `output/explore/reread/` | tuning |
 | LongBench multi-hop fresh | 300, `output/explore/held/` | tuning (used by the full run of round 8 and by later replays) |
 | QuALITY dev 40 + train 40 documents | 1403 | tuning; 75 dev and 110 train documents are unused |
-| acceptance sets | none built yet | build from `datasets/hotpotqa` (distractor), `datasets/dgslibisey/musique`, the other LongBench tasks in `datasets/zai-org/LongBench/data`, `datasets/nyu-mll/quality`, `datasets/cuad`, `datasets/loghub` |
-| sealed sets | none built yet | at least 600 per workload of the claim, drawn before round 130 |
+| multi-hop acceptance `a1` | 300 (100 per task), `datasets/sweetspot/a1.jsonl` | decides rounds 130-134, then tuning |
+| multi-hop acceptance `a2` | 262 (MuSiQue 62) | decides rounds 135-139, then tuning; `a3` and later hold HotpotQA and 2Wiki only |
+| multi-hop acceptance `b/a1`, `b/a2` | 300 (100 per task) + 280 (MuSiQue 80), `datasets/sweetspot/b/` (built with `-skip 1700`); `b/a3`-`a5` hold 400 HotpotQA and 2Wiki questions | unused; question texts shared with no other set |
+| LongBench-E questions that are not in LongBench (`lbe` in `scratch/ss/lib.py`) | 290 HotpotQA + 294 2Wiki, original documents (369 above 6000 tokens) | unused |
+| multi-hop on long documents `long30/a1`, `a2` | 300 + 272, about 26,000 words each | a sample of `a1` is used by the map; `a2` unused |
+| multi-hop SEALED | 750 (250 per task), `datasets/sweetspot/sealed.jsonl` | sealed: no arm runs on it before the confirmation |
+
+The sweetspot sets are built by `cmd/tools/buildsets` the way LongBench built its own: full Wikipedia articles (snapshot 2023-11-01) of the supporting and distractor titles of the source question, random order, at most 12,000 words; `long30` is topped up with the articles of similar questions. Questions of LongBench and LongBench-E are left out.
 
 ## 9. Every earlier attempt in this neighbourhood
 
 One row per entry of `failedcompositions.md` (54) and `occupiedideas.md` (61); an idea that is in both files has two rows. (rN) is the round of the search loop. Numbers are copied from the entries.
+
+Rounds 130-134 (b13793 with the draft head, 300 new questions; entries in `failedcompositions.md`): unverified answer buys thinking (over the line -0.1 [-2.7, +2.6]); amnesty for long thoughts (+0.4 [-1.1, +1.9]); fading print (+0.5 [-2.6, +3.7] over whole passages); steps choose single sentences (+1.2 [-1.8, +4.3] over whole passages chosen by the same steps). What survives is the query written AFTER reading: a second portion for every question beats the same portion chosen by the question by +3.9 [+0.7, +7.3] (round 133, known in spirit: ITER-RETGEN).
 
 Added after the table was made: Scout with the longer context (r126). A 0.6B / 1.7B model that has read 3000 tokens follows the thought of the 8B on 1000 tokens and points to the passage to append. It found the right passage in 31% [17, 49] / 29% [14, 46] of the 35 questions that need it and raised an alarm on 58% / 64% of the other 265; the next 700 tokens by embedding hold the passage in 40%. Cause: no cheap signal (wall 3); a bigger scout was not better. Published neighbour: AsymSpec (2608.26004).
 

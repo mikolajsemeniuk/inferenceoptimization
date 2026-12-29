@@ -126,3 +126,8 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 127,2026-12-29,stack,Lower layers of passages from a store with the upper layers recomputed jointly,TAKEN,prior-art,occupied,published,0,,,
 123,2026-12-29,stack,Draft head as a repair of low-bit weights,NARROW,smoke,failed,headroom,7,,,
 126,2026-12-29,stack,Small scout with a longer context points to the passage to append,NARROW,smoke,failed,control,30,-9,-31,11
+129,2026-12-29,engine,Rank-graded reading precision,NARROW,smoke,failed,small,25,,,
+130,2026-12-29,signal,Unverified answer buys thinking on half of the document,none,smoke,failed,control,34,-0.1,-2.7,2.6
+131,2026-12-29,wild,Amnesty: drop a thought still open at 700 tokens and answer tersely,none,smoke,failed,control,16,0.4,-1.1,1.9
+132,2026-12-29,wild,Fading print: passages lose words with their rank,none,smoke,failed,noise,9,0.5,-2.6,3.7
+134,2026-12-29,stack,Steps choose single sentences for the second portion,none,smoke,failed,control,15,1.2,-1.8,4.3
