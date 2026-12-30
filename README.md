@@ -18,16 +18,15 @@
 * early exit/layer
 
 
-## Research loop
-The search for a selection method built on the sweet spot (a question about a long document needs the roughly 3000 tokens most relevant to it; `ideas/sweetspot.md`) is run by an agent. A candidate has to select by relevance, beat the same pipeline with a question-blind view (`lead`, `random`), and hold on two kinds of documents where selection matters. Its rules are in `CLAUDE.md`, its stop condition (with the time limit) in `goal.md`.
-* `make agent HOURS=10` starts it inside tmux with a time limit of 10 hours, so a dropped ssh connection does not stop it; `make agent AGENT_MODEL=fable` picks another model
-* `make agent-attach` opens its terminal; detach with Ctrl-b d
-* state between sessions: `changelog.md` (log, in Polish), `failedcompositions.md`, `occupiedideas.md`, `ideas/leads-and-facts.md`
-* ideas start from data: before the first round the agent maps several kinds of documents (the full document, the 3000-token rule and question-blind views) and works only where selection matters; the GPU also runs measurements that look for anomalies, and an `investigator` subagent explains one anomaly at a time
-* candidates are proposed by `ideator` subagents (one lens each: wild, break, stack, signal, engine, inversion); a `miner` subagent looks for patterns in stored rows; an idea is tested first and checked against the literature by the `prior-art` subagent after a test passes; the subagents are defined in `.claude/agents/`
-* a method may change the engine: one change is one file `engine/<name>.patch` against llama.cpp b13793 (the reference since 2026-12-29; earlier numbers and patches are on b12444); `make engine-src` fetches the source, `make engine-patch ENGINE=<name>` saves a change, `make image ENGINE=<name>` builds it, `make up ENGINE=<name>` runs it
-* every 10 rounds or three hours, and at the time limit, the agent writes a status block, commits the state files and pushes the current branch
-* `rounds.csv` holds one row per round; at the time limit the `retro` subagent reviews the process from it and writes `ideas/review-<N>.md`; the agent applies only the part about `ideator.md`, the rest waits for the owner
+## Research loop (research-v4)
+The search builds ONE publishable training-free selection or in-engine KV-shedding method on top of the sweet spot (`ideas/sweetspot.md`), targeting only regimes with real headroom (**Gate 0**: oracle ceiling >= 8 points over the active baseline `BM25 -> cross-encoder + headers`, OR >= 30% of total server time touched including selector cost):
+* **Regime A (True Class B):** original tasks (including `thinking=true` and 32k-128k documents, e.g. `cuad`, `ldep` think, LongBench-v2, repo code, state updates) where independent passage-question similarity $s(p_i, q)$ loses >= 8 points to full/gold.
+* **Regime B (`engine-kv` / `systems-stack`):** long-context thinking tasks at 12 concurrent slots where KV re-reading or selector/draft-head collisions dominate total wall time (e.g. in-place mid-thought attention-guided KV shedding in `llama.cpp`, `q8_0 KV` + DFlash2 collision).
+* `make agent HOURS=10` starts the unattended agent inside tmux under `goal.md`; `make agent-attach` opens its terminal (detach with Ctrl-b d).
+* Lightweight Step 0 state: `ideas/sweetspot.md`, `ideas/leads-and-facts.md`, and the tail of `changelog.md`; full prior ledgers (`failedcompositions.md`, `occupiedideas.md`) and pre-v4 archives (`ideas/archive-*.md`) are queried on demand via `grep`.
+* Error-driven deep dives: `miner` builds a 30-failure qualitative taxonomy on Class B workloads before ideation; `investigator` explains open system anomalies; 2 `ideator` subagents run per batch (`break-deep`, `structure`, `engine-kv`, `systems-stack`); `prior-art` checks regime match and publishability after a smoke test passes; `retro` reviews every session with >= 5 closed rounds or >= 1 investigation.
+* Engine patches live as `engine/<name>.patch` against `llama.cpp` `b13793` (`make engine-src`, `make engine-patch ENGINE=<name>`, `make image ENGINE=<name>`, `make up ENGINE=<name>`).
+* Rules live in `CLAUDE.md`, stop condition in `goal.md`, subagents in `.claude/agents/`.
 
 ## Bibliography
 * [GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings](https://aclanthology.org/2023.nlposs-1.24/)
