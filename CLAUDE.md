@@ -51,7 +51,7 @@ Reference index (open only when needed):
 
 ## The loop (Error-Driven Deep Dives, from round 159)
 
-Number rounds sequentially from 159 in `changelog.md` (`## Runda N: <name>`, in Polish). Keep `ideas/sweetspot.md` and `ideas/leads-and-facts.md` current in the same turn as any result that changes them. Before starting a long job or ending a turn, record tmux session, script, log, output file and what it decides in `changelog.md`.
+Number rounds on from the last one in `changelog.md` (`## Runda N: <name>`, in Polish). Rounds 159-162 were opened on 2026-12-30 by the session before v4; they are closed by these rules, and the next new round is 163. Keep `ideas/sweetspot.md` and `ideas/leads-and-facts.md` current in the same turn as any result that changes them. Before starting a long job or ending a turn, record tmux session, script, log, output file and what it decides in `changelog.md`.
 
 ### Gate 0: Ceiling Gate (HARD BLOCK before ideation)
 
@@ -132,9 +132,11 @@ If at the time limit all four signals remain empty even after mapping true Class
 * Agent runs inside tmux session `agent` — never kill `agent` or the tmux server.
 * Run every long job in tmux with a lock/queue or dedicated session: `tmux new-session -d -s <name> "nohup ./logs/<script>.sh > logs/<script>.log 2>&1"`. Immediately start a bounded background waiter (`timeout 2h bash -c 'until ! pgrep -f ...; do sleep 30; done; tail -5 logs/...'`). Match worker process in `pgrep`, never just the script name. To stop a job, kill the worker process, not only the tmux session (prevent duplicate runners spoiling clocks!).
 * One-off Python scripts stay in `scratch/` (git-ignored), never `/tmp`.
+* When a subagent cannot start or returns nothing (a usage limit, a network failure), do not wait and do not write `BLOCKED`: go on with the work that does not need it and say so in `changelog.md`.
 * Servers (`Makefile`, `docker-compose.yaml`):
-  * Reference: `make up ENGINE=stock LLAMA=b13793 SERVICES="llm embed" MODEL=Qwen3-8B-Q8_0.gguf NP=12 CTX=288000 EXTRA="--kv-unified -b 2304 -ub 768 --cache-ram 0"` (ports: `llm` :8101, `llm2` :8102, `embed` :8103). Add `--no-cache-idle-slots` when sending multiple sequential queries to one cached document.
-  * Reranker (`bge-reranker-v2-m3-Q8_0.gguf`): run on port 8104 with `--embeddings --pooling rank --reranking` (see `scratch/sel/`).
+  * Reference: `make up ENGINE=stock LLAMA=b13793 SERVICES="llm embed" MODEL=Qwen3-8B-Q8_0.gguf NP=12 CTX=288000 EXTRA="--kv-unified -b 2304 -ub 768 --no-cache-idle-slots -md /models/Qwen3-8B-DFlash2-Q8_0.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 --cache-ram 0"` (ports: `llm` :8101, `llm2` :8102, `embed` :8103). These are the exact flags of every map number of 2026-12-30 (draft head included); `docker inspect inferenceoptimizationbench-llm-1 --format '{{join .Config.Cmd " "}}'` shows what is up. `make up` recreates the containers it names; `embed` always stays on the image `latest`.
+  * Reranker (`bge-reranker-v2-m3-Q8_0.gguf`): `make up SERVICES=rerank` starts it on port 8104 (`/v1/rerank`), always on the stock reference engine. Named alone it leaves the other containers as they are.
+  * GPU jobs of a session go through ONE queue with a lock: `tmux new-session -d -s sq "nohup ./logs/sq.sh > logs/sq.log 2>&1"` runs the lines of `logs/sq.txt` one after another and refuses to start twice (on 2026-12-29 three copies of a queue shared the server for an hour and every time of that hour was lost).
   * Always pass `ENGINE` and `LLAMA` explicitly on `make` command line and log the running Docker image tag in every `.jsonl` row.
 * Engine patches (`engine/<name>.patch` against `b13793`): `make engine-src`, edit in `engine/src` (via a coding subagent), `make engine-patch ENGINE=<name>`, `make image ENGINE=<name>`, `make up ENGINE=<name> ...`. Never build an image beside a clocked run. Always restore reference (`make up ENGINE=stock LLAMA=b13793 ...`) afterwards. Never open PRs/issues upstream.
 * Release resources before clocked runs: check `docker ps`, `nvidia-smi`, `tmux ls`; stop only our own jobs/containers.

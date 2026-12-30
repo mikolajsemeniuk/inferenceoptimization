@@ -124,12 +124,14 @@ down: ## stop all servers
 
 ready: ## wait for /health of every running server, then send one real request
 	@for s in $(SERVICES); do \
-		case $$s in llm) p=8101;; llm2) p=8102;; embed) p=8103;; esac; \
+		case $$s in llm) p=8101;; llm2) p=8102;; embed) p=8103;; rerank) p=8104;; esac; \
 		printf "waiting for $$s on :$$p "; \
 		for i in `seq 300`; do curl -sf localhost:$$p/health >/dev/null && break; printf .; sleep 1; done; \
 		curl -sf localhost:$$p/health >/dev/null || { echo " NOT READY"; docker compose logs --tail 20 $$s; exit 1; }; \
 		if [ $$s = embed ]; then \
 			curl -sf localhost:$$p/v1/embeddings -d '{"input":"ping"}' | grep -q embedding && echo " ok"; \
+		elif [ $$s = rerank ]; then \
+			curl -sf localhost:$$p/v1/rerank -d '{"query":"ping","documents":["pong"]}' | grep -q results && echo " ok"; \
 		else \
 			curl -sf localhost:$$p/v1/chat/completions -d '{"messages":[{"role":"user","content":"ping"}],"max_tokens":1}' | grep -q choices && echo " ok"; \
 		fi || { echo " REQUEST FAILED"; exit 1; }; \

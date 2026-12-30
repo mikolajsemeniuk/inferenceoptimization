@@ -49,3 +49,12 @@ services:
     volumes: ["./models:/models:ro"]
     command: >
       -m /models/${EMBED:-bge-m3-Q8_0.gguf} -ngl 99 -c 8192 -b 8192 -ub 8192 -np 4 --embeddings --pooling cls
+
+  # published cross-encoder for /v1/rerank, always on the stock reference engine
+  rerank:
+    <<: *llama
+    image: inferenceoptimizationbench-llama:stock-b13793
+    ports: ["8104:8080"]
+    volumes: ["./models:/models:ro"]
+    command: >
+      -m /models/${RERANK:-bge-reranker-v2-m3-Q8_0.gguf} -ngl 99 -c 8192 -b 8192 -ub 8192 -np 8 --embeddings --pooling rank --reranking
