@@ -4145,3 +4145,21 @@ Koszt: 13,9-19,2% ściany (Q4_K_M 13,9, Q8_0 16,5, NVFP4 19,2) i tylko z `q8_0 K
 Oba przedziały leżą nad -3, więc zdanie "taniej przy co najmniej tej samej trafności niż BM25 + reranker" jest teraz poparte na dwóch rodzajach dokumentów i nieużywanych pytaniach; zysk nie zmalał wobec strojeniowych (przewidywałem +1,5 i -1). Na `evi` sam BM25 jest jeszcze tańszy, a `bs` przewyższa go niepewnie (+1,0 [-2,3; +4,3] / +2,5 [-0,8; +5,8]); na cuad wyraźnie (+11,2 [+7,1; +15,2]).
 To NADAL nie jest metoda nasza: części są publikowane, a regresja TF-IDF na tych samych cytatach daje ten sam dowód (offline). Kryterium (b) rundy 161 nie było sprawdzane na odpowiedziach i rundy nie otwieram ponownie. `cuad` acc3 i `evi` acc1 są od teraz strojeniowe. Zapieczętowane zestawy nietknięte.
 Biegnie do końca limitu: LongBench-v2 na 8B z myśleniem (`cp-3000`, potem `full` przy 8 workerach).
+
+LongBench-v2, 8B z myśleniem (19:51-20:48 UTC, przerwane limitem): `cp-3000` 0,365 (137 pytań, 6,86 s, 1835 tokenów, 19 urwanych, 20 bez odpowiedzi 1-4), cały dokument 0,333 na 69 pytaniach; w parach -7,2 [-18,8; +5,8]. Traf to 0,25. Oczekiwanie (0,45 / 0,42) było za wysokie. Wiersz mapy niepełny (brak ślepych ramion), nic nie wskazuje na klasę B dla 8B.
+
+# Status po 164 rundach (2026-12-30 20:48 UTC, KOŃCOWY)
+
+Zamknięte w sesji: 159-164 (6). Stałe ramiona 3 (159 control, 160 TAKEN, 161 control), odpadłe 3 (162 offline, 163 small, 164 control). **Przyjętych 0.** Lejek soczewek (wzięte / TAKEN / NARROW / z testem odpowiedzi / przyjęte): break-deep 1/0/1/1/0, structure 1/0/0/1/0, engine-kv 1/0/1/1/0, stack 1/1/0/1/0, inversion 1/0/0/0/0, result 1/0/1/1/0.
+**Mapa i sufity** (najlepsze stałe ramię wobec sufitu): `evi` 0, `kle` +3,7 [-1,0; +8,7], `dfq` +5,5, `ldep` z myśleniem na 30B-A3B +0,5 [-4,5; +5,7], `cuad` po profilu +6,0 [+2,1; +9,5], LongBench-v2 niepełny (-7,2 [-18,8; +5,8]). **Żadna praca nie przechodzi bramki 0 wobec najmocniejszego stałego ramienia.**
+**Przepis:** aktywna baza, bez elementu własnego. **Taksonomie:** `cuad` (30 błędów). **Dochodzenia:** `q8_0 KV` + DFlash2 zamknięte, przyczyna udowodniona (kopia KV do f16 przed jądrem MMA).
+Cztery sygnały:
+1. Przyjęte zmiany: 0.
+2. Testy wyraźnie nad zerem nad BM25 + reranker na nietkniętych pytaniach własnego zadania: ramię `bs-1000` na cuad acc3 +3,9 [+0,5; +7,2] przy -18% czasu; evi acc1 cytat +4,2 [+1,4; +7,1], etykieta +1,3 [-2,0; +4,6] przy -34%. Ślepe ramiona pobite tylko na strojeniowych i przy mniejszym budżecie.
+3. Elementy własne: 0 (`bs` składa się z części publikowanych i remisuje offline z regresją TF-IDF i Task Cascades).
+4. Najlepszy trop: ten sam selektor na CPU zamiast sieci neuronowej dla stałych pytań, jako wynik systemowy.
+
+**Co dowodzą dane:** na zmapowanych pracach z modelem 8B (i w sondach 30B-A3B) jakieś opublikowane stałe ramię dochodzi do sufitu na mniej niż 8 pkt, a najlepsze ramię zależy od rodzaju dokumentu (historia pytania w umowach, bge-m3 w raportach organizacji, tabele z nagłówkiem w 10-K, reranker gdzie indziej). To materiał na artykuł empiryczno-systemowy (mapa, prawa kroku, zegary selektorów), a nie na metodę. Nie dowodzą, że metoda nie istnieje: kod, dokumenty z nadpisywanym stanem i ślady agentów są niezmierzone.
+**Rekomendacja dla właściciela:** (a) zdecydować, czy artykuł idzie w stronę empiryczno-systemową; (b) część B przeglądu (`ideas/review-164.md`), najpierw: sufit liczony wobec najlepszego stałego ramienia i dwa przebiegi przy próbkowaniu; (c) jeśli szukać dalej: jedna praca z kodem i jedna z nadpisywanym stanem.
+Zapieczętowane zestawy (cuad, evi, kle, kls, dfq, ldep, loogle, locomo, narr, meet, gov) nietknięte.
+Stan maszyny: nic nie biegnie; `llm` = `stock-b13793` z Qwen3-8B i głowicą DFlash2 (flagi odniesienia), `embed` = `latest`, `rerank` = `stock-b13793`. Kolejka `sq` zamknięta (start: `tmux new-session -d -s sq "nohup ./logs/sq.sh > logs/sq.log 2>&1"`). Nowe: `models/Qwen3-30B-A3B-Q4_K_M.gguf` (18,6 GB), obraz `shed-b13793`, `engine/shed.patch`.
