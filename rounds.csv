@@ -154,3 +154,8 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 156,2026-12-30,inversion,The ranking writes the reasoning: location pointers of the two best lines as the opening of the answer,NARROW,accept,failed,control,45,1.3,0.0,2.5
 157,2026-12-30,break,Found by its surroundings judged alone: BM25 of a window as the key of a line,none,offline,failed,small,5,,,
 158,2026-12-30,result,Pointers only as far as the ranking supports them (after 156),NARROW,accept,accepted,,35,3.5,1.6,5.2
+159,2026-12-30,result,The best lines of the ranking ARE the reasoning (after 158),NARROW,smoke,arm,control,45,-0.4,-2.6,1.7
+160,2026-12-30,stack,Question history: earlier answers to the same question choose the lines,TAKEN,smoke,arm,published,35,5.7,2.4,8.9
+162,2026-12-30,inversion,Shown and rejected lines as negatives of the question,none,offline,failed,control,0,-2.1,-4.4,0.2
+161,2026-12-30,break-deep,Question profile: imagined sentences then the reader's own quotes in one word table,NARROW,smoke,arm,control,160,3.2,0.4,6.0
+163,2026-12-30,structure,Last year's own answer is the key into this year's report: the line that holds it and the cell to leave out,none,smoke,failed,small,30,1.1,-1.4,3.5
