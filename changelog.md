@@ -4114,3 +4114,34 @@ Biegnie: kolejka `sq`, `shed164.py ldep tune 170 ts-300-3000 wd-300 full rn-300-
 `ts` minus `wd-300` -0,2 [-3,8; +3,4]; minus cały dokument -3,3 [-7,3; +0,3]; minus `cp-3000` +0,1 [-4,5; +4,7]. Kryterium 3 (co najmniej +3 nad wycofaniem) i 2 (najwyżej -3 od całego) niespełnione. **Wybrane bloki nie dają nic ponad wycofanie dokumentu**, tak jak ostrzegały dane LookAway. Przewidywania: czas `ts` 0,6x `full` (wyszło ok. 0,9x, przy innej liczbie workerów), trafność -1 (wyszło -3,3), `wd-300` -5 (wyszło -3,0).
 Przyczyna czasu: 300 z ok. 900 tokenów i tak czyta cały dokument, a reranker pytany myślą czekał 5 s w tłoku. Dowód w 3000 tokenach: pytaniem 0,545 (reranker) / 0,521 (BM25), myślą 0,565 (reranker, 146 pytań) / 0,608 (BM25). Nawet darmowy selektor nie zejdzie poniżej `cp-3000`, bo luka całego dokumentu nad `cp-3000` to tylko +3,4. Kontynuacji nie otwieram (remis z kontrolą).
 Biegnie: `shed164.py ldep tune 170 q0-3000 full` (widok KV wybrany pytaniem od początku i czysty zegar całego dokumentu przy 12 slotach; pomiar do faktów, nie zmienia werdyktu).
+
+**Korekta rundy 164 i mapy `ldep` (19:17 UTC).** Cały dokument powtórzony na silniku `shed` przy 12 slotach: **0,424 / 9,641 s** (862 tokeny), wcześniejszy przebieg 0,453 (-2,9 [-6,9; +0,8], to samo pytanie i model, próbkowanie 0,6): różnica przebiegów jest tak duża jak "luka", którą mierzyłem. `q0-3000` (widok KV wybrany pytaniem od początku, bez ponownego czytania) 0,426 / 6,987 s. Wszystkie pięć ramion leży w 0,419-0,426: cały dokument minus `cp-3000` +0,5 [-4,5; +5,7], minus `wd-300` +0,1 [-4,1; +4,3].
+Wobec całego dokumentu z tego samego silnika: `ts` -0,4 pkt [-3,8; +3,1] (kryterium 2 punktowo spełnione), czas -9% zamiast -20% (kryterium 1 niespełnione), nad `wd-300` -0,2 (kryterium 3 niespełnione). Werdykt bez zmian: odpadła.
+**Wniosek:** na `ldep` z myśleniem na 30B-A3B cały dokument nie daje nic nad 3000 wybranych tokenów, więc Reżimu B tam nie ma. Trzymanie komórek z oryginalnymi pozycjami nie szkodzi (`q0` minus ten sam widok jako tekst +0,7 [-3,1; +4,6]), inaczej niż w "Warm budget" (-4,1, z przesuwaniem pozycji i na innej pracy).
+Nauka: przy próbkowaniu w trybie myślenia sufit trzeba mierzyć dwoma przebiegami, zanim otworzy rundę.
+
+Biegnie: tmux `q8ab` (`logs/q8ab.sh`, log `logs/q8ab.log`, wiersze `output/explore/loop3/stack121.jsonl`, etykiety `ab-n1-*`, `ab-n2-*`): pomiar rozstrzygający dochodzenia `q8_0 KV` + DFlash2.
+
+Przegląd rund 159-164 zapisany w `ideas/review-164.md`; część A wpisana do `.claude/agents/ideator.md`; część B (5 zmian w `CLAUDE.md`) czeka na właściciela.
+Poprawki po przeglądzie:
+* **LongBench-v2 nadal niezmierzony.** O 16:28 UTC `full` zwrócił 131 błędów w 5 s (kolejka ruszyła, zanim serwer z nowym modelem wstał), a `cp-3000`/`rand-3000` padły na rerankerze (za długie zapytanie z opcjami); wiersze błędów usunięte, zapytanie skrócone w `w.py`, powtórki nie było. Brak Reżimu B opiera się więc na jednej pracy i jednym modelu.
+* Zdanie "ta sama trafność" o `bs` w bloku statusu z 16:12 było za mocne: na `evi` etykieta -1,3 [-4,3; +1,7] nie mieści się w -3; na `kle` `bs-500` przegrywa z regułą o 8,7 [3,7; 13,7].
+* `kle`, cały dokument: 6,2 s na pytanie, nie 4 s.
+* Rundy 163 i 164 otworzyłem z sufitem mierzonym wobec za słabej bazy: to błąd bramki 0, nie tylko pomysłów. W 164 łatka ruszyła, zanim był pełny wynik `cp-3000`.
+
+## Sprawdzenie stałego ramienia na nietkniętych pytaniach (20 min GPU, po `q8ab`)
+`cuad` acc3 (261) i `evi` acc1 (302), `live161.py`, strumień od pustej pamięci, selektor w zegarze: `bs-1000`, `w-1000`, `lb-1000`. To NIE jest odbiór metody (161 jest zamknięta), tylko przedział dla ramienia, które artykuł mógłby cytować. **Przewidywanie:** cuad `bs` minus `w` +1,5 przy -20% czasu; evi etykieta -1, czas -33%, `lb` -2. **Zdanie "taniej przy tej samej trafności" zostaje tylko tam, gdzie cały przedział leży nad -3.**
+
+## Dochodzenie `q8_0 KV` + DFlash2: ZAMKNIĘTE, `explained: yes` (19:36 UTC)
+Pomiar (`logs/q8ab.sh`, stock b13793, bez `--kv-unified`, 12 workerów, 24 pytania, f16/q8/q8/f16), ms na cykl weryfikacji: `n-max 1` (2 kolumny, jądro VEC czyta q8_0 w miejscu) f16 211,4, q8 208,4: **-2,5 [-6,7; +1,6]**; `n-max 2` (3 kolumny, jądro MMA) f16 233,9, q8 288,4: **+55,1 [+51,6; +58,8]**; tokeny na cykl bez zmian. Kara pojawia się dokładnie na przejściu VEC -> MMA: przed MMA `launch_fattn` przepisuje całe żywe KV do f16. Hipotezy zapisu (+12 / +18) i szumu (0±8) odpadły. Wielkość wyszła ponad przewidywanie (+38-48): ok. 36 ms tłumaczą bajty, reszta (ok. 19 ms) prawdopodobnie wolniejszy konwerter dla nieciągłego układu, niezmierzone.
+Koszt: 13,9-19,2% ściany (Q4_K_M 13,9, Q8_0 16,5, NVFP4 19,2) i tylko z `q8_0 KV`; przy f16 KV zero. Naprawa znana (szkic PR #31802, `master` nadal bez niej), a wobec f16 dałaby najwyżej ok. 1,6-4,7% przy 3,3k tokenów. **Rundy `cause` nie otwieram** (publikowane i za małe). Zalecenie: z głowicą szkicową zostać przy f16 KV.
+
+**Wynik sprawdzenia ramienia na nietkniętych pytaniach (19:32-19:51 UTC, selektor w zegarze):**
+| praca | `bs-1000` (CPU) | `w-1000` (BM25 -> reranker) | `lb-1000` (BM25) | `bs` minus `w` | czas |
+|---|---|---|---|---|---|
+| cuad acc3 (261) | 0,597 / 0,753 s | 0,559 / 0,919 s | 0,485 / 0,608 s | **+3,9 [+0,5; +7,2]** | -18% |
+| evi acc1 (302), etykieta | 0,828 / 0,537 s | 0,815 / 0,809 s | 0,818 / 0,462 s | +1,3 [-2,0; +4,6] | -34% |
+| evi acc1, cytat | 0,728 | 0,686 | 0,703 | **+4,2 [+1,4; +7,1]** | |
+Oba przedziały leżą nad -3, więc zdanie "taniej przy co najmniej tej samej trafności niż BM25 + reranker" jest teraz poparte na dwóch rodzajach dokumentów i nieużywanych pytaniach; zysk nie zmalał wobec strojeniowych (przewidywałem +1,5 i -1). Na `evi` sam BM25 jest jeszcze tańszy, a `bs` przewyższa go niepewnie (+1,0 [-2,3; +4,3] / +2,5 [-0,8; +5,8]); na cuad wyraźnie (+11,2 [+7,1; +15,2]).
+To NADAL nie jest metoda nasza: części są publikowane, a regresja TF-IDF na tych samych cytatach daje ten sam dowód (offline). Kryterium (b) rundy 161 nie było sprawdzane na odpowiedziach i rundy nie otwieram ponownie. `cuad` acc3 i `evi` acc1 są od teraz strojeniowe. Zapieczętowane zestawy nietknięte.
+Biegnie do końca limitu: LongBench-v2 na 8B z myśleniem (`cp-3000`, potem `full` przy 8 workerach).

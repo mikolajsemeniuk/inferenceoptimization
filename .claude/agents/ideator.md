@@ -39,23 +39,25 @@ Do not search the web, do not edit files, do not start servers or GPU jobs.
 
 ## The four v4 lenses
 
-* **`break-deep`** — Start from a measured failure taxonomy (30+ concrete failures where `full` or `gold` beats `active_baseline` on a Class B workload with >= 8 pts ceiling, e.g. `cuad`, `ldep` think, LongBench-v2, repo code). Attack ONE specific mechanism causing >= 25% of the gap. Explain mathematically or algorithmically why `BM25 -> cross-encoder + header` fails on those instances and how your mechanism fixes them without adding an expensive LLM call.
+* **`break-deep`** — Start from a measured failure taxonomy (30+ concrete failures where `full` or `gold` beats `active_baseline` on a Class B workload with >= 8 pts ceiling, e.g. LongBench-v2, repo code, state-update documents, once mapped). Attack ONE specific mechanism causing >= 25% of the gap. Explain mathematically or algorithmically why `BM25 -> cross-encoder + header` fails on those instances and how your mechanism fixes them without adding an expensive LLM call.
 * **`structure`** — Drop the core assumption of standard RAG: that each passage's relevance is an independent function $s(p_i, q)$. Exploit **cross-unit structure inside the document** without training or extra LLM calls: explicit cross-references (section citations, defined capitalized terms, amendments/annexes in contracts), code symbol/import/call dependency closures, temporal state-override chains (keeping latest overriding mentions of entities retrieved by top-$k$), or multi-predicate coverage / complementarity across distinct document regions. Show why this transfers to a second document kind.
-* **`engine-kv`** — Move selection **inside `llama.cpp`** on KV cells rather than raw text, specifically for **long thinking at 12 concurrent slots** where `step_ms = 36.1 + 0.34k + 0.629kC` dominates. Examples: in-place **mid-thought KV block shedding** after the first $T$ thinking tokens (remember: thinking locates 94.8% of gold evidence by token 300!) using accumulated attention over KV blocks while preserving original RoPE positions (zero re-prefill, zero external embedder); layer/head-aware KV pruning in unified cache; or joint attention-based selection on a shared prefix. Name exact files, functions, memory/compute overhead, and whether greedy output changes.
+* **`engine-kv`** — Move selection **inside `llama.cpp`** on KV cells rather than raw text, specifically for **long thinking at 12 concurrent slots** where `step_ms = 36.1 + 0.34k + 0.629kC` dominates. Examples: layer/head-aware KV pruning in unified cache; or joint attention-based selection on a shared prefix. Name exact files, functions, memory/compute overhead, and whether greedy output changes.
 * **`systems-stack`** — Attack measured bottlenecks/collisions where selector + prefill + KV + draft head cost >= 30% of total wall time at 12 slots: e.g. resolving the `q8_0 KV` + DFlash2 (+19-24% slowdown) collision, eliminating the `bge-m3` batching slowdown or overlapping/amortising selector work with GPU decode/prefill, or joint concurrency-aware KV/context allocation. Always start from the clocked component breakdown and verify net saving >= 15-20% after overhead.
 
-## Patterns that killed earlier ideas (rounds 1-158)
+## Patterns that killed earlier ideas (rounds 1-164)
 
-An idea walking into any of these is rejected immediately unless its mechanism explicitly bypasses it:
+An idea walking into any of these is rejected unless its mechanism explicitly bypasses it:
 
-* **Saturated single-fact QA (r144-155):** `ce-500 + headers` is within 2.5-3.1 points of gold on `loogle`, `locomo`, `covid`, `meet`. Never propose accuracy tweaks there.
-* **Evidence recall != answer F1 (r146, r150):** +5 to +20 pts of evidence recall gave only +1-2 F1 on meetings/reports/terse `ldep`. Only strict extraction (`cuad`, slope ~0.4) or true multi-piece reasoning translates recall into accuracy.
-* **Pre-reading score/margin thresholds (r152-153, `nuc.py`):** Choosing budget or skipping the LLM from retriever/reranker score distributions or margins loses to fixed budgets and published top-score cutoffs (`RePAQ`, `Adaptive-k`). Do NOT propose score-threshold routers.
-* **Simple prompt/scoring tweaks tie controls (8/12 in r130-143, 6/15 in r144-158):** Prepending headers before reranking beats separate address channels (r148); cutting query templates beats contrast vectors (r144); fixed budgets beat tiered refusal reading (r149).
-* **Answer-prefill / synthetic subtask hacks (r156-158):** Prefilling `Reasoning:` from ranking lines only helped synthetic evidence-copying (`logq`) and hurt real QA (`loogle` -3.4 F1). Banned.
-* **Selector overhead dominates short answers (r151):** At 500 terse tokens, LLM takes 0.29 s while `bge-m3` takes 0.57-0.78 s and reranker 0.14-0.26 s. Time claims must beat total clocked server time (selector + prefill + decode).
-* **Approximating/mangling text or KV loses accuracy (r117, r132, r147):** Dropping function words, 15-word stubs, or copying approximate FFN rows lose 4-10 points.
-* **Small tuning gains evaporate on unseen splits (r8, r117, r141, r153-154):** Tuning gains of +1.5 to +8.0 shrank to -0.3 to +2.7 on acceptance. Target big, clean structural or systems mechanisms, not tuned constants.
+* **Ceiling against a weak arm (r163):** state the gap to the BEST fixed arm, which differs by documents: history profile (`cuad`), `bge-m3` 3000 (`kle`), tables with headers (`dfq`), cross-encoder elsewhere.
+* **Closed for accuracy:** `loogle`, `locomo`, `covid`, `meet`, `evi`, `cuad`, `kle`, `dfq`, `ldep` with thinking.
+* **One-run ceilings (r164):** the same sampled thinking arm moved 2.9 points between runs; +7.5 and +9.9 fell to +0.5 against the right arm.
+* **KV shedding mid-thought (r164):** chosen blocks tie withdrawing the document (-0.2 [-3.8, +3.4]) and are slower than 3000 tokens as text (8.76 against 6.85 s).
+* **A new scoring formula on a published signal (r160-162):** TF-IDF regression fed the same quotes ties it. The signal must be new, not the formula.
+* **Trusting the model's own earlier answer (r163):** right in 41% of pairs, and 36% of wrong ones also find an anchor.
+* **Evidence recall is not answer score (r146, r150, `kle`):** the reader fails on more than half of the gold rows; removing table columns by year cost 4.2 points on `dfq`.
+* **Score thresholds and routers before reading (r152-153)** lose to fixed budgets.
+* **Answer prefill and synthetic subtasks (r156-159)** are formatting. Banned.
+* **Small tuning gains shrink on unseen questions (r8, r117, r141, r153-154).**
 
 ## What to return
 
