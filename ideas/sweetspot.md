@@ -27,13 +27,48 @@ One row per workload; F1 unless the row says otherwise; terse steps with the que
 |---|---|---|---|---|---|---|---|---|---|---|
 | multi-hop over Wikipedia, `a1` (terse steps, question once) | 6-17k | 300 | not run in this mode | 0.627 / 0.611 / - | - | 0.644 / 0.591 | not run on these sets; old run (b12444, direct answer, a quarter of the document, 150 questions): rule 0.464, random 0.308 | -1.7 [-5.6, +2.4] against `lead`; pooled with `a2` -2.6 [-5.5, +0.3] | about 0 with thinking on the old sets; not measured on b13793 | C |
 | multi-hop over Wikipedia, `a2` (same mode) | 6-17k | 262 | not run in this mode | 0.627 / 0.619 / - | 0.631 | 0.663 / - | not run | -3.6 [-7.8, +0.7] | | C |
-| stories: NarrativeQA | median 17k words | | | | | | | | 3.1 with thinking on b12444 | to measure |
-| meeting transcripts: QMSum | median 10k words | | | | | | | | | to measure |
-| Qasper, MultiFieldQA, QuALITY: only their documents over 9000 tokens (most are shorter) | | | | | | | | | | optional |
-| conversations over many sessions: LoCoMo | | | | | | | | | | to measure |
-| contracts: CUAD | | | | | | | | | | to measure |
-| logs: Loghub | | | | | | | | | | to measure |
-| multi-hop, about 36k tokens: `long30` | | | | | | | | | | to measure |
+| **long articles: LooGLE shortdep** (`loogle`) | median 18k | 150 (16 documents) | 0.569 | 0.542 / - / 0.547 (500: 0.536) | - | 0.257 / - | 0.247 / - | +28.5 [+22.2, +34.8] | +2.7 | **A** |
+| **conversations over many sessions: LoCoMo** (`locomo`) | 22k | 150 (3 conversations) | 0.448 | 0.422 / - / 0.434 (500: 0.374) | - | 0.210 / - | 0.151 / - | +21.2 [+15.4, +27.0] | +2.6 | **A** |
+| **contracts: CUAD, copy the clause** (`cuad`) | 15k | 150 (27 contracts) | 0.651 | 0.641 / - / 0.571 (500: 0.500) | - | 0.345 / - | 0.361 / - | +28.0 [+22.6, +33.4] | +1.0 | **A** |
+| **scientific papers: COVID-QA** (`covid`) | 11.5k | 150 (22 papers) | not run | 0.398 / - / 0.432 (500: 0.420) | - | 0.203 / - | 0.242 / - | +15.6 [+10.8, +20.7] | running | **A** (no sealed set possible: 452 questions in all) |
+| **meetings: full QMSum, specific questions** (`meet`), judge score | 14k | 151 (22 meetings) | 0.562 | 0.530 / - / 0.495 | - | 0.409 / - | 0.409 / - | +12.1 [+8.1, +16.1] | +3.2 [+0.0, +6.3] | **A** |
+| **government reports: GovReport-QS** (`gov`), judge score | 13k | 150 (54 reports) | running | running | - | running | running | | | to measure |
+| stories: full NarrativeQA (`narr`) | 31k | 150 | queued | queued | | queued | queued | | | to measure |
+| assistant chats: LongMemEval, haystack cut to 20k (`longmem`) | 20k | 150 | | queued | | queued | queued | | | to measure |
+| meeting transcripts: QMSum (145 questions, answers are summaries), logs, multi-hop `long30` | | | | | | | | | | optional |
+
+How the rows were made (2026-12-29 21:25-22:30 UTC, b13793 with the draft head): question sets `datasets/sel/<workload>/{tune,acc1..,sealed}.jsonl` (`scratch/sel/build.py`), first pass on 150 tuning questions, no document in two splits; budgets are real tokens; rows in `output/explore/sel/map.jsonl`, label `workload:mode:arm:engine`; table by `scratch/sel/tab.py`. The full document stood in the prefix cache with the question after the text only. `random`, `lead` and the rule take 1.15-1.25 server seconds per question with cached vectors, plus 0.42 s to embed a cold document. The F1 of these workloads is low also for good answers (gold answers are sentences or lists), so compare arms, not levels.
+
+**What the map says.** On four kinds of documents the rule holds and selection is what makes it hold: it beats both blind arms by 16-28 points and stays within 1-3 points of the full document. No workload of class B so far. So a method wins here on tokens and server time (the same accuracy from less), or on accuracy at a much smaller budget. The share of a question's gold evidence that stands in the selected text (offline, tuning questions; evidence is annotated in all four sets):
+
+| selector | loogle 500 / 1000 / 3000 | locomo | cuad | covid |
+|---|---|---|---|---|
+| bge-m3 passages (the rule) | 0.79 / 0.87 / 0.95 | 0.70 / 0.80 / 0.91 | 0.49 / 0.61 / 0.83 | 0.75 / 0.84 / 0.93 |
+| BM25 | 0.79 / 0.85 / 0.94 | 0.59 / 0.68 / 0.81 | 0.45 / 0.56 / 0.77 | 0.78 / 0.85 / 0.95 |
+| rank fusion of both | 0.84 / 0.92 / 0.96 | 0.74 / 0.81 / 0.91 | 0.52 / 0.64 / 0.84 | 0.77 / 0.87 / 0.95 |
+| published cross-encoder bge-reranker-v2-m3 over all passages | 0.89 / 0.93 / 0.96 | 0.86 / 0.89 / 0.96 | 0.60 / 0.71 / 0.86 | 0.87 / 0.92 / 0.96 |
+| the same over the best 40 of BM25 only (no embedding) | 0.89 / 0.94 / 0.97 | 0.79 / 0.82 / 0.84 | 0.60 / 0.72 / 0.82 | 0.87 / 0.91 / 0.95 |
+| `lead` / `random` at 3000 | 0.13 / 0.14 | 0.25 / 0.12 | 0.25 / 0.26 | 0.34 / 0.35 |
+
+In the order of the cross-encoder the tokens needed for the whole evidence are extremely unequal (quartiles 25 / 50 / 75 / 90%): loogle 119 / 132 / 216 / 595; locomo 115 / 128 / 370 / 1709; covid 137 / 155 / 276 / 603; cuad 137 / 592 / 2947 / 8558. For most questions one passage is enough, and the rule sends 25.
+
+**The answers, small budgets (F1, 150 questions).** Cross-encoder 500 / 1000: loogle 0.563 / 0.566, locomo 0.448 / 0.447, covid 0.438 / 0.414, cuad 0.560 / 0.597. So **for questions about one fact 500 tokens are enough** (even 500 of bge-m3 nearly are) and 3000 is six times too much; contracts lose 8.1 [3.9, 12.2] at 500 and 4.4 [0.9, 8.0] at 1000. `ce-500` reads and answers in about 0.29 s per question (locomo, clean clock pending), the rule in 1.15 s, both without the selector.
+
+**Where room is left (against the best fixed arm):**
+
+| place | numbers | note |
+|---|---|---|
+| contracts at 500-1000 tokens | 0.560 / 0.597 against 0.641 for the rule at 3000 and 0.651 for the full contract | the clause is missing (evidence 0.60 / 0.71); in cross-encoder order a quarter of the questions needs more than 2947 tokens, half less than 592 |
+| list questions in conversations (LoCoMo category 1 with evidence in several sessions; 13% of questions) | full document 0.52, `ce-500` 0.34, the rule 0.35 | the pieces stand in many sessions, one turn each. With single turns as the unit (score = half turn, half its passage) evidence at 500 / 1000 tokens 0.64 / 0.76 against 0.58 / 0.65 |
+| "when" questions in conversations (20%) | evidence kept in 94%, F1 0.39 (`ce-500`), 0.24 (full) | the date line of the session is not selected; round 145 |
+| meetings | rule 0.530, full 0.562 (judge), 1000 tokens 0.495 | evidence is a contiguous block of discussion; the rule keeps 52% of it at 3000 tokens, a score that takes the best of the passage and its windows 73%, yet the answers gain only +1.3 [-1.3, +4.1] (round 146) |
+| server time at 500 tokens | reading about 0.2 s, writing 0.1 s; embedding a cold document 0.42-0.7 s; cross-encoder on 20-40 BM25 passages about 0.1-0.2 s (modelled) | the selector is now the larger half of the cost |
+
+Offline dead ends (do not propose again): HyDE (a hypothetical passage as query) adds nothing over the cross-encoder except +3.6 on contracts; subtracting the mean vector of the document hurts; subtracting the mean question = cutting the template by hand (round 144); neighbours, windows, segment extraction and rank fusion of windows help only meetings and reports and cost the fact workloads 1-15 points, a maximum over standardised scales costs them nothing; a budget from the score gap before reading.
+
+**Rival to beat on these workloads (published parts):** a cross-encoder with a small fixed budget (arms `ce-500`, `ce-1000`; `ce-250` running). An idea has to beat the best of them, not only the plain rule. A known weak spot of all selectors: CUAD (17% of the clauses missing at 3000 tokens; F1 near 0 when the clause is missing), and lists or counts in LoCoMo.
+
+Offline check of a selector without any GPU: `rec(d, text)` in `scratch/sel/w.py` returns the share of the gold evidence that stands in a text; `scratch/sel/off1.py`, `off2.py`, `off3.py` show its use; vectors and cross-encoder scores of the tuning questions are cached under `scratch/sel/vec/` (functions `dense`, `bm25`, `ce`).
 
 ## 1. The rule
 
@@ -218,6 +253,11 @@ Patterns in our own rows. `used` says whether a round has started from the row. 
 | A second portion chosen by the steps brings the answer string mainly where the first answer is not in the text read | presence, steps minus question: +17.4 [7.2, 29.0] there, +2.7 elsewhere (`a1`); +16.8 [9.5, 24.8] / +5.9 (grid + fresh, offline); 23-26% of questions; fresh alone +10.7 / +8.6; F1 on `a1` not significant | `scratch/ss/ideas/miner1/p3.py` | no |
 | Openings and bge-m3 passages are read equally well; they differ in which answers they hold | `a1`, 3000 tokens: answer in both texts +1.2 [-2.4, 4.8]; in openings only +46.8 (19 questions), in bge only -21.2 (35); in either 96.3% against 84.7 / 90.0. Openings hold the answer MORE often than bge on grid / fresh (0.937 / 0.931 against 0.896 / 0.877) but LESS often on `a1` (0.864 against 0.918) | `scratch/ss/ideas/miner1/p2.py`; F1 part on one set | no |
 | With the gold string in the read text, a third to a half of the "wrong" answers are scorer or gold mismatches | F1 < 0.5 in 32 / 30% (terse) and 27 / 25% (think) of such questions (`a1` / grid + fresh); by hand right or defensible: terse 41 of 86 and 17 of a random 60, think 39 of 74 and 18 of 45; "not mentioned" only 5-10% | `scratch/ss/ideas/miner1/p4.txt`; one judge, not blind, diagnosis only | no; the ceiling of F1 on these sets is well below 1 |
+| **A flat bge-m3 score curve (rank 1 minus rank 10 < 0.086) marks questions with missing evidence** | missing at 1000 tokens, flat / steep: 49 / 15% (cuad+loogle), 40 / 6% (locomo+covid); at 3000 27 / 4% and 20 / 2%; `rule-3000` minus `rule-500` is larger on flat by +7.5 [0.4, 14.2] cuad, +7.8 [-1.1, 16.6] locomo (57-59% of questions, 70-99% of the gap); no relation to full minus rule | `scratch/sel/ideas/miner1/d5.py`, `d6.py`, `d14.py`; `output/explore/sel/map.jsonl`, 2026-12-29 | no |
+| Extra selected tokens help only where they add a gold piece | `rule-3000` minus `rule-500`: +26.1 / +22.4 where evidence is added, +3.1 [-0.9, 7.0] / -2.4 [-7.9, 2.3] where both hold all of it (cuad / locomo); diagnosis | `scratch/sel/ideas/miner1/d11.py` | no |
+| Full minus rule on locomo, loogle and covid is answer wording, not content | F1 +3.0 [0.4, 5.5], gold-word recall -0.4 [-3.2, 2.4]; the rule arm repeats the question in 35-54% of answers, full in 26-41%; prompt forms differ | `scratch/sel/ideas/miner1/d10.py`, `d14.py` | no |
+| Missed gold stands within 2 passages of a top-3 passage more often than equally ranked passages | at 1000 tokens 23-38% against 8-17% on four workloads; with no gold kept only on locomo and covid; but smoothing the scores over neighbours gained nothing reliable | `scratch/sel/ideas/miner1/d3.py`, `d10.py`; offline | no |
+| On LoCoMo "when" questions the date line of the kept passage is missing in 59-68% of cases | `rule-3000` F1 0.530 with it, 0.195 without, +33.5 [14.5, 51.6], 28 questions; one kind of document; `rec()` does not see it | `scratch/sel/ideas/miner1/d12.py` | round 145 |
 
 ### Looked at, nothing found
 
@@ -293,6 +333,7 @@ From the entries themselves (their "Open", "Left:" and "a different verdict need
 | multi-hop acceptance `b/a1`, `b/a2` | 300 (100 per task) + 280 (MuSiQue 80), `datasets/sweetspot/b/` (built with `-skip 1700`); `b/a3`-`a5` hold 400 HotpotQA and 2Wiki questions | `a1`, `a2` decided rounds 138-143, tuning now; `a3`-`a5` unused; question texts shared with no other set |
 | LongBench-E questions that are not in LongBench (`lbe` in `scratch/ss/lib.py`) | 290 HotpotQA + 294 2Wiki, original documents (369 above 6000 tokens) | unused |
 | multi-hop on long documents `long30/a1`, `a2` | 300 + 272, about 26,000 words each | a sample of `a1` is used by the map; `a2` unused |
+| **the map's workloads** `datasets/sel/`: `loogle` tune 303, acc1-3 301 / 309 / 205, sealed 603; `locomo` tune 391, acc1-2 320 / 156, sealed 615; `cuad` tune 313, acc1-3 304 / 306 / 261, sealed 651; `covid` tune 300, acc1 152; `narr` tune 300, acc1-11 300 each, sealed 660; `longmem` tune 150, acc1 290 | | documents never shared between splits; `tune` is free to read; acceptance and sealed sets untouched |
 | multi-hop SEALED | 750 (250 per task), `datasets/sweetspot/sealed.jsonl` | used by the confirmation of 2026-12-29 18:48-21:03 UTC; tuning data from now on, a new confirmation needs new questions |
 
 The sweetspot sets are built by `cmd/tools/buildsets` the way LongBench built its own: full Wikipedia articles (snapshot 2023-11-01) of the supporting and distractor titles of the source question, random order, at most 12,000 words; `long30` is topped up with the articles of similar questions. Questions of LongBench and LongBench-E are left out.
