@@ -51,13 +51,13 @@ Reference index (open only when needed):
 
 ## The loop (Error-Driven Deep Dives, from round 159)
 
-Number rounds on from the last one in `changelog.md` (`## Runda N: <name>`, in Polish). Rounds 159-162 were opened on 2026-12-30 by the session before v4; they are closed by these rules, and the next new round is 163. Keep `ideas/sweetspot.md` and `ideas/leads-and-facts.md` current in the same turn as any result that changes them. Before starting a long job or ending a turn, record tmux session, script, log, output file and what it decides in `changelog.md`.
+Number rounds on from the last one in `changelog.md` (`## Runda N: <name>`, in Polish). Keep `ideas/sweetspot.md` and `ideas/leads-and-facts.md` current in the same turn as any result that changes them. Before starting a long job or ending a turn, record tmux session, script, log, output file and what it decides in `changelog.md`.
 
 ### Gate 0: Ceiling Gate (HARD BLOCK before ideation)
 
 **Do NOT start `ideator` on any workload unless it passes one of these measured ceilings:**
-* **Accuracy ceiling:** `oracle_ceiling (gold or full-doc with thinking) - active_baseline >= 8 points`, OR
-* **Time ceiling:** the component the method reduces accounts for **>= 30% of total server time (selector + prefill + decode)** against the best fixed arm (so >= 15-20% net saving remains after overhead).
+* **Accuracy ceiling:** `oracle_ceiling (gold or full-doc with thinking) - best fixed arm >= 8 points`, where the best fixed arm is the highest of at least `rule-3000`, `BM25 -> cross-encoder` and any adopted arm for that document kind, same model and answer mode; sampled thinking arms are run twice and pooled, OR
+* **Time ceiling:** the component the method reduces accounts for **>= 30% of total server time (selector + prefill + decode)** against the best fixed arm (so >= 15-20% net saving remains after overhead). The share is measured on the fastest fixed arm of equal accuracy, never on the full document alone; if the full document does not beat that arm with its lower CI end above zero, no KV-shedding patch is written or run.
 
 If fewer than two mapped workloads pass Gate 0, **STOP ideating** and expand the map first (see *Where ideas come from*: `ldep` with thinking, LongBench-v2 32k-128k, repo-level code QA, state-update/contradiction docs, agent trajectories, or a stronger model like Qwen3-32B/30B-A3B if 8B cannot use full context), OR run an `engine-kv` / `investigator` track directly on a measured Regime B target.
 
@@ -77,12 +77,12 @@ If fewer than two mapped workloads pass Gate 0, **STOP ideating** and expand the
 4. **Offline bound & Smoke test.** Compute any zero-GPU offline bound first (drop immediately if bound < noise). Release GPU, write exact success and kill criteria in `changelog.md` BEFORE viewing scores.
    * Arms: candidate, active baseline, plain 3000-token rule (for continuity), both blind arms (`lead`, `random`), full document, strongest rival.
    * **Time claims clocked first:** measure the change with its bookkeeping ON and saving OFF (selector included); subtract overhead from the bound. If < 15-20% net saving remains, stop before accuracy runs.
-   * **Engine patches:** rough patch is fine for first clock + accuracy smoke test (write patch in a subagent so `engine/src` does not bloat main context; review diff yourself). Verify token-for-token equivalence on 50 greedy prompts when claiming lossless, or run full accuracy test when lossy.
+   * **Engine patches:** run `prior-art` BEFORE the patch and test the text version of the same view first; a rough patch is fine for first clock + accuracy smoke test (write patch in a subagent so `engine/src` does not bloat main context; review diff yourself). Verify token-for-token equivalence on 50 greedy prompts when claiming lossless, or run full accuracy test when lossy.
 5. **Failure & Follow-up.** Record failures in `failedcompositions.md` with full setup, numbers, CI, cause and what would change the verdict. Open at most **one** follow-up (`lens: result`, name `<new> (after N)`) only if the failure points to a specific, fixable flaw in the mechanism — NEVER when headroom, control tie or blind tie killed it. Never reuse questions from the failed attempt.
 6. **Prior-art check (AFTER smoke test passes).** Start one `prior-art` subagent (`.claude/agents/prior-art.md`).
    * `TAKEN` (same mechanism, training-free, same regime/engine): log in `occupiedideas.md`, adopt as a fixed arm in the active baseline if it wins, and continue only if a distinct element remains.
    * `NARROW` or `FREE`: check `Regime Match` and `Publishability` in the report. Log `NARROW` in `occupiedideas.md` with `Left:`. Add the nearest published method named by `prior-art` as a mandatory control arm in Step 7.
-7. **Acceptance (unseen acceptance split, then 2nd document kind).** A change joins the recipe only if on unseen acceptance questions of the **original task** it beats: (a) active baseline without our element, (b) both blind arms, (c) complete fixed frontier and nearest published rival, with 95% CI excluding zero (and for equal-accuracy time claims, whole 95% CI above -3 points). If the deciding lower CI bound is < +1.0 point, enlarge on fresh acceptance questions before touching any `sealed` set. Then validate on a **second qualifying workload with a different kind of document**.
+7. **Acceptance (unseen acceptance split, then 2nd document kind).** A change joins the recipe only if on unseen acceptance questions of the **original task** it beats: (a) active baseline without our element, (b) both blind arms, (c) complete fixed frontier and nearest published rival, with 95% CI excluding zero (and for equal-accuracy time claims, whole 95% CI above -3 points). If the deciding lower CI bound is < +1.0 point, enlarge on fresh acceptance questions before touching any `sealed` set. Then validate on a **second qualifying workload with a different kind of document**. A fixed arm the paper will quote (published parts) is run on unseen acceptance questions of two workloads with its simplest controls (BM25 alone, nearest published classifier) under the same interval rules; it is logged as an arm and never counts towards `METHOD CONFIRMED`.
 8. **Confirmation (sealed sets, untouched).** Once the recipe has a real selection/KV element of ours beating the active baseline on two qualifying original-task workloads at publishable size, dry-run the exact script on 10 tuning questions (verify row counts and `docker ps` image tag), then run all arms on the `sealed` splits of both workloads (candidate, active baseline, plain rule, full doc, `lead`, `random`, leave-one-out ablations, and for engine patches the newest upstream `llama.cpp` release). Read row counts only — NEVER partial scores — until every arm finishes. If all pre-written criteria pass on both workloads, report `METHOD CONFIRMED`.
 
 ### Logging rounds in `rounds.csv`
@@ -109,7 +109,7 @@ While a GPU job runs (one clocked job at a time), start a bounded background wai
    * Priority workloads in `ideas/sweetspot.md` §2: `ldep` (thinking), LongBench-v2 (32k-128k), repo-level code QA, state-update/contradiction docs (`longxl` / NoCha / NovelQA / BABILong), agent trajectories. If Qwen3-8B scores too poorly on `full` to open a Class B gap on LongBench-v2/code, probe a stronger model that fits in 128 GB unified memory (e.g. Qwen3-32B Q4_K_M or Qwen3-30B-A3B) on 50 questions before investing further.
    * Record every measurement in `changelog.md` (`## Pomiar: <name>`) with pre-run expectation, and update `ideas/sweetspot.md` + `ideas/leads-and-facts.md`.
 2. **Error Taxonomies (`miner`).** Qualitative reading of 30 paired failures on a Class B workload, grouped into concrete mechanisms with gap share and split-half verification.
-3. **System Investigations (`investigator`).** Take open `explained: no` anomalies in `ideas/leads-and-facts.md` §3 (first: `q8_0 KV` + DFlash2 +19-24% slowdown; `bge-m3` 2x slowdown at `-np 32`). Pre-write competing hypotheses + discriminating measurement under `## Dochodzenie: <name>`, send numbers back to the SAME `investigator` session (`SendMessage`). A cause costing >= 20-30% of server time (still present in newest upstream `llama.cpp`) opens a `cause` round.
+3. **System Investigations (`investigator`).** Take open `explained: no` anomalies in `ideas/leads-and-facts.md` §3 (open: `bge-m3` 2x slowdown at `-np 32`; `q8_0 KV` + DFlash2 was explained and closed on 2026-12-30). Pre-write competing hypotheses + discriminating measurement under `## Dochodzenie: <name>`, send numbers back to the SAME `investigator` session (`SendMessage`). A cause costing >= 20-30% of server time (still present in newest upstream `llama.cpp`) opens a `cause` round.
 
 ## When to stop
 
@@ -131,6 +131,7 @@ If at the time limit all four signals remain empty even after mapping true Class
 
 * Agent runs inside tmux session `agent` — never kill `agent` or the tmux server.
 * Run every long job in tmux with a lock/queue or dedicated session: `tmux new-session -d -s <name> "nohup ./logs/<script>.sh > logs/<script>.log 2>&1"`. Immediately start a bounded background waiter (`timeout 2h bash -c 'until ! pgrep -f ...; do sleep 30; done; tail -5 logs/...'`). Match worker process in `pgrep`, never just the script name. To stop a job, kill the worker process, not only the tmux session (prevent duplicate runners spoiling clocks!).
+* A job with a traceback or over 5% error rows is logged in `changelog.md` in the same turn and its workload stays "unmapped".
 * One-off Python scripts stay in `scratch/` (git-ignored), never `/tmp`.
 * When a subagent cannot start or returns nothing (a usage limit, a network failure), do not wait and do not write `BLOCKED`: go on with the work that does not need it and say so in `changelog.md`.
 * Servers (`Makefile`, `docker-compose.yaml`):
@@ -160,11 +161,11 @@ If at the time limit all four signals remain empty even after mapping true Class
 
 ## Key verified numbers (`stock-b13793`, details in `ideas/leads-and-facts.md`)
 
-* Decode step law (f16 KV, `--kv-unified`): `step_ms = 36.1 + 0.34k + 0.629kC` (~240 GB/s DRAM bandwidth; 147.5 KB/token). `q8_0`/`q4_0` KV lower context slope to 0.530/0.475 (0.460/0.370 without `--kv-unified`), but `q8_0 KV` currently slows DFlash2 head by +19-24% (open anomaly).
+* Decode step law (f16 KV, `--kv-unified`): `step_ms = 36.1 + 0.34k + 0.629kC` (~240 GB/s DRAM bandwidth; 147.5 KB/token). `q8_0`/`q4_0` KV lower context slope to 0.530/0.475 (0.460/0.370 without `--kv-unified`), but with the DFlash2 draft head `q8_0 KV` is 16-24% slower (cause proven 2026-12-30: before the MMA attention kernel the whole live KV is copied to f16; known upstream, draft PR #31802). With the draft head stay on f16 KV.
 * Cold prompt reading (12 workers, 3.3k tokens): ~1.50-1.59 s/question; prefill is 87% weight compute (~0.28 ms/token).
 * DFlash2 draft head (7 drafted, 12 workers, 3.3k thinking): 1.55x faster (175.5 -> 112.6 s); with NVFP4 weights 1.91x (91.7 s; long-doc accuracy unmeasured).
 * Selector clocks (12 concurrent): `bge-m3` cold 0.42-0.78 s (4 s at 106k); `BM25 -> bge-reranker-v2-m3` 0.09-0.26 s.
-* On single-fact QA (`loogle`, `locomo`, `covid`, `longmem`, `meet`), `ce-500 + headers` already matches/beats full doc (oracle headroom 2.5-3.1 pts). Real headroom measured so far: `cuad` (+15.1 over `ce-500`) and `ldep` with thinking (+7.5 over `rule-3000`, ~1000 thinking tokens).
+* On single-fact QA (`loogle`, `locomo`, `covid`, `longmem`, `meet`), `ce-500 + headers` already matches/beats full doc (oracle headroom 2.5-3.1 pts). Headroom over the best fixed arm as of 2026-12-30 (none passes Gate 0): `evi` 0, `kle` +3.7 [-1.0, +8.7], `dfq` +5.5, `cuad` +6.0 [+2.1, +9.5] over the question-history arm (it was +15.1 over `ce-500`), `ldep` with thinking on 30B-A3B +0.5 [-4.5, +5.7] (the earlier +7.5 was one run against a weak arm). LongBench-v2 is only partly mapped; code, state-update and agent-trajectory workloads are unmapped.
 * In full-document thinking traces, gold evidence is located by token 149 (median) and 94.8% by token 300 — leaving most of a long thought paying full KV re-read tax.
 
 ## Talking to the user

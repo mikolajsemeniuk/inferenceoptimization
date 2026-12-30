@@ -4163,3 +4163,15 @@ Cztery sygnały:
 **Rekomendacja dla właściciela:** (a) zdecydować, czy artykuł idzie w stronę empiryczno-systemową; (b) część B przeglądu (`ideas/review-164.md`), najpierw: sufit liczony wobec najlepszego stałego ramienia i dwa przebiegi przy próbkowaniu; (c) jeśli szukać dalej: jedna praca z kodem i jedna z nadpisywanym stanem.
 Zapieczętowane zestawy (cuad, evi, kle, kls, dfq, ldep, loogle, locomo, narr, meet, gov) nietknięte.
 Stan maszyny: nic nie biegnie; `llm` = `stock-b13793` z Qwen3-8B i głowicą DFlash2 (flagi odniesienia), `embed` = `latest`, `rerank` = `stock-b13793`. Kolejka `sq` zamknięta (start: `tmux new-session -d -s sq "nohup ./logs/sq.sh > logs/sq.log 2>&1"`). Nowe: `models/Qwen3-30B-A3B-Q4_K_M.gguf` (18,6 GB), obraz `shed-b13793`, `engine/shed.patch`.
+
+## Zasady po przeglądzie 164 i start kolejnej sesji (2026-12-30 20:58 UTC, wpis sesji właściciela)
+Właściciel przyjął część B przeglądu (`ideas/review-164.md`); 5 zmian jest w `CLAUDE.md`:
+1. bramka 0 (trafność) liczona wobec NAJLEPSZEGO stałego ramienia (co najmniej `rule-3000`, BM25 -> reranker i każde przyjęte ramię dla tego rodzaju dokumentu), a ramiona z próbkowanym myśleniem biegną dwa razy;
+2. bramka 0 (czas): udział mierzony na najszybszym stałym ramieniu o tej samej trafności, nigdy na samym całym dokumencie; bez wyraźnej przewagi całego dokumentu nie ma łatki odejmującej KV;
+3. łatka silnika: literatura i wersja tekstowa tego samego widoku PRZED łatką;
+4. stałe ramię, które artykuł ma cytować, idzie na nietknięte pytania dwóch prac z najprostszymi kontrolami i nie liczy się do `METHOD CONFIRMED`;
+5. zadanie z błędem albo ponad 5% wierszy błędów jest zapisane w tej samej turze, a praca zostaje "niezmierzona".
+
+Poprawione też trzy nieaktualne zdania o faktach w `CLAUDE.md` (numeracja rund; `q8_0 KV` + DFlash2 zamknięte; zapas `cuad` i `ldep` według stanu z 20:48 UTC).
+Decyzji o kierunku artykułu (rekomendacja (a) statusu końcowego) właściciel jeszcze nie podjął. Kierunek na tę sesję wynika z bramki 0 i z przeglądu: żadna praca nie przechodzi bramki, więc najpierw mapa, bez ideacji: dokończyć LongBench-v2 (ślepe ramiona, cały dokument, dwa przebiegi przy myśleniu), jedna praca z kodem i jedna z nadpisywanym stanem, każda wobec najlepszego stałego ramienia. Jeśli żadna nie przejdzie bramki, napisać to wprost w statusie końcowym zamiast otwierać rundy.
+Stan przy starcie: nic nie biegnie, `llm` na flagach odniesienia (`stock-b13793`, 8B + głowica), poprzednia sesja wypchnięta (`67512e8`).
