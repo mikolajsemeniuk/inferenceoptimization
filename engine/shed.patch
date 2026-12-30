@@ -1,0 +1,278 @@
+diff --git a/tools/server/server-common.cpp b/tools/server/server-common.cpp
+index 0181946..3a9537f 100644
+--- a/tools/server/server-common.cpp
++++ b/tools/server/server-common.cpp
+@@ -168,6 +168,10 @@ json server_slot_stats::to_json() const {
+         base["draft_n_accepted"] = n_draft_accepted;
+     }
+ 
++    if (n_kv_dropped > 0) {
++        base["kv_dropped"] = n_kv_dropped;
++    }
++
+     return base;
+ }
+ 
+diff --git a/tools/server/server-common.h b/tools/server/server-common.h
+index db012dc..1904f38 100644
+--- a/tools/server/server-common.h
++++ b/tools/server/server-common.h
+@@ -472,6 +472,8 @@ struct server_slot_stats {
+     uint64_t n_draft_accepted    = 0;
+     uint64_t n_draft_verif_steps = 0;
+ 
++    uint64_t n_kv_dropped = 0; // prompt cells removed by kv_drop
++
+     // these are absolute timestamps (in us)
+     // note: must be signed - they are subtracted before the later ones are set
+     int64_t t_start       = 0;
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 23e79c0..c8c07e0 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -429,6 +429,9 @@ struct server_slot {
+     // some cells of the sequence may belong to another slot too, they must not be shifted
+     // set on both slots by copy_prefix_to(), stays until the sequence is removed
+     bool shares_cells = false;
++
++    bool kv_drop_done = false; // kv_drop is applied once per request
++
+     // KV preemption: tokens to recompute, the state to go back to and the number of releases seen when it was paused
+     // the checkpoints stay valid, the recompute makes the same tokens
+     llama_tokens preempt_tokens;
+@@ -486,6 +489,52 @@ struct server_slot {
+         prompt.clear();
+ 
+         shares_cells = false;
++        kv_drop_done = false; // a preempted request recomputes all cells, so it drops them again
++    }
++
++    // remove the kv_drop ranges from this sequence only: shared cells stay with the other slots, no position moves
++    // call only when no token of the slot is pending in the batch
++    void kv_drop() {
++        kv_drop_done = true;
++
++        int32_t p_min = -1;
++        int32_t n_dropped = 0;
++
++        const auto & ranges = task->params.kv_drop;
++        for (size_t i = 0; i + 1 < ranges.size(); i += 2) {
++            const int32_t p0 = ranges[i];
++            const int32_t p1 = std::min(ranges[i + 1], task->n_tokens() - 1);
++            if (p0 >= p1) {
++                continue;
++            }
++
++            mem.seq_rm(id, p0, p1);
++
++            p_min = p_min < 0 ? p0 : p_min;
++            n_dropped += p1 - p0;
++        }
++
++        prompt.pos_dropped = p_min;
++        stats.n_kv_dropped = n_dropped;
++
++        SLT_INF(*this, "kv_drop: removed %d cells, n_gen = %d\n", n_dropped, (int) stats.n_gen);
++    }
++
++    // keep only the tokens before the first dropped cell, so that the next task does not reuse a prompt with holes
++    void kv_drop_trim() {
++        const int32_t p0 = prompt.pos_dropped;
++        if (p0 < 0) {
++            return;
++        }
++
++        prompt.tokens.keep_first(p0);
++        mem.seq_rm(id, p0, -1);
++
++        for (auto it = prompt.checkpoints.begin(); it != prompt.checkpoints.end();) {
++            it = (*it)->n_tokens > p0 ? prompt.checkpoints.erase(it) : std::next(it);
++        }
++
++        prompt.pos_dropped = -1;
+     }
+ 
+     std::vector<common_adapter_lora_info> lora;
+@@ -528,6 +577,7 @@ struct server_slot {
+         SLT_DBG(*this, "%s", "\n");
+ 
+         spec_is_replay = false;
++        kv_drop_done   = false;
+ 
+         last_nl_pos    = 0;
+         generated      = {};
+@@ -806,6 +856,8 @@ struct server_slot {
+                 prompt_clear();
+             }
+ 
++            kv_drop_trim();
++
+             callback_on_reset(*this);
+ 
+             reset();
+@@ -2027,6 +2079,37 @@ private:
+             && task.n_tokens_shared == 0;
+     }
+ 
++    // copy the start of the prompt from an idle slot that holds more of it than this slot
++    // call before the task is launched, no token of either slot is pending
++    void copy_from_idle_slot(server_slot & slot, const server_task & task) {
++        const auto task_loras = get_task_lora(task);
++        if (!can_share_prompt || !can_share_task(task) || lora_all_alora(task_loras)) {
++            return;
++        }
++
++        const int32_t n_have = are_lora_equal(slot.prompt.lora, task_loras) ? slot.prompt.get_shareable_prefix(task.tokens, share_prompt_exact) : 0;
++
++        server_slot * donor = nullptr;
++        int32_t n_best = n_have + 255; // at least 256 tokens more
++
++        for (auto & other : slots) {
++            if (other.id == slot.id || other.is_processing() || !are_lora_equal(other.prompt.lora, task_loras)) {
++                continue;
++            }
++            const int32_t n = other.prompt.get_shareable_prefix(task.tokens, share_prompt_exact);
++            if (n > n_best) {
++                n_best = n;
++                donor  = &other;
++            }
++        }
++
++        if (donor != nullptr) {
++            SLT_INF(slot, "copying the first %d tokens of the prompt from idle slot %d (n_have = %d)\n", n_best, donor->id, n_have);
++            donor->copy_prefix_to(slot, n_best, share_prompt_exact);
++            slot.prompt.lora = donor->prompt.lora;
++        }
++    }
++
+     // a busy slot that the task can copy the start of its prompt from, call after the prompt cache update
+     server_slot_donor find_donor(const server_slot & slot, const server_task & task) {
+         if (!can_share_prompt || !can_share_task(task)) {
+@@ -3395,6 +3478,8 @@ private:
+                         update_prompt_cache(*slot, task);
+                     }
+ 
++                    copy_from_idle_slot(*slot, task);
++
+                     const auto donor = find_donor(*slot, task);
+ 
+                     if (task.is_parent()) {
+@@ -4126,6 +4211,21 @@ private:
+             }
+         });
+ 
++        // the batch is empty here and the waiting slots already have their copy, so the cells can go
++        iterate(slots, [&](server_slot & slot) {
++            if (slot.state != SLOT_STATE_GENERATING || slot.kv_drop_done || slot.task->params.kv_drop.empty() ||
++                    slot.stats.n_gen < (uint64_t) std::max(1, slot.task->params.kv_drop_after)) {
++                return;
++            }
++            // needs a memory that can remove a part of a sequence, and token index == position
++            if (share_prompt_exact || params_base.ctx_shift || slot.prompt.tokens.n_media() > 0) {
++                SLT_WRN(slot, "%s", "kv_drop is not supported here, ignored\n");
++                slot.kv_drop_done = true;
++                return;
++            }
++            slot.kv_drop();
++        });
++
+         // apply context-shift if needed
+         // TODO: simplify and improve
+         iterate(slots, [&](server_slot & slot) {
+diff --git a/tools/server/server-schema.cpp b/tools/server/server-schema.cpp
+index e111e98..eece371 100644
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -61,6 +61,20 @@ std::vector<std::unique_ptr<field>> make_llama_cmpl_schema(const common_params &
+         ->set_hard_limits(0, INT32_MAX)
+         ->set_desc("Number of tokens after n_keep that may be discarded when shifting context (0 = half context)"));
+ 
++    add((new field_json("kv_drop"))
++        ->set_desc("Flat array [p0,p1,p0,p1,...] of sorted half-open ranges of prompt positions to remove from the KV cache of this request during generation")
++        ->set_handler([&](field_eval_context & ctx, const json & data) {
++            const auto ranges = data.at("kv_drop").get<std::vector<int32_t>>();
++            if (ranges.size() % 2 != 0 || !std::is_sorted(ranges.begin(), ranges.end()) || (!ranges.empty() && ranges[0] < 0)) {
++                throw std::runtime_error("Error: kv_drop must be a sorted flat array of [p0,p1) pairs, p0 >= 0");
++            }
++            ctx.params.kv_drop = ranges;
++        }));
++
++    add((new field_num("kv_drop_after", params.kv_drop_after))
++        ->set_hard_limits(0, INT32_MAX)
++        ->set_desc("Number of generated tokens after which kv_drop is applied (at least 1)"));
++
+     add((new field_num("n_cmpl", params.n_cmpl))
+         ->set_hard_limits(1, params_base.n_parallel)
+         ->add_alias("n") // alias "n" as fallback (OpenAI completions API)
+diff --git a/tools/server/server-slot-sched.cpp b/tools/server/server-slot-sched.cpp
+index 60f1044..6c5a4ef 100644
+--- a/tools/server/server-slot-sched.cpp
++++ b/tools/server/server-slot-sched.cpp
+@@ -1077,7 +1077,10 @@ server_slot_plan server_slot_sched::select(const std::vector<server_slot_info> &
+ }
+ 
+ int32_t server_prompt::get_shareable_prefix(const server_tokens & input, bool exact) const {
+-    const int32_t n = tokens.get_common_prefix(input);
++    int32_t n = tokens.get_common_prefix(input);
++    if (pos_dropped >= 0) {
++        n = std::min(n, pos_dropped);
++    }
+     const bool has_new_tokens = n < (int32_t) input.size();
+     if (!exact || n == 0 || (n == n_tokens() && has_new_tokens)) {
+         return n;
+@@ -1101,6 +1104,11 @@ server_slot_donor server_slot_sched::select_donor(const std::vector<server_slot_
+         const int32_t n_done = slot.prompt->get_shareable_prefix(task.tokens, donor_exact);
+         int32_t       n_cur  = slot.task->tokens.get_common_prefix(task.tokens);
+ 
++        // the cells removed by kv_drop do not come back
++        if (slot.prompt->pos_dropped >= 0) {
++            n_cur = std::min(n_cur, slot.prompt->pos_dropped);
++        }
++
+         if (donor_exact) {
+             // the task needs at least 1 token of its own to evaluate [TAG_PROMPT_LOGITS]
+             if (n_cur > 0 && n_cur == (int32_t) task.tokens.size()) {
+diff --git a/tools/server/server-slot-sched.h b/tools/server/server-slot-sched.h
+index f32a470..8df7009 100644
+--- a/tools/server/server-slot-sched.h
++++ b/tools/server/server-slot-sched.h
+@@ -37,12 +37,16 @@ struct server_prompt {
+     int32_t last_user_pos = -1;
+     int32_t last_user_end = -1;
+ 
++    // first position removed by kv_drop, -1 if none: the tokens from here on have holes in the KV cache
++    int32_t pos_dropped = -1;
++
+     void clear() {
+         tokens.clear();
+         checkpoints.clear();
+         n_system = -1;
+         last_user_pos = -1;
+         last_user_end = -1;
++        pos_dropped = -1;
+     }
+ 
+     int n_tokens() const {
+@@ -57,6 +61,7 @@ struct server_prompt {
+             n_system,
+             last_user_pos,
+             last_user_end,
++            pos_dropped,
+         };
+     }
+ 
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index e32d2a8..61297ba 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -92,6 +92,10 @@ struct task_params {
+     int32_t n_indent  =  0; // minimum line indentation for the generated text in number of whitespace characters
+     int32_t n_cmpl    =  1; // number of completions to generate from this prompt
+ 
++    // kv_drop: prompt positions [p0,p1,p0,p1,...] that the request stops attending to after kv_drop_after generated tokens
++    std::vector<int32_t> kv_drop;
++    int32_t kv_drop_after = 0;
++
+     int32_t n_cache_reuse = 0; // min chunk size to attempt reusing from the cache via KV shifting (0 = disabled)
+ 
+     int64_t t_max_prompt_ms  = -1; // TODO: implement
