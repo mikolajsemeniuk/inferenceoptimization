@@ -1,0 +1,872 @@
+{
+ "rows": "output/explore/gate/s2.jsonl",
+ "main_reward": "Eall",
+ "bootstrap": 1000,
+ "groups": {
+  "lb-gov_report:b3000": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.1806,
+     "acceptance": 0.2917,
+     "logprob": -0.1916,
+     "entropy": 0.4004,
+     "gen": 442.3,
+     "tok_step": 3.03,
+     "picked_by_main": 0.0
+    },
+    "embedding": {
+     "score": 0.1854,
+     "acceptance": 0.295,
+     "logprob": -0.1888,
+     "entropy": 0.3958,
+     "gen": 433.3,
+     "tok_step": 3.05,
+     "picked_by_main": 0.0
+    },
+    "first": {
+     "score": 0.1831,
+     "acceptance": 0.3105,
+     "logprob": -0.1773,
+     "entropy": 0.3713,
+     "gen": 448.0,
+     "tok_step": 3.15,
+     "picked_by_main": 1.0
+    },
+    "random": {
+     "score": 0.1807,
+     "acceptance": 0.2857,
+     "logprob": -0.1938,
+     "entropy": 0.4066,
+     "gen": 438.7,
+     "tok_step": 2.98,
+     "picked_by_main": 0.0
+    },
+    "rerank": {
+     "score": 0.1819,
+     "acceptance": 0.2963,
+     "logprob": -0.1908,
+     "entropy": 0.3993,
+     "gen": 435.7,
+     "tok_step": 3.06,
+     "picked_by_main": 0.0
+    },
+    "tail": {
+     "score": 0.1701,
+     "acceptance": 0.2909,
+     "logprob": -0.1901,
+     "entropy": 0.3986,
+     "gen": 437.2,
+     "tok_step": 3.02,
+     "picked_by_main": 0.0
+    }
+   },
+   "gate": {
+    "A": 0.1832,
+    "Alp": 0.1832,
+    "Lall": 0.1832,
+    "Lans": 0.1832,
+    "Eall": 0.1832,
+    "Eans": 0.1832,
+    "N": 0.1827,
+    "Nshort": 0.1827,
+    "R": 0.1802,
+    "C": 0.183,
+    "G": 0.1806,
+    "lab30": 0.1818,
+    "rnd": 0.1803
+   },
+   "avg_real": 0.1802,
+   "best": 0.1854
+  },
+  "lb-hotpotqa:b3000": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.6578,
+     "acceptance": 0.4535,
+     "logprob": -0.0343,
+     "entropy": 0.0728,
+     "gen": 48.9,
+     "tok_step": 3.92,
+     "picked_by_main": 0.685
+    },
+    "embedding": {
+     "score": 0.6521,
+     "acceptance": 0.4636,
+     "logprob": -0.0402,
+     "entropy": 0.0817,
+     "gen": 48.6,
+     "tok_step": 3.98,
+     "picked_by_main": 0.089
+    },
+    "first": {
+     "score": 0.4083,
+     "acceptance": 0.3905,
+     "logprob": -0.0627,
+     "entropy": 0.1298,
+     "gen": 57.7,
+     "tok_step": 3.56,
+     "picked_by_main": 0.0
+    },
+    "random": {
+     "score": 0.4779,
+     "acceptance": 0.383,
+     "logprob": -0.0675,
+     "entropy": 0.1391,
+     "gen": 58.6,
+     "tok_step": 3.52,
+     "picked_by_main": 0.0
+    },
+    "rerank": {
+     "score": 0.6398,
+     "acceptance": 0.447,
+     "logprob": -0.0367,
+     "entropy": 0.0761,
+     "gen": 48.1,
+     "tok_step": 3.88,
+     "picked_by_main": 0.226
+    },
+    "tail": {
+     "score": 0.4094,
+     "acceptance": 0.3788,
+     "logprob": -0.0604,
+     "entropy": 0.1239,
+     "gen": 54.3,
+     "tok_step": 3.48,
+     "picked_by_main": 0.0
+    }
+   },
+   "gate": {
+    "A": 0.6487,
+    "Alp": 0.6487,
+    "Lall": 0.6481,
+    "Lans": 0.6411,
+    "Eall": 0.6446,
+    "Eans": 0.6381,
+    "N": 0.4587,
+    "Nshort": 0.636,
+    "R": 0.6389,
+    "C": 0.6445,
+    "G": 0.631,
+    "lab30": 0.634,
+    "rnd": 0.5367
+   },
+   "avg_real": 0.5535,
+   "best": 0.6578
+  },
+  "lb-lcc:b770": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.4472,
+     "acceptance": 0.3082,
+     "logprob": -0.0487,
+     "entropy": 0.0985,
+     "gen": 17.1,
+     "tok_step": 2.79,
+     "picked_by_main": 0.09
+    },
+    "embedding": {
+     "score": 0.4403,
+     "acceptance": 0.3076,
+     "logprob": -0.0533,
+     "entropy": 0.1102,
+     "gen": 17.4,
+     "tok_step": 2.8,
+     "picked_by_main": 0.016
+    },
+    "first": {
+     "score": 0.3082,
+     "acceptance": 0.2712,
+     "logprob": -0.0592,
+     "entropy": 0.1258,
+     "gen": 16.3,
+     "tok_step": 2.59,
+     "picked_by_main": 0.0
+    },
+    "random": {
+     "score": 0.3569,
+     "acceptance": 0.2951,
+     "logprob": -0.048,
+     "entropy": 0.1031,
+     "gen": 17.7,
+     "tok_step": 2.74,
+     "picked_by_main": 0.029
+    },
+    "rerank": {
+     "score": 0.4324,
+     "acceptance": 0.3464,
+     "logprob": -0.0428,
+     "entropy": 0.0898,
+     "gen": 18.6,
+     "tok_step": 3.02,
+     "picked_by_main": 0.569
+    },
+    "tail": {
+     "score": 0.4535,
+     "acceptance": 0.3167,
+     "logprob": -0.0458,
+     "entropy": 0.0933,
+     "gen": 17.6,
+     "tok_step": 2.85,
+     "picked_by_main": 0.296
+    }
+   },
+   "gate": {
+    "A": 0.434,
+    "Alp": 0.434,
+    "Lall": 0.427,
+    "Lans": 0.427,
+    "Eall": 0.4338,
+    "Eans": 0.4338,
+    "N": 0.4251,
+    "Nshort": 0.3558,
+    "R": 0.4051,
+    "C": 0.4316,
+    "G": 0.4465,
+    "lab30": 0.4359,
+    "rnd": 0.4092
+   },
+   "avg_real": 0.4163,
+   "best": 0.4535
+  },
+  "lb-multifieldqa_en:b2380": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.5431,
+     "acceptance": 0.4425,
+     "logprob": -0.0452,
+     "entropy": 0.0915,
+     "gen": 59.9,
+     "tok_step": 3.9,
+     "picked_by_main": 0.26
+    },
+    "embedding": {
+     "score": 0.5504,
+     "acceptance": 0.4412,
+     "logprob": -0.0454,
+     "entropy": 0.0914,
+     "gen": 60.1,
+     "tok_step": 3.89,
+     "picked_by_main": 0.243
+    },
+    "first": {
+     "score": 0.504,
+     "acceptance": 0.4432,
+     "logprob": -0.0464,
+     "entropy": 0.0952,
+     "gen": 61.0,
+     "tok_step": 3.9,
+     "picked_by_main": 0.043
+    },
+    "random": {
+     "score": 0.4124,
+     "acceptance": 0.3972,
+     "logprob": -0.0595,
+     "entropy": 0.1221,
+     "gen": 60.8,
+     "tok_step": 3.61,
+     "picked_by_main": 0.0
+    },
+    "rerank": {
+     "score": 0.5335,
+     "acceptance": 0.4389,
+     "logprob": -0.0436,
+     "entropy": 0.0895,
+     "gen": 58.1,
+     "tok_step": 3.87,
+     "picked_by_main": 0.454
+    },
+    "tail": {
+     "score": 0.3428,
+     "acceptance": 0.3803,
+     "logprob": -0.0651,
+     "entropy": 0.1325,
+     "gen": 62.0,
+     "tok_step": 3.51,
+     "picked_by_main": 0.0
+    }
+   },
+   "gate": {
+    "A": 0.5197,
+    "Alp": 0.5197,
+    "Lall": 0.524,
+    "Lans": 0.5314,
+    "Eall": 0.527,
+    "Eans": 0.5306,
+    "N": 0.425,
+    "Nshort": 0.524,
+    "R": 0.5419,
+    "C": 0.5354,
+    "G": 0.5336,
+    "lab30": 0.526,
+    "rnd": 0.4803
+   },
+   "avg_real": 0.4948,
+   "best": 0.5504
+  },
+  "lb-musique:b3000": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.3888,
+     "acceptance": 0.3917,
+     "logprob": -0.0559,
+     "entropy": 0.1142,
+     "gen": 54.4,
+     "tok_step": 3.56,
+     "picked_by_main": 0.072
+    },
+    "embedding": {
+     "score": 0.5093,
+     "acceptance": 0.3988,
+     "logprob": -0.0517,
+     "entropy": 0.1036,
+     "gen": 52.1,
+     "tok_step": 3.6,
+     "picked_by_main": 0.916
+    },
+    "first": {
+     "score": 0.1867,
+     "acceptance": 0.3686,
+     "logprob": -0.0787,
+     "entropy": 0.1615,
+     "gen": 66.8,
+     "tok_step": 3.45,
+     "picked_by_main": 0.0
+    },
+    "random": {
+     "score": 0.2557,
+     "acceptance": 0.3722,
+     "logprob": -0.0731,
+     "entropy": 0.1517,
+     "gen": 63.9,
+     "tok_step": 3.46,
+     "picked_by_main": 0.0
+    },
+    "rerank": {
+     "score": 0.4257,
+     "acceptance": 0.3826,
+     "logprob": -0.0596,
+     "entropy": 0.1208,
+     "gen": 54.7,
+     "tok_step": 3.51,
+     "picked_by_main": 0.012
+    },
+    "tail": {
+     "score": 0.1642,
+     "acceptance": 0.3568,
+     "logprob": -0.0738,
+     "entropy": 0.1519,
+     "gen": 59.0,
+     "tok_step": 3.36,
+     "picked_by_main": 0.0
+    }
+   },
+   "gate": {
+    "A": 0.4764,
+    "Alp": 0.4764,
+    "Lall": 0.4862,
+    "Lans": 0.4558,
+    "Eall": 0.4956,
+    "Eans": 0.4665,
+    "N": 0.2051,
+    "Nshort": 0.4815,
+    "R": 0.4727,
+    "C": 0.4236,
+    "G": 0.4109,
+    "lab30": 0.4674,
+    "rnd": 0.3183
+   },
+   "avg_real": 0.3349,
+   "best": 0.5093
+  },
+  "lb-narrativeqa:b3000": {
+   "n": 85,
+   "arms": {
+    "bm25": {
+     "score": 0.1719,
+     "acceptance": 0.2877,
+     "logprob": -0.0877,
+     "entropy": 0.1823,
+     "gen": 53.7,
+     "tok_step": 2.91,
+     "picked_by_main": 0.521
+    },
+    "embedding": {
+     "score": 0.2432,
+     "acceptance": 0.2787,
+     "logprob": -0.0954,
+     "entropy": 0.2021,
+     "gen": 55.0,
+     "tok_step": 2.85,
+     "picked_by_main": 0.024
+    },
+    "first": {
+     "score": 0.1386,
+     "acceptance": 0.2759,
+     "logprob": -0.0974,
+     "entropy": 0.201,
+     "gen": 58.5,
+     "tok_step": 2.84,
+     "picked_by_main": 0.019
+    },
+    "random": {
+     "score": 0.1377,
+     "acceptance": 0.2613,
+     "logprob": -0.1117,
+     "entropy": 0.2339,
+     "gen": 60.0,
+     "tok_step": 2.75,
+     "picked_by_main": 0.0
+    },
+    "rerank": {
+     "score": 0.2255,
+     "acceptance": 0.2827,
+     "logprob": -0.0903,
+     "entropy": 0.1903,
+     "gen": 54.7,
+     "tok_step": 2.88,
+     "picked_by_main": 0.166
+    },
+    "tail": {
+     "score": 0.2118,
+     "acceptance": 0.2808,
+     "logprob": -0.0922,
+     "entropy": 0.188,
+     "gen": 55.4,
+     "tok_step": 2.86,
+     "picked_by_main": 0.27
+    }
+   },
+   "gate": {
+    "A": 0.1936,
+    "Alp": 0.1936,
+    "Lall": 0.1937,
+    "Lans": 0.1712,
+    "Eall": 0.1899,
+    "Eans": 0.1858,
+    "N": 0.1432,
+    "Nshort": 0.1937,
+    "R": 0.2253,
+    "C": 0.2057,
+    "G": 0.209,
+    "lab30": 0.2103,
+    "rnd": 0.1864
+   },
+   "avg_real": 0.1982,
+   "best": 0.2432
+  },
+  "lb-qasper:b1610": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.4177,
+     "acceptance": 0.4056,
+     "logprob": -0.0557,
+     "entropy": 0.1149,
+     "gen": 60.8,
+     "tok_step": 3.67,
+     "picked_by_main": 0.387
+    },
+    "embedding": {
+     "score": 0.4648,
+     "acceptance": 0.4147,
+     "logprob": -0.0557,
+     "entropy": 0.114,
+     "gen": 61.1,
+     "tok_step": 3.73,
+     "picked_by_main": 0.456
+    },
+    "first": {
+     "score": 0.3118,
+     "acceptance": 0.386,
+     "logprob": -0.0598,
+     "entropy": 0.1241,
+     "gen": 55.3,
+     "tok_step": 3.53,
+     "picked_by_main": 0.01
+    },
+    "random": {
+     "score": 0.297,
+     "acceptance": 0.3933,
+     "logprob": -0.0601,
+     "entropy": 0.1225,
+     "gen": 59.0,
+     "tok_step": 3.59,
+     "picked_by_main": 0.014
+    },
+    "rerank": {
+     "score": 0.4646,
+     "acceptance": 0.4044,
+     "logprob": -0.0589,
+     "entropy": 0.118,
+     "gen": 59.1,
+     "tok_step": 3.66,
+     "picked_by_main": 0.132
+    },
+    "tail": {
+     "score": 0.2983,
+     "acceptance": 0.3778,
+     "logprob": -0.0651,
+     "entropy": 0.1317,
+     "gen": 62.5,
+     "tok_step": 3.5,
+     "picked_by_main": 0.001
+    }
+   },
+   "gate": {
+    "A": 0.4496,
+    "Alp": 0.4496,
+    "Lall": 0.4295,
+    "Lans": 0.4177,
+    "Eall": 0.4346,
+    "Eans": 0.4253,
+    "N": 0.347,
+    "Nshort": 0.3128,
+    "R": 0.4596,
+    "C": 0.4091,
+    "G": 0.4583,
+    "lab30": 0.4458,
+    "rnd": 0.3762
+   },
+   "avg_real": 0.3914,
+   "best": 0.4648
+  },
+  "lb-qmsum:b3000": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.1578,
+     "acceptance": 0.253,
+     "logprob": -0.1306,
+     "entropy": 0.2717,
+     "gen": 104.5,
+     "tok_step": 2.72,
+     "picked_by_main": 0.02
+    },
+    "embedding": {
+     "score": 0.1646,
+     "acceptance": 0.2513,
+     "logprob": -0.1295,
+     "entropy": 0.2673,
+     "gen": 104.2,
+     "tok_step": 2.71,
+     "picked_by_main": 0.196
+    },
+    "first": {
+     "score": 0.151,
+     "acceptance": 0.2503,
+     "logprob": -0.1285,
+     "entropy": 0.2689,
+     "gen": 102.7,
+     "tok_step": 2.71,
+     "picked_by_main": 0.094
+    },
+    "random": {
+     "score": 0.1473,
+     "acceptance": 0.2435,
+     "logprob": -0.1299,
+     "entropy": 0.2718,
+     "gen": 103.9,
+     "tok_step": 2.66,
+     "picked_by_main": 0.031
+    },
+    "rerank": {
+     "score": 0.1589,
+     "acceptance": 0.2491,
+     "logprob": -0.1264,
+     "entropy": 0.2643,
+     "gen": 104.1,
+     "tok_step": 2.7,
+     "picked_by_main": 0.622
+    },
+    "tail": {
+     "score": 0.1341,
+     "acceptance": 0.2491,
+     "logprob": -0.1308,
+     "entropy": 0.2713,
+     "gen": 102.8,
+     "tok_step": 2.7,
+     "picked_by_main": 0.037
+    }
+   },
+   "gate": {
+    "A": 0.156,
+    "Alp": 0.156,
+    "Lall": 0.1558,
+    "Lans": 0.1566,
+    "Eall": 0.1566,
+    "Eans": 0.1571,
+    "N": 0.1574,
+    "Nshort": 0.1446,
+    "R": 0.1593,
+    "C": 0.1586,
+    "G": 0.1584,
+    "lab30": 0.1586,
+    "rnd": 0.1523
+   },
+   "avg_real": 0.1533,
+   "best": 0.1646
+  },
+  "lb-repobench-p:b2130": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.4999,
+     "acceptance": 0.33,
+     "logprob": -0.0459,
+     "entropy": 0.0937,
+     "gen": 20.5,
+     "tok_step": 2.97,
+     "picked_by_main": 0.026
+    },
+    "embedding": {
+     "score": 0.5215,
+     "acceptance": 0.338,
+     "logprob": -0.0416,
+     "entropy": 0.0868,
+     "gen": 20.6,
+     "tok_step": 3.01,
+     "picked_by_main": 0.24
+    },
+    "first": {
+     "score": 0.5236,
+     "acceptance": 0.3368,
+     "logprob": -0.0401,
+     "entropy": 0.0846,
+     "gen": 20.6,
+     "tok_step": 3.0,
+     "picked_by_main": 0.436
+    },
+    "random": {
+     "score": 0.4944,
+     "acceptance": 0.3328,
+     "logprob": -0.0429,
+     "entropy": 0.0889,
+     "gen": 20.6,
+     "tok_step": 2.98,
+     "picked_by_main": 0.091
+    },
+    "rerank": {
+     "score": 0.4793,
+     "acceptance": 0.3219,
+     "logprob": -0.0408,
+     "entropy": 0.0869,
+     "gen": 19.8,
+     "tok_step": 2.91,
+     "picked_by_main": 0.2
+    },
+    "tail": {
+     "score": 0.521,
+     "acceptance": 0.3238,
+     "logprob": -0.0459,
+     "entropy": 0.0972,
+     "gen": 20.0,
+     "tok_step": 2.93,
+     "picked_by_main": 0.007
+    }
+   },
+   "gate": {
+    "A": 0.5125,
+    "Alp": 0.5125,
+    "Lall": 0.501,
+    "Lans": 0.501,
+    "Eall": 0.5027,
+    "Eans": 0.5027,
+    "N": 0.5109,
+    "Nshort": 0.4993,
+    "R": 0.5067,
+    "C": 0.5014,
+    "G": 0.4987,
+    "lab30": 0.5021,
+    "rnd": 0.5063
+   },
+   "avg_real": 0.5091,
+   "best": 0.5236
+  },
+  "lb-trec:b2370": {
+   "n": 150,
+   "arms": {
+    "bm25": {
+     "score": 0.7533,
+     "acceptance": 0.1648,
+     "logprob": -0.0097,
+     "entropy": 0.0248,
+     "gen": 3.2,
+     "tok_step": 1.59,
+     "picked_by_main": 0.131
+    },
+    "embedding": {
+     "score": 0.76,
+     "acceptance": 0.1748,
+     "logprob": -0.0104,
+     "entropy": 0.0202,
+     "gen": 3.3,
+     "tok_step": 1.62,
+     "picked_by_main": 0.618
+    },
+    "first": {
+     "score": 0.6333,
+     "acceptance": 0.1639,
+     "logprob": -0.0148,
+     "entropy": 0.0318,
+     "gen": 3.2,
+     "tok_step": 1.58,
+     "picked_by_main": 0.015
+    },
+    "random": {
+     "score": 0.72,
+     "acceptance": 0.1682,
+     "logprob": -0.0179,
+     "entropy": 0.0387,
+     "gen": 3.3,
+     "tok_step": 1.6,
+     "picked_by_main": 0.002
+    },
+    "rerank": {
+     "score": 0.74,
+     "acceptance": 0.1639,
+     "logprob": -0.0133,
+     "entropy": 0.0252,
+     "gen": 3.2,
+     "tok_step": 1.58,
+     "picked_by_main": 0.187
+    },
+    "tail": {
+     "score": 0.6733,
+     "acceptance": 0.1648,
+     "logprob": -0.0144,
+     "entropy": 0.0303,
+     "gen": 3.2,
+     "tok_step": 1.59,
+     "picked_by_main": 0.047
+    }
+   },
+   "gate": {
+    "A": 0.7364,
+    "Alp": 0.7364,
+    "Lall": 0.7346,
+    "Lans": 0.7346,
+    "Eall": 0.734,
+    "Eans": 0.734,
+    "N": 0.7303,
+    "Nshort": 0.7018,
+    "R": 0.7109,
+    "C": 0.7186,
+    "G": 0.7311,
+    "lab30": 0.7244,
+    "rnd": 0.712
+   },
+   "avg_real": 0.712,
+   "best": 0.76
+  }
+ },
+ "mean": {
+  "gate": {
+   "A": 43.1,
+   "Alp": 43.1,
+   "Lall": 42.83,
+   "Lans": 42.2,
+   "Eall": 43.02,
+   "Eans": 42.57,
+   "N": 35.85,
+   "Nshort": 40.32,
+   "R": 43.0,
+   "C": 42.12,
+   "G": 42.58,
+   "lab30": 42.86,
+   "rnd": 38.58
+  },
+  "avg_real": 39.44,
+  "best": 45.13,
+  "main_minus_avg_real": [
+   3.58,
+   1.78,
+   3.89
+  ],
+  "regret": [
+   2.11,
+   1.85,
+   3.93
+  ],
+  "main_minus": {
+   "A": [
+    -0.08,
+    -1.1,
+    0.83
+   ],
+   "Alp": [
+    -0.08,
+    -1.1,
+    0.83
+   ],
+   "Lall": [
+    0.19,
+    -0.14,
+    0.51
+   ],
+   "Lans": [
+    0.82,
+    -0.32,
+    2.18
+   ],
+   "Eans": [
+    0.45,
+    -0.49,
+    1.72
+   ],
+   "N": [
+    7.17,
+    3.97,
+    8.02
+   ],
+   "Nshort": [
+    2.7,
+    0.84,
+    3.77
+   ],
+   "R": [
+    0.01,
+    -1.45,
+    0.71
+   ],
+   "C": [
+    0.9,
+    -0.6,
+    1.72
+   ],
+   "G": [
+    0.44,
+    -1.09,
+    1.26
+   ],
+   "lab30": [
+    0.16,
+    -0.68,
+    1.19
+   ],
+   "rnd": [
+    4.44,
+    2.62,
+    4.8
+   ]
+  },
+  "fixed": {
+   "bm25": 42.18,
+   "embedding": 44.92,
+   "first": 33.49,
+   "random": 34.8,
+   "rerank": 42.82,
+   "tail": 33.78
+  },
+  "best_fixed": "embedding",
+  "main_minus_best_fixed": [
+   -1.9,
+   -3.71,
+   -1.56
+  ]
+ }
+}

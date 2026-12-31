@@ -164,3 +164,4 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 166,2026-12-30,break-deep,Forward filter over per-passage option probabilities picks the present state,none,smoke,failed,worse,6,-24.7,,
 167,2026-12-31,structure,Second fetch only after the evidence of the first answer with the old evidence hidden,none,smoke,failed,worse,8,-8.7,,
 168,2026-12-31,structure,Read the collection once: templates of weak candidates picked by one call per standing question,NARROW,accept,failed,small,330,3.0,-1.5,7.5
+169,2026-12-31,systems-stack,telemetry gate,NARROW,smoke,failed,control,310,-1.9,-3.7,-1.6
