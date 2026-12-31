@@ -39,25 +39,25 @@ Do not search the web, do not edit files, do not start servers or GPU jobs.
 
 ## The four v4 lenses
 
-* **`break-deep`** — Start from a measured failure taxonomy (30+ concrete failures where `full` or `gold` beats `active_baseline` on a Class B workload with >= 8 pts ceiling, e.g. LongBench-v2, repo code, state-update documents, once mapped). Attack ONE specific mechanism causing >= 25% of the gap. Explain mathematically or algorithmically why `BM25 -> cross-encoder + header` fails on those instances and how your mechanism fixes them without adding an expensive LLM call.
+* **`break-deep`** — Start from a measured failure taxonomy (30+ concrete failures where `full` or `gold` beats `active_baseline` on a Class B workload with >= 8 pts ceiling, today `maud`, with `con` at the edge). Attack ONE specific mechanism causing >= 25% of the gap. Explain mathematically or algorithmically why `BM25 -> cross-encoder + header` fails on those instances and how your mechanism fixes them without adding an expensive LLM call.
 * **`structure`** — Drop the core assumption of standard RAG: that each passage's relevance is an independent function $s(p_i, q)$. Exploit **cross-unit structure inside the document** without training or extra LLM calls: explicit cross-references (section citations, defined capitalized terms, amendments/annexes in contracts), code symbol/import/call dependency closures, temporal state-override chains (keeping latest overriding mentions of entities retrieved by top-$k$), or multi-predicate coverage / complementarity across distinct document regions. Show why this transfers to a second document kind.
 * **`engine-kv`** — Move selection **inside `llama.cpp`** on KV cells rather than raw text, specifically for **long thinking at 12 concurrent slots** where `step_ms = 36.1 + 0.34k + 0.629kC` dominates. Examples: layer/head-aware KV pruning in unified cache; or joint attention-based selection on a shared prefix. Name exact files, functions, memory/compute overhead, and whether greedy output changes.
-* **`systems-stack`** — Attack measured bottlenecks/collisions where selector + prefill + KV + draft head cost >= 30% of total wall time at 12 slots: e.g. resolving the `q8_0 KV` + DFlash2 (+19-24% slowdown) collision, eliminating the `bge-m3` batching slowdown or overlapping/amortising selector work with GPU decode/prefill, or joint concurrency-aware KV/context allocation. Always start from the clocked component breakdown and verify net saving >= 15-20% after overhead.
+* **`systems-stack`** — Attack measured bottlenecks/collisions where selector + prefill + KV + draft head cost >= 30% of total wall time at 12 slots: e.g. overlapping/amortising selector work with GPU decode/prefill, or joint concurrency-aware KV/context allocation. Always start from the clocked component breakdown and verify net saving >= 15-20% after overhead.
 
-## Patterns that killed earlier ideas (rounds 1-164)
+## Patterns that killed earlier ideas (rounds 1-168)
 
 An idea walking into any of these is rejected unless its mechanism explicitly bypasses it:
 
-* **Ceiling against a weak arm (r163):** state the gap to the BEST fixed arm, which differs by documents: history profile (`cuad`), `bge-m3` 3000 (`kle`), tables with headers (`dfq`), cross-encoder elsewhere.
-* **Closed for accuracy:** `loogle`, `locomo`, `covid`, `meet`, `evi`, `cuad`, `kle`, `dfq`, `ldep` with thinking.
-* **One-run ceilings (r164):** the same sampled thinking arm moved 2.9 points between runs; +7.5 and +9.9 fell to +0.5 against the right arm.
-* **KV shedding mid-thought (r164):** chosen blocks tie withdrawing the document (-0.2 [-3.8, +3.4]) and are slower than 3000 tokens as text (8.76 against 6.85 s).
-* **A new scoring formula on a published signal (r160-162):** TF-IDF regression fed the same quotes ties it. The signal must be new, not the formula.
-* **Trusting the model's own earlier answer (r163):** right in 41% of pairs, and 36% of wrong ones also find an anchor.
-* **Evidence recall is not answer score (r146, r150, `kle`):** the reader fails on more than half of the gold rows; removing table columns by year cost 4.2 points on `dfq`.
-* **Score thresholds and routers before reading (r152-153)** lose to fixed budgets.
-* **Answer prefill and synthetic subtasks (r156-159)** are formatting. Banned.
-* **Small tuning gains shrink on unseen questions (r8, r117, r141, r153-154).**
+* **Ceiling against a weak arm (r163, r166-167):** `oan` +10.7 fell to +6.7 once BM25 + bge-m3 per option was run. State the gap to the BEST fixed arm.
+* **Closed for accuracy:** `loogle`, `locomo`, `covid`, `meet`, `evi`, `cuad`, `kle`, `dfq`, `ldep`, `oan`, `fc`, `mhr`, `nhq`, `nda`, `pm`; no use for the 8B: `rb`, `smb`, `rob`, `lme2`.
+* **Gain too small to show (r168):** one point of evidence buys about 0.25 points of answers; +5 needs 700-1000 unseen questions.
+* **Published rule does the work (r160-162, r165):** TF-IDF regression and TAM + CMC tied or beat ours. Name the nearest published rule first.
+* **Trusting the 8B's own verdicts (r163, r166):** it names an answer in passages without evidence (0.31 against 0.56).
+* **Hiding old evidence (r167):** 0.473 against 0.567 with it kept.
+* **Filler:** 500-800 tokens around the evidence cost 5-11 points (`oan`, `maud`, `kle`).
+* **KV shedding mid-thought (r164)** ties withdrawing the document; sampled thinking arms move 2.9 points between runs.
+* **Score routers before reading, answer prefill, synthetic subtasks (r152-159).** Banned.
+* **Small tuning gains shrink on unseen questions (r8, r117, r141, r153-154, r168).**
 
 ## What to return
 
@@ -67,7 +67,7 @@ An idea walking into any of these is rejected unless its mechanism explicitly by
 * **Mechanism**: step-by-step algorithm (for `engine-kv`/`systems-stack`: exact `engine/src` files/functions, overhead estimate, lossless or lossy).
 * **Selector / KV action**: exactly what tokens or KV cells change, what signal drives it, and where the question enters.
 * **Ceiling / Oracle (Gate 0)**: workload (original task), measured oracle gap (>= 8 pts) OR measured time share (>= 30% of total wall), and which failure class (>= 25% of gap) or time component is attacked.
-* **Prediction**: axis, predicted delta over **Active Baseline** (with selector cost included), and why it transfers to a 2nd document kind.
+* **Prediction**: axis, predicted delta over **Active Baseline** (with selector cost included), computed as evidence added x 0.25, and the unseen questions needed to show it, and why it transfers to a 2nd document kind.
 * **Blind arms**: expected scores with `lead` and `random` in the same pipeline, and why the gain disappears.
 * **Wall & Escape**: which of the 10 walls it could hit, and the concrete mechanism that escapes it.
 * **Strongest Rival**: the published method or fixed arm most likely to tie it (becomes the control arm).

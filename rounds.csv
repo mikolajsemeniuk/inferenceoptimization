@@ -160,3 +160,7 @@ round,date,lens,name,verdict,stage,outcome,reason,gpu_min,gain,lo,hi
 161,2026-12-30,break-deep,Question profile: imagined sentences then the reader's own quotes in one word table,NARROW,smoke,arm,control,160,3.2,0.4,6.0
 163,2026-12-30,structure,Last year's own answer is the key into this year's report: the line that holds it and the cell to leave out,none,smoke,failed,small,30,1.1,-1.4,3.5
 164,2026-12-30,engine-kv,Think 300 tokens over the whole cached document then keep only the KV blocks the thought is about,NARROW,smoke,failed,control,75,-0.2,-3.8,3.4
+165,2026-12-31,break-deep,Order-bounded closure: a kept line pulls in the lines valid for its names at that point,NARROW,prior-art,failed,control,45,-4.5,-9.5,0.5
+166,2026-12-30,break-deep,Forward filter over per-passage option probabilities picks the present state,none,smoke,failed,worse,6,-24.7,,
+167,2026-12-31,structure,Second fetch only after the evidence of the first answer with the old evidence hidden,none,smoke,failed,worse,8,-8.7,,
+168,2026-12-31,structure,Read the collection once: templates of weak candidates picked by one call per standing question,NARROW,accept,failed,small,330,3.0,-1.5,7.5
